@@ -1,0 +1,10 @@
+# Ignore everything by default
+*
+
+# Allow code files and project metadata
+!*.py
+!README.md
+!requirements.txt
+
+# Allow the .gitignore file itself
+!.gitignore

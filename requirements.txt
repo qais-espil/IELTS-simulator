@@ -1,0 +1,9 @@
+# External Python packages required by the IELTS apps
+numpy
+sounddevice
+soundfile
+pyttsx3
+elevenlabs
+ollama
+langchain-core
+Pillow
