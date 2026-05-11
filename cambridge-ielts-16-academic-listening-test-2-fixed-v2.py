@@ -11,11 +11,11 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 NOTE_YELLOW = "#fff9c4"
 HL_YELLOW = "#fff59d"
 
+TEST_NUMBER = 2
+AUDIO_DIR = os.path.join(BASE_DIR, "audio", "cambridge_ielts_16_tests_12")
 AUDIO_FILES = {
-    1: r"C:\Users\anasa\Downloads\Telegram Desktop\cambridge_ielts_16_audios_tests_12\Test 2 Part 1.mp3",
-    2: r"C:\Users\anasa\Downloads\Telegram Desktop\cambridge_ielts_16_audios_tests_12\Test 2 Part 2.mp3",
-    3: r"C:\Users\anasa\Downloads\Telegram Desktop\cambridge_ielts_16_audios_tests_12\Test 2 Part 3.mp3",
-    4: r"C:\Users\anasa\Downloads\Telegram Desktop\cambridge_ielts_16_audios_tests_12\Test 2 Part 4.mp3"
+    part: os.path.join(AUDIO_DIR, f"Test {TEST_NUMBER} Part {part}.mp3")
+    for part in range(1, 5)
 }
 
 IMAGE_FILES = {}
