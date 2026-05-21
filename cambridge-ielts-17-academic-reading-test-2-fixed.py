@@ -1028,12 +1028,13 @@ class IELTSReadingApp(tk.Tk):
         ent.bind("<FocusIn>", lambda e, qq=qnum: self._go(qq, scroll=False))
         return frame
 
-    def _inline_gap_text(self, pieces, padx=32, pady=(2, 6), height=None):
-        """Render text with embedded answer boxes, like the Engnovate fill-in-gap layout."""
+    def _inline_gap_text(self, pieces, padx=32, pady=(1, 4), height=None):
+        """Render text with embedded answer boxes without clipping or large gaps."""
         plain_len = sum(len(piece) for piece in pieces if isinstance(piece, str))
-        gap_count = sum(1 for piece in pieces if isinstance(piece, int))
         if height is None:
-            height = max(2, min(7, (plain_len // 62) + 1 + gap_count // 2))
+            height = 3 if plain_len > 82 else 2
+        else:
+            height = max(2, min(3, height))
 
         widget = tk.Text(
             self.inner,
@@ -1044,13 +1045,16 @@ class IELTSReadingApp(tk.Tk):
             highlightthickness=0,
             padx=0,
             pady=0,
+            spacing1=0,
+            spacing2=0,
+            spacing3=0,
             font=("Segoe UI", 11),
         )
         widget.pack(fill="x", padx=padx, pady=pady)
 
         for piece in pieces:
             if isinstance(piece, int):
-                widget.window_create("end", window=self._make_inline_gap_widget(piece))
+                widget.window_create("end", window=self._make_inline_gap_widget(piece), padx=2, pady=1)
             else:
                 widget.insert("end", piece)
 
@@ -1094,9 +1098,9 @@ class IELTSReadingApp(tk.Tk):
         if match:
             before = text[:match.start()]
             after = text[match.end():]
-            self._inline_gap_text([before, q, after], padx=32, pady=(3, 7))
+            self._inline_gap_text([before, q, after], padx=32, pady=(1, 4))
         else:
-            self._inline_gap_text([text + " ", q], padx=32, pady=(3, 7))
+            self._inline_gap_text([text + " ", q], padx=32, pady=(1, 4))
 
 
     def _q_block_radio(self, q, text, options):
@@ -1279,80 +1283,106 @@ class IELTSReadingApp(tk.Tk):
         outer = tk.Frame(self.inner, bg=PANEL_BG)
         outer.pack(fill="x", padx=12, pady=(4, 12))
 
-        tk.Label(
-            outer,
-            text=section.get("intro", ""),
-            bg=PANEL_BG,
-            wraplength=560,
-            justify="left",
-            font=("Segoe UI", 11, "italic"),
-        ).pack(anchor="w", pady=(0, 10))
+        summary_box = tk.Frame(outer, bg="#ffffff", bd=1, relief="solid")
+        summary_box.pack(fill="x", pady=(0, 8))
+
+        intro = section.get("intro", "")
+        if intro:
+            tk.Label(
+                summary_box,
+                text=intro,
+                bg="#ffffff",
+                wraplength=560,
+                justify="left",
+                font=("Segoe UI", 11, "italic"),
+            ).pack(anchor="w", padx=12, pady=(12, 8))
 
         title = section.get("summary_title", "")
         if title:
             tk.Label(
-                outer,
+                summary_box,
                 text=title,
-                bg=PANEL_BG,
-                font=("Segoe UI", 11, "bold"),
-            ).pack(anchor="w", pady=(0, 8))
-
-        summary_box = tk.Frame(outer, bg="#ffffff", bd=1, relief="solid")
-        summary_box.pack(fill="x", pady=(0, 10))
-
-        for qnum, before, after in section.get("summary_items", []):
-            item = tk.Frame(summary_box, bg="#ffffff")
-            item.question_number = qnum
-            item.pack(fill="x", padx=10, pady=6)
-
-            before_lbl = tk.Label(
-                item,
-                text=before.strip() + " ",
                 bg="#ffffff",
-                wraplength=430,
-                justify="left",
-                anchor="w",
-                font=("Segoe UI", 10),
-            )
-            before_lbl.pack(anchor="w", fill="x")
+                font=("Segoe UI", 12, "bold"),
+            ).pack(anchor="w", padx=12, pady=(0, 8))
 
-            mid = tk.Frame(item, bg="#ffffff")
-            mid.pack(anchor="w", fill="x", pady=(3, 0))
+        items = section.get("summary_items", [])
+        plain_len = sum(len(before) + len(after) for _q, before, after in items)
+        text_height = max(4, min(9, (plain_len // 86) + 3))
+        text_box = tk.Text(
+            summary_box,
+            height=text_height,
+            wrap="word",
+            bg="#ffffff",
+            bd=0,
+            highlightthickness=0,
+            padx=12,
+            pady=4,
+            spacing1=0,
+            spacing2=0,
+            spacing3=3,
+            font=("Segoe UI", 11),
+        )
+        text_box.pack(fill="x", padx=0, pady=(0, 12))
 
-            zone = self._make_summary_drop_zone(qnum, mid)
-            zone.pack(side="left", padx=(0, 8))
+        def insert_text(piece):
+            if piece:
+                text_box.insert("end", piece)
 
-            after_lbl = tk.Label(
-                mid,
-                text=after.strip(),
-                bg="#ffffff",
-                wraplength=390,
-                justify="left",
-                anchor="w",
-                font=("Segoe UI", 10),
-            )
-            after_lbl.pack(side="left", fill="x", expand=True)
+        def needs_space():
+            existing = text_box.get("1.0", "end-1c")
+            return bool(existing) and not existing[-1].isspace()
+
+        for qnum, before, after in items:
+            before = before.strip()
+            after = after.strip()
+            if before:
+                if needs_space():
+                    insert_text(" ")
+                insert_text(before + " ")
+            elif needs_space():
+                insert_text(" ")
+
+            zone = self._make_summary_drop_zone(qnum, text_box)
+            text_box.window_create("end", window=zone, padx=3, pady=1)
+
+            if after:
+                if after[0] in ".,;:?!":
+                    insert_text(after)
+                else:
+                    insert_text(" " + after)
+            if after and not after.endswith((" ", "\n")):
+                insert_text(" ")
+
+        text_box.config(state="disabled")
+
+        tk.Label(
+            summary_box,
+            text="Options",
+            bg="#ffffff",
+            font=("Segoe UI", 10, "bold"),
+        ).pack(anchor="w", padx=12, pady=(0, 4))
+
+        options_box = tk.Frame(summary_box, bg="#ffffff", bd=1, relief="solid")
+        options_box.pack(fill="x", padx=12, pady=(0, 10))
 
         help_lbl = tk.Label(
-            outer,
-            text="Drag an option into each blank. You can also click an option, then click a blank.",
-            bg=PANEL_BG,
+            summary_box,
+            text="Drag an option into each blank, or click an option and then click a blank.",
+            bg="#ffffff",
             fg="#555555",
             wraplength=560,
             justify="left",
             font=("Segoe UI", 10, "italic"),
         )
-        help_lbl.pack(anchor="w", pady=(0, 6))
-
-        options_box = tk.Frame(outer, bg="#ffffff", bd=1, relief="solid")
-        options_box.pack(fill="x")
+        help_lbl.pack(anchor="w", padx=12, pady=(0, 10))
 
         for value, label_text in section.get("word_options", []):
             row = tk.Frame(options_box, bg="#ffffff", bd=1, relief="groove", cursor="hand2")
-            row.pack(fill="x", padx=8, pady=4)
+            row.pack(fill="x", padx=8, pady=3)
 
             letter_lbl = tk.Label(row, text=f"{value}.", bg="#ffffff", width=4, font=("Segoe UI", 10, "bold"))
-            letter_lbl.pack(side="left", padx=(8, 6), pady=8)
+            letter_lbl.pack(side="left", padx=(8, 6), pady=6)
 
             text_lbl = tk.Label(
                 row,
@@ -1360,9 +1390,9 @@ class IELTSReadingApp(tk.Tk):
                 bg="#ffffff",
                 anchor="w",
                 justify="left",
-                font=("Segoe UI", 10, "bold"),
+                font=("Segoe UI", 10),
             )
-            text_lbl.pack(side="left", fill="x", expand=True, padx=(0, 8), pady=8)
+            text_lbl.pack(side="left", fill="x", expand=True, padx=(0, 8), pady=6)
 
             used_lbl = tk.Label(row, text="", bg="#ffffff", fg="#666666", font=("Segoe UI", 9, "italic"))
             used_lbl.pack(side="right", padx=8)
@@ -1383,17 +1413,10 @@ class IELTSReadingApp(tk.Tk):
         self._refresh_summary_drag_ui()
 
     def _make_summary_drop_zone(self, qnum, parent):
-        frame = tk.Frame(
-            parent,
-            bg="#ffffff",
-            bd=1,
-            relief="groove",
-            highlightbackground="#777777",
-            highlightthickness=1,
-            cursor="hand2",
-        )
-        frame.configure(width=210, height=38)
+        frame = tk.Frame(parent, bg="#ffffff", cursor="hand2")
+        frame.configure(width=190, height=34)
         frame.pack_propagate(False)
+        frame.question_number = qnum
 
         q_lbl = tk.Label(
             frame,
@@ -1404,23 +1427,27 @@ class IELTSReadingApp(tk.Tk):
             width=3,
             font=("Segoe UI", 10, "bold"),
         )
-        q_lbl.pack(side="left", padx=(8, 6), pady=6)
+        q_lbl.pack(side="left", pady=2)
 
         answer_lbl = tk.Label(
             frame,
-            text="Drop answer here",
+            text="",
             bg="#ffffff",
-            fg="#666666",
-            font=("Segoe UI", 10, "italic"),
+            fg="#111111",
+            bd=1,
+            relief="solid",
+            width=14,
             anchor="w",
+            padx=6,
+            font=("Segoe UI", 10),
         )
-        answer_lbl.pack(side="left", fill="x", expand=True, padx=(0, 6))
+        answer_lbl.pack(side="left", fill="y", pady=2)
 
-        clear_btn = ttk.Button(frame, text="x", width=3, command=lambda qq=qnum: self._clear_summary_answer(qq))
-        clear_btn.pack(side="right", padx=(0, 6), pady=5)
+        clear_btn = ttk.Button(frame, text="", width=0, command=lambda qq=qnum: self._clear_summary_answer(qq))
 
         for widget in (frame, q_lbl, answer_lbl):
             widget.bind("<Button-1>", lambda e, qq=qnum: self._drop_selected_summary_on_zone(qq))
+            widget.bind("<Double-Button-1>", lambda e, qq=qnum: self._clear_summary_answer(qq))
 
         self.summary_drop_widgets[qnum] = {
             "frame": frame,
@@ -1514,31 +1541,31 @@ class IELTSReadingApp(tk.Tk):
             return
 
         used_by_value = {}
-        for q, value in self.answers[self.part].items():
-            if q in self.summary_drop_widgets and value in self.summary_options_by_value:
-                used_by_value[value] = q
+        if not self.summary_allow_reuse:
+            for q, value in self.answers[self.part].items():
+                if q in self.summary_drop_widgets and value in self.summary_options_by_value:
+                    used_by_value[value] = q
 
         for q, info in self.summary_drop_widgets.items():
             value = self.answers[self.part].get(q, "")
             if value:
-                word_text = self.summary_options_by_value.get(value, value)
                 info["answer_lbl"].config(
-                    text=f"{value}. {word_text}",
+                    text=value,
                     fg="#111111",
                     font=("Segoe UI", 10, "bold"),
+                    bg="#ffffff",
                 )
-                info["frame"].config(bg="#f8fafc", highlightbackground=ACTIVE_BLUE)
-                info["q_lbl"].config(bg="#eff6ff")
-                info["answer_lbl"].config(bg="#f8fafc")
+                info["frame"].config(bg="#ffffff")
+                info["q_lbl"].config(bg="#ffffff")
                 info["clear_btn"].state(["!disabled"])
             else:
                 info["answer_lbl"].config(
-                    text="Drop answer here",
-                    fg="#666666",
-                    font=("Segoe UI", 10, "italic"),
+                    text="",
+                    fg="#111111",
+                    font=("Segoe UI", 10),
                     bg="#ffffff",
                 )
-                info["frame"].config(bg="#ffffff", highlightbackground="#777777")
+                info["frame"].config(bg="#ffffff")
                 info["q_lbl"].config(bg="#ffffff")
                 info["clear_btn"].state(["disabled"])
 
