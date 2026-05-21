@@ -380,6 +380,7 @@ class IELTSWritingSimulator:
         self.answer_box.pack(fill="both", expand=True)
         self.answer_box.bind("<FocusIn>", self.clear_placeholder)
         self.answer_box.bind("<FocusOut>", self.restore_placeholder)
+        self.answer_box.bind("<KeyPress>", self.prepare_answer_entry)
         self.answer_box.bind("<KeyRelease>", self.update_word_count)
 
         bottom_row = tk.Frame(self.right, bg="white")
@@ -573,6 +574,15 @@ class IELTSWritingSimulator:
 
         words = len(self.current_answer().split())
         self.count_label.config(text=f"Word Count: {words}")
+
+    def prepare_answer_entry(self, event=None):
+        if self.finished:
+            return
+
+        if self.placeholder_active.get(self.active_task, True):
+            self.answer_box.delete("1.0", "end")
+            self.answer_box.config(fg="black")
+            self.placeholder_active[self.active_task] = False
 
     def clear_placeholder(self, event=None):
         if self.finished:
