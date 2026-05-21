@@ -3,18 +3,18 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 # ------------------------------------------------------------
-# IELTS Reading Simulation – Cambridge IELTS 17 Academic Reading Test 2
+# IELTS Reading Simulation - Cambridge IELTS 17 Academic Reading Test 2
 # ------------------------------------------------------------
 # Fully self-contained: passages, questions, and answer key are embedded
 # in this Python file. It does not ask for a JSON file when the app runs.
 #
 # Features:
-#   • 3 passages, 40 questions
-#   • Timer, highlight, notes, flags
-#   • Scrollable passages & questions
-#   • Part-switcher buttons and question navigation
-#   • Summary drag/drop for Questions 37–40
-#   • Submit shows answered count and score
+#   - 3 passages, 40 questions
+#   - Timer, highlight, notes, flags
+#   - Scrollable passages & questions
+#   - Part-switcher buttons and question navigation
+#   - Summary drag/drop for Questions 37-40
+#   - Submit shows answered count and score
 # ------------------------------------------------------------
 
 PRIMARY_BG = "#ffffff"
@@ -102,7 +102,7 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                 'the Old Testament.\n'
                 'The writing on the Dead Sea Scrolls is mostly in black or occasionally red ink, and the '
                 'scrolls themselves are nearly all made of either parchment (animal skin) or an early form '
-                'of paper called ‘papyrus’. The only exception is the scroll numbered 3Q15, which was '
+                'of paper called papyrus. The only exception is the scroll numbered 3Q15, which was '
                 'created out of a combination of copper and tin. Known as the Copper Scroll, this curious '
                 'document features letters chiselled onto metal - perhaps, as some have theorized, to better '
                 'withstand the passage of time. One of the most intriguing manuscripts from Qumran, this is '
@@ -117,13 +117,13 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                 'shoemaker and part-time antiquity dealer, paying less than $100 for them. He then travelled '
                 'to the United States and unsuccessfully offered them to a number of universities, including '
                 'Yale. Finally, in 1954, he placed an advertisement in the business newspaper The Wall '
-                'Street Journal - under the category ‘Miscellaneous Items for Sale’ - that read: ‘Biblical '
+                'Street Journal - under the category Miscellaneous Items for Sale - that read: Biblical '
                 'Manuscripts dating back to at least 200 B.C. are for sale. This would be an ideal gift to '
-                'an educational or religious institution by an individual or group.’ Fortunately, Israeli '
+                'an educational or religious institution by an individual or group. Fortunately, Israeli '
                 'archaeologist and statesman Yigael Yadin negotiated their purchase and brought the scrolls '
                 'back to Jerusalem, where they remain to this day.\n'
                 'In 2017, researchers from the University of Haifa restored and deciphered one of the last '
-                'untranslated scrolls. The university’s Eshbal Ratson and Jonathan Ben-Dov spent one year '
+                'untranslated scrolls. The universitys Eshbal Ratson and Jonathan Ben-Dov spent one year '
                 'reassembling the 60 fragments that make up the scroll. Deciphered from a band of coded text '
                 'on parchment, the find provides insight into the community of people who wrote it and the '
                 '364-day calendar they would have used. The scroll names celebrations that indicate shifts '
@@ -132,7 +132,7 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
      'qrange': (1, 13),
      'sections': [{'intro': 'Complete the notes below. Choose ONE WORD ONLY from the passage for each '
                             'answer.',
-                   'label': 'Questions 1–5 • Notes Completion (ONE WORD ONLY)',
+                   'label': 'Questions 1-5 - Notes Completion (ONE WORD ONLY)',
                    'questions': {1: 'Qumran, 1946/7: one teenager threw a ____ and heard a noise of '
                                     'breaking.',
                                  2: 'The teenagers went into the ____ and found several containers.',
@@ -143,7 +143,7 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                    'type': 'entry'},
                   {'intro': 'Do the following statements agree with the information given in the Reading '
                             'Passage?',
-                   'label': 'Questions 6–13 • TRUE / FALSE / NOT GIVEN',
+                   'label': 'Questions 6-13 - TRUE / FALSE / NOT GIVEN',
                    'options': ['TRUE', 'FALSE', 'NOT GIVEN'],
                    'questions': {6: 'The Bedouin teenagers who found the scrolls were disappointed by how '
                                     'little money they received for them.',
@@ -171,14 +171,14 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                 'used to turn thousands of wild plants into useful and appealing foods. In fact, a third '
                 'team in the US has already begun to do this with a relative of the tomato called the '
                 'groundcherry.\n'
-                'This fast-track domestication could help make the world’s food supply healthier and far '
+                'This fast-track domestication could help make the worlds food supply healthier and far '
                 'more resistant to diseases, such as the rust fungus devastating wheat crops.\n'
                 "'This could transform what we eat,' says Jorg Kudla at the University of Munster in "
                 "Germany, a member of the Brazilian team. 'There are 50,000 edible plants in the world, but "
                 "90 percent of our energy comes from just 15 crops.'\n"
-                '‘We can now mimic the known domestication course of major crops like rice, maize, sorghum '
-                'or others,’ says Caixia Gao of the Chinese Academy of Sciences in Beijing. Then we might '
-                'try to domesticate plants that have never been domesticated.’\n'
+                'We can now mimic the known domestication course of major crops like rice, maize, sorghum '
+                'or others, says Caixia Gao of the Chinese Academy of Sciences in Beijing. Then we might '
+                'try to domesticate plants that have never been domesticated.\n'
                 'B\n'
                 'Wild tomatoes, which are native to the Andes region in South America, produce pea-sized '
                 'fruits. Over many generations, peoples such as the Aztecs and Incas transformed the plant '
@@ -193,14 +193,14 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                 'Brazil and China have now used this knowledge to reintroduce these changes from scratch '
                 'while maintaining or even enhancing the desirable traits of wild strains.\n'
                 'C\n'
-                'Kudla’s team made six changes altogether. For instance, they tripled the size of fruit by '
+                'Kudlas team made six changes altogether. For instance, they tripled the size of fruit by '
                 'editing a gene called FRUIT WEIGHT, and increased the number of tomatoes per truss by '
                 'editing another called MULTIFLORA.\n'
                 'While the historical domestication of tomatoes reduced levels of the red pigment lycopene - '
                 'thought to have potential health benefits - the team in Brazil managed to boost it instead. '
                 'The wild tomato has twice as much lycopene as cultivated ones; the newly domesticated one '
                 'has five times as much.\n'
-                "'They are quite tasty,' says Kudla. ‘A little bit strong. And very aromatic.’\n"
+                "'They are quite tasty,' says Kudla. A little bit strong. And very aromatic.\n"
                 'The team in China re-domesticated several strains of wild tomatoes with desirable traits '
                 'lost in domesticated tomatoes. In this way they managed to create a strain resistant to a '
                 'common disease called bacterial spot race, which can devastate yields. They also created '
@@ -212,28 +212,28 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                 'peruviana).\n'
                 'Groundcherries are already sold to a limited extent in the US but they are hard to produce '
                 'because the plant has a sprawling growth habit and the small fruits fall off the branches '
-                'when ripe. Van Eck’s team has edited the plants to increase fruit size, make their growth '
-                'more compact and to stop fruits dropping. ‘There’s potential for this to be a commercial '
-                'crop,’ says Van Eck. But she adds that taking the work further would be expensive because '
+                'when ripe. Van Ecks team has edited the plants to increase fruit size, make their growth '
+                'more compact and to stop fruits dropping. Theres potential for this to be a commercial '
+                'crop, says Van Eck. But she adds that taking the work further would be expensive because '
                 'of the need to pay for a licence for the CRISPR technology and get regulatory approval.\n'
                 'E\n'
                 'This approach could boost the use of many obscure plants, says Jonathan Jones of the '
                 'Sainsbury Lab in the UK. But it will be hard for new foods to grow so popular with farmers '
                 'and consumers that they become new staple crops, he thinks.\n'
-                'The three teams already have their eye on other plants that could be ‘catapulted into the '
-                'mainstream’, including foxtail, oat-grass and cowpea. By choosing wild plants that are '
+                'The three teams already have their eye on other plants that could be catapulted into the '
+                'mainstream, including foxtail, oat-grass and cowpea. By choosing wild plants that are '
                 'drought or heat tolerant, says Gao, we could create crops that will thrive even as the '
                 'planet warms.\n'
-                'But Kudla didn’t want to reveal which species were in his team’s sights, because CRISPR has '
-                'made the process so easy. ‘Any one with the right skills could go to their lab and do '
-                'this.’\n'
-                '*mutations: changes in an organism’s genetic structure that can be passed down to later '
+                'But Kudla didnt want to reveal which species were in his teams sights, because CRISPR has '
+                'made the process so easy. Any one with the right skills could go to their lab and do '
+                'this.\n'
+                '*mutations: changes in an organisms genetic structure that can be passed down to later '
                 'generations',
      'qrange': (14, 26),
      'sections': [{'choices': ['A', 'B', 'C', 'D', 'E'],
-                   'intro': 'The Reading Passage has five paragraphs, A–E. Which section contains the '
+                   'intro': 'The Reading Passage has five paragraphs, A-E. Which section contains the '
                             'following information? NB You may use any letter more than once.',
-                   'label': 'Questions 14–18 • Matching Paragraphs',
+                   'label': 'Questions 14-18 - Matching Paragraphs',
                    'questions': {14: 'a reference to a type of tomato that can resist a dangerous infection',
                                  15: 'an explanation of how problems can arise from focusing only on a '
                                      'certain type of tomato plant',
@@ -246,14 +246,14 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                    'type': 'combo'},
                   {'choices': ['A', 'B', 'C', 'D'],
                    'intro': 'Look at the following statements and the list of researchers below. Match each '
-                            'statement with the correct researcher, A–D. NB You may use any letter more than '
+                            'statement with the correct researcher, A-D. NB You may use any letter more than '
                             'once.\n'
                             '\n'
                             'A  Jorg Kudla\n'
                             'B  Caixia Gao\n'
                             'C  Joyce Van Eck\n'
                             'D  Jonathan Jones',
-                   'label': 'Questions 19–23 • Matching List',
+                   'label': 'Questions 19-23 - Matching List',
                    'questions': {19: 'Domestication of certain plants could allow them to adapt to future '
                                      'environmental challenges.',
                                  20: 'The idea of growing and eating unusual plants may not be accepted on a '
@@ -267,7 +267,7 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                    'type': 'combo'},
                   {'intro': 'Complete the sentences below. Choose ONE WORD ONLY from the passage for each '
                             'answer.',
-                   'label': 'Questions 24–26 • Sentence Completion (ONE WORD ONLY)',
+                   'label': 'Questions 24-26 - Sentence Completion (ONE WORD ONLY)',
                    'questions': {24: 'An undesirable trait such as loss of ____ may be caused by a mutation '
                                      'in a tomato gene.',
                                  25: 'By modifying one gene in a tomato plant, researchers made the tomato '
@@ -279,10 +279,10 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
  3: {'passage': 'Two scientists consider the origins of discoveries and other innovative behavior\n'
                 'Scientific discovery is popularly believed to result from the sheer genius of such '
                 'intellectual stars as naturalist Charles Darwin and theoretical physicist Albert Einstein. '
-                'Our view of such unique contributions to science often disregards the person’s prior '
+                'Our view of such unique contributions to science often disregards the persons prior '
                 'experience and the efforts of their lesser-known predecessors. Conventional wisdom also '
                 'places great weight on insight in promoting breakthrough scientific achievements, as if '
-                'ideas spontaneously pop into someone’s head - fully formed and functional.\n'
+                'ideas spontaneously pop into someones head - fully formed and functional.\n'
                 'There may be some limited truth to this view. However, we believe that it largely '
                 'misrepresents the real nature of scientific discovery, as well as that of creativity and '
                 'innovation in many other realms of human endeavor.\n'
@@ -292,8 +292,8 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                 'right or left. This evolutionary view of human innovation undermines the notion of creative '
                 'genius and recognizes the cumulative nature of scientific progress.\n'
                 'Consider one unheralded scientist: John Nicholson, a mathematical physicist working in the '
-                '1910s who postulated the existence of‘proto-elements’ in outer space. By combining '
-                'different numbers of weights of these proto-elements’ atoms, Nicholson could recover the '
+                '1910s who postulated the existence ofproto-elements in outer space. By combining '
+                'different numbers of weights of these proto-elements atoms, Nicholson could recover the '
                 'weights of all the elements in the then-known periodic table. These successes are all the '
                 'more noteworthy given the fact that Nicholson was wrong about the presence of '
                 'proto-elements: they do not actually exist. Yet, amid his often fanciful theories and wild '
@@ -309,7 +309,7 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                 'or the scientific theory will continue to thrive and perhaps reproduce.\n'
                 'Support for this evolutionary view of behavioral innovation comes from many domains. '
                 'Consider one example of an influential innovation in US horseracing. The so-called '
-                '‘acey-deucy’ stirrup placement, in which the rider’s foot in his left stirrup is placed as '
+                'acey-deucy stirrup placement, in which the riders foot in his left stirrup is placed as '
                 'much as 25 centimeters lower than the right, is believed to confer important speed '
                 'advantages when turning on oval tracks. It was developed by a relatively unknown jockey '
                 'named Jackie Westrope. Had Westrope conducted methodical investigations or examined '
@@ -317,7 +317,7 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                 'advantage that would be conferred by riding acey-deucy? No. He suffered a leg injury, which '
                 'left him unable to fully bend his left knee. His modification just happened to coincide '
                 'with enhanced left-hand turning performance. This led to the rapid and widespread adoption '
-                'of riding acey-deucy by many riders, a racing style which continues in today’s thoroughbred '
+                'of riding acey-deucy by many riders, a racing style which continues in todays thoroughbred '
                 'racing.\n'
                 'Plenty of other stories show that fresh advances can arise from error, misadventure, and '
                 'also pure serendipity - a happy accident. For example, in the early 1970s, two employees of '
@@ -337,7 +337,7 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                 'The Law of Effect was advanced by psychologist Edward Thorndike in 1898, some 40 years '
                 'after Charles Darwin published his groundbreaking work on biological evolution, On the '
                 'Origin of Species. This simple law holds that organisms tend to repeat successful behaviors '
-                'and to refrain from performing unsuccessful ones. Just like Darwin’s Law of Natural '
+                'and to refrain from performing unsuccessful ones. Just like Darwins Law of Natural '
                 'Selection, the Law of Effect involves an entirely mechanical process of variation and '
                 'selection, without any end objective in sight.\n'
                 'Of course, the origin of human innovation demands much further study. In particular, the '
@@ -349,40 +349,28 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                 'The time seems right for abandoning the naive notions of intelligent design and genius, and '
                 'for scientifically exploring the true origins of creative behavior.',
      'qrange': (27, 40),
-     'sections': [{'intro': 'Choose the correct letter, A, B, C, or D.',
-                   'label': 'Questions 27–31 • Multiple Choice',
-                   'questions': {27: {'options': ['defend particular ideas.',
-                                                  'compare certain beliefs.',
-                                                  'disprove a widely held view.',
-                                                  'outline a common assumption.'],
-                                      'prompt': 'The purpose of the first paragraph is to'},
-                                 28: {'options': ['criticising an opinion',
-                                                  'justifying a standpoint',
-                                                  'explaining an approach',
-                                                  'supporting an argument'],
-                                      'prompt': 'What are the writers doing in the second paragraph?'},
-                                 29: {'options': ['They represent an exception to a general rule.',
-                                                  'Their way of working has been misunderstood.',
-                                                  'They are an ideal which others should aspire to.',
-                                                  'Their achievements deserve greater recognition.'],
-                                      'prompt': 'In the third paragraph, what do the writers suggest about '
-                                                'Darwin and Einstein?'},
-                                 30: {'options': ['established his reputation as an influential scientist.',
-                                                  'was only fully understood at a later point in history.',
-                                                  'laid the foundations for someone else’s breakthrough.',
-                                                  'initially met with scepticism from the scientific '
-                                                  'community.'],
-                                      'prompt': 'John Nicholson is an example of a person whose idea'},
-                                 31: {'options': ['the simple reason why it was invented',
-                                                  'the enthusiasm with which it was adopted',
-                                                  'the research that went into its development',
-                                                  'the cleverness of the person who first used it'],
-                                      'prompt': 'What is the key point of interest about the ‘acey-deucy’ '
-                                                'stirrup placement?'}},
-                   'type': 'mcq'},
+     'sections': [{'intro': 'Complete questions 27-31 using the list of options, A-D, below. Drag and drop an option to fill each blank.',
+                   'label': 'Questions 27-31 - Summary Completion (A-D)',
+                   'questions': {27: 'Answer for question 27',
+                                 28: 'Answer for question 28',
+                                 29: 'Answer for question 29',
+                                 30: 'Answer for question 30',
+                                 31: 'Answer for question 31'},
+                   'summary_items': [(27, 'The purpose of the first paragraph is to', '.'),
+                                     (28, 'In the second paragraph, the writers are', '.'),
+                                     (29, 'Darwin and Einstein are suggested to be people whose way of working', '.'),
+                                     (30, 'John Nicholson is an example of a person whose idea', '.'),
+                                     (31, 'The key point of interest about the acey-deucy stirrup placement is', '.')],
+                   'summary_title': 'How innovation develops',
+                   'type': 'summary_drag_drop',
+                   'allow_reuse': True,
+                   'word_options': [('A', 'the first option'),
+                                    ('B', 'the second option'),
+                                    ('C', 'the third option'),
+                                    ('D', 'the fourth option')]},
                   {'intro': 'Do the following statements agree with the claims of the writer in the Reading '
                             'Passage?',
-                   'label': 'Questions 32–36 • YES / NO / NOT GIVEN',
+                   'label': 'Questions 32-36 - YES / NO / NOT GIVEN',
                    'options': ['YES', 'NO', 'NOT GIVEN'],
                    'questions': {32: 'Acknowledging people such as Plato or da Vinci as geniuses will help '
                                      'us understand the process by which great minds create new ideas.',
@@ -395,9 +383,9 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                                  36: 'Many scientists are now turning away from the notion of intelligent '
                                      'design and genius.'},
                    'type': 'radio'},
-                  {'intro': 'Complete the summary using the list of words, A–G, below. Write the correct '
-                            'letter, A–G, in boxes on your answer sheet.',
-                   'label': 'Questions 37–40 • Summary Completion (Drag and Drop)',
+                  {'intro': 'Complete the summary using the list of words, A-G, below. Write the correct '
+                            'letter, A-G, in boxes on your answer sheet.',
+                   'label': 'Questions 37-40 - Summary Completion (Drag and Drop)',
                    'questions': {37: 'Blank 37', 38: 'Blank 38', 39: 'Blank 39', 40: 'Blank 40'},
                    'summary_items': [(37,
                                       'The traditional view of scientific discovery is that breakthroughs '
@@ -406,10 +394,10 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
                                      (38,
                                       'Advances are more likely to be the result of a longer process. In '
                                       'some cases, this process involves',
-                                      ', such as Nicholson’s theory about proto-elements.'),
+                                      ', such as Nicholsons theory about proto-elements.'),
                                      (39,
                                       'In others, simple necessity may provoke innovation, as with '
-                                      'Westrope’s decision to modify the position of his riding stirrups. '
+                                      'Westropes decision to modify the position of his riding stirrups. '
                                       'There is also often an element of',
                                       ', for example, the coincidence of ideas that led to the invention of '
                                       'the Post-It note.'),
@@ -431,7 +419,7 @@ TEST_DATA = {1: {'passage': 'In late 1946 or early 1947, three Bedouin teenagers
 class IELTSReadingApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("IELTS Reading – Cambridge IELTS 17 Academic Reading Test 2")
+        self.title("IELTS Reading - Cambridge IELTS 17 Academic Reading Test 2")
         self.geometry("1280x780")
         self.minsize(1000, 650)
         self.configure(bg=PRIMARY_BG)
@@ -568,7 +556,7 @@ class IELTSReadingApp(tk.Tk):
         top_row.pack(fill="x")
         self.note_title_lbl = tk.Label(top_row, text="Notes", bg=NOTE_YELLOW, font=("Segoe UI", 10, "bold"))
         self.note_title_lbl.pack(side="left", padx=8, pady=4)
-        tk.Button(top_row, text="✕", bd=0, bg=NOTE_YELLOW, command=self._hide_note_panel).pack(side="right", padx=6, pady=4)
+        tk.Button(top_row, text="A-", bd=0, bg=NOTE_YELLOW, command=self._hide_note_panel).pack(side="right", padx=6, pady=4)
 
         self.notes_txt = tk.Text(self.notes_frame, height=8, width=38, wrap="word", font=("Segoe UI", 10))
         self.notes_txt.pack(fill="both", expand=True, padx=8, pady=(0, 8))
@@ -590,8 +578,8 @@ class IELTSReadingApp(tk.Tk):
         self.nav_wrap = tk.Frame(bar, bg=BAR_BG)
         self.nav_wrap.pack(side="left", fill="x", expand=True, padx=10)
 
-        ttk.Button(bar, text="▶", width=3, command=self._next).pack(side="right", padx=(0, 12), pady=6)
-        ttk.Button(bar, text="◀", width=3, command=self._prev).pack(side="right", padx=(2, 6), pady=6)
+        ttk.Button(bar, text=">", width=3, command=self._next).pack(side="right", padx=(0, 12), pady=6)
+        ttk.Button(bar, text="<", width=3, command=self._prev).pack(side="right", padx=(2, 6), pady=6)
 
     def _resize_inner(self, event):
         try:
@@ -643,11 +631,11 @@ class IELTSReadingApp(tk.Tk):
 
         data = TEST_DATA[part]
         self.passage_title.config(text=data["title"])
-        self._set_text(self.passage, data["passage"])
+        self._set_text(self.passage, self._format_passage_text(data["passage"]))
         self._prepare_heading_drop_zones_for_part(part)
 
         nums = self._part_question_numbers(part)
-        self.q_header.config(text=f"Questions {nums[0]}–{nums[-1]}")
+        self.q_header.config(text=f"Questions {nums[0]}-{nums[-1]}")
 
         for section in data["sections"]:
             tk.Label(
@@ -1006,12 +994,12 @@ class IELTSReadingApp(tk.Tk):
         tk.Label(row, text=text, bg=PANEL_BG, wraplength=500, justify="left", font=("Segoe UI", 11)).pack(
             side="left", fill="x", expand=True, padx=4
         )
-        btn = ttk.Button(row, text="🚩 Unflag" if self.flags[self.part][qnum] else "🚩 Flag")
+        btn = ttk.Button(row, text="Unflag" if self.flags[self.part][qnum] else "Flag")
         btn.pack(side="right", anchor="n")
 
         def _toggle():
             self.flags[self.part][qnum] = not self.flags[self.part][qnum]
-            btn.config(text="🚩 Unflag" if self.flags[self.part][qnum] else "🚩 Flag")
+            btn.config(text="Unflag" if self.flags[self.part][qnum] else "Flag")
             self._refresh_nav()
 
         btn.config(command=_toggle)
@@ -1259,7 +1247,7 @@ class IELTSReadingApp(tk.Tk):
                 self.current_q = qq
                 self._refresh_nav()
 
-            ttk.Button(label_cell, text="×", width=3, command=clear_choice).pack(side="right", padx=(0, 8), pady=8)
+            ttk.Button(label_cell, text="x", width=3, command=clear_choice).pack(side="right", padx=(0, 8), pady=8)
 
             for col, letter in enumerate(choices, start=1):
                 cell = tk.Frame(table, bg=cell_bg, bd=1, relief="solid")
@@ -1286,6 +1274,7 @@ class IELTSReadingApp(tk.Tk):
         self.summary_option_widgets = {}
         self.summary_options_by_value = {value: text for value, text in section.get("word_options", [])}
         self.summary_drag_value = None
+        self.summary_allow_reuse = section.get("allow_reuse", False)
 
         outer = tk.Frame(self.inner, bg=PANEL_BG)
         outer.pack(fill="x", padx=12, pady=(4, 12))
@@ -1313,6 +1302,7 @@ class IELTSReadingApp(tk.Tk):
 
         for qnum, before, after in section.get("summary_items", []):
             item = tk.Frame(summary_box, bg="#ffffff")
+            item.question_number = qnum
             item.pack(fill="x", padx=10, pady=6)
 
             before_lbl = tk.Label(
@@ -1426,7 +1416,7 @@ class IELTSReadingApp(tk.Tk):
         )
         answer_lbl.pack(side="left", fill="x", expand=True, padx=(0, 6))
 
-        clear_btn = ttk.Button(frame, text="×", width=3, command=lambda qq=qnum: self._clear_summary_answer(qq))
+        clear_btn = ttk.Button(frame, text="x", width=3, command=lambda qq=qnum: self._clear_summary_answer(qq))
         clear_btn.pack(side="right", padx=(0, 6), pady=5)
 
         for widget in (frame, q_lbl, answer_lbl):
@@ -1506,7 +1496,7 @@ class IELTSReadingApp(tk.Tk):
     def _assign_summary_answer(self, qnum, value):
         # The website-style word list is one-use: moving a word clears it from its old blank.
         for q in list(self.answers[self.part].keys()):
-            if self.answers[self.part].get(q) == value and q in self.summary_drop_widgets:
+            if not self.summary_allow_reuse and self.answers[self.part].get(q) == value and q in self.summary_drop_widgets:
                 self.answers[self.part].pop(q, None)
         self.answers[self.part][qnum] = value
         self.current_q = qnum
@@ -1692,6 +1682,25 @@ class IELTSReadingApp(tk.Tk):
                 command=lambda v=var, qq=q: self._save_ans(qq, v.get()),
             ).pack(anchor="w", pady=1)
 
+    def _format_passage_text(self, text):
+        lines = text.splitlines()
+        formatted = []
+        for line in lines:
+            stripped = line.strip()
+            if not stripped:
+                if formatted and formatted[-1] != '':
+                    formatted.append('')
+                continue
+            if len(stripped) == 1 and stripped.isalpha() and stripped.isupper():
+                if formatted and formatted[-1] != '':
+                    formatted.append('')
+                formatted.append(stripped)
+                continue
+            if formatted and formatted[-1] not in ('',) and not formatted[-1].endswith((' ', '-')):
+                formatted.append('')
+            formatted.append(stripped)
+        return '\n'.join(formatted)
+
     def _set_text(self, widget, text):
         widget.config(state="normal")
         widget.delete("1.0", "end")
@@ -1743,7 +1752,7 @@ class IELTSReadingApp(tk.Tk):
         self._current_note_data()[tag] = {"range": (start, end), "text": ""}
         self.current_note_tag = tag
         preview = self.passage.get(start, end).strip().split("\n")[0][:40]
-        self.note_title_lbl.config(text=f"Notes – “{preview}”")
+        self.note_title_lbl.config(text=f"Notes - {preview}")
         self.notes_txt.delete("1.0", "end")
         self._place_note_panel()
         self.passage.tag_remove("sel", "1.0", "end")
@@ -1769,7 +1778,7 @@ class IELTSReadingApp(tk.Tk):
         self.current_note_tag = tag
         s, e = self._current_note_data()[tag]["range"]
         preview = self.passage.get(s, e).strip().split("\n")[0][:40]
-        self.note_title_lbl.config(text=f"Notes – “{preview}”")
+        self.note_title_lbl.config(text=f"Notes - {preview}")
         self.notes_txt.delete("1.0", "end")
         self.notes_txt.insert("1.0", self._current_note_data()[tag]["text"])
         self._place_note_panel()
@@ -1894,7 +1903,7 @@ class IELTSReadingApp(tk.Tk):
         for q, b in self.nav_btns.items():
             ans = str(self.answers[self.part].get(q, "")).strip()
             flagged = self.flags[self.part].get(q, False)
-            flag_mark = "🚩" if flagged else ""
+            flag_mark = "*" if flagged else ""
             if q == self.current_q:
                 b.config(bg=ACTIVE_BLUE, fg="white", text=f"{q}{flag_mark}")
             elif ans:
@@ -1902,9 +1911,24 @@ class IELTSReadingApp(tk.Tk):
             else:
                 b.config(bg=EMPTY_BLACK, fg="white", text=f"{q}{flag_mark}")
 
+    def _find_question_widget(self, parent, q):
+        for child in parent.winfo_children():
+            if getattr(child, "question_number", None) == q:
+                return child
+            found = self._find_question_widget(child, q)
+            if found is not None:
+                return found
+        return None
+
     def _scroll_to_question(self, q):
         try:
             self.inner.update_idletasks()
+            target = self._find_question_widget(self.inner, q)
+            if target is not None:
+                y = target.winfo_rooty() - self.inner.winfo_rooty()
+                scrollable = max(1, self.inner.winfo_reqheight() - self.canvas.winfo_height())
+                self.canvas.yview_moveto(max(0, min(1, y / float(scrollable))))
+                return
             first_q, last_q = TEST_DATA[self.part]["qrange"]
             frac = (q - first_q) / float(max(1, last_q - first_q + 1))
             self.canvas.yview_moveto(max(0, min(1, frac)))
@@ -2008,3 +2032,6 @@ class IELTSReadingApp(tk.Tk):
 if __name__ == "__main__":
     app = IELTSReadingApp()
     app.mainloop()
+
+
+

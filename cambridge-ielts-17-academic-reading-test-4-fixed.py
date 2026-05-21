@@ -3,18 +3,18 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 # ------------------------------------------------------------
-# IELTS Reading Simulation – Cambridge IELTS 17 Academic Reading Test 4
+# IELTS Reading Simulation - Cambridge IELTS 17 Academic Reading Test 4
 # ------------------------------------------------------------
 # Fully self-contained: passages, questions, and answer key are embedded
 # in this Python file. It does not ask for a JSON file when the app runs.
 #
 # Features:
-#   • 3 passages, 40 questions
-#   • Timer, highlight, notes, flags
-#   • Scrollable passages & questions
-#   • Part-switcher buttons and question navigation
-#   • Choose-two questions as checkbox-style IELTS blocks
-#   • Submit shows answered count and score
+#   - 3 passages, 40 questions
+#   - Timer, highlight, notes, flags
+#   - Scrollable passages & questions
+#   - Part-switcher buttons and question navigation
+#   - Choose-two questions as checkbox-style IELTS blocks
+#   - Submit shows answered count and score
 # ------------------------------------------------------------
 
 PRIMARY_BG = "#ffffff"
@@ -72,21 +72,21 @@ ANSWER_KEY = {1: 'FALSE',
 ORDERLESS_GROUPS = [([23, 24], ['B', 'E']), ([25, 26], ['B', 'D'])]
 
 TEST_DATA = {1: {'title': 'Bats to the rescue',
-     'passage': 'How Madagascar’s bats are helping to save the rainforest\n'
+     'passage': 'How Madagascars bats are helping to save the rainforest\n'
                 'There are few places in the world where relations between agriculture and '
-                'conservation are more strained. Madagascar’s forests are being converted to '
+                'conservation are more strained. Madagascars forests are being converted to '
                 'agricultural land at a rate of one percent every year. Much of this destruction '
-                'is fuelled by the cultivation of the country’s main staple crop: rice. And a key '
+                'is fuelled by the cultivation of the countrys main staple crop: rice. And a key '
                 'reason for this destruction is that insect pests are destroying vast quantities '
                 'of what is grown by local subsistence farmers, leading them to clear forest to '
                 'create new paddy fields. The result is devastating habitat and biodiversity loss '
-                'on the island, but not all species are suffering. In fact, some of the island’s '
+                'on the island, but not all species are suffering. In fact, some of the islands '
                 'insectivorous bats are currently thriving and this has important implications for '
                 'farmers and conservationists alike.\n'
-                'Enter University of Cambridge zoologist Ricardo Rocha. He’s passionate about '
-                'conservation, and bats. More specifically, he’s interested in how bats are '
-                'responding to human activity and deforestation in particular. Rocha’s new study '
-                'shows that several species of bats are giving Madagascar’s rice farmers a vital '
+                'Enter University of Cambridge zoologist Ricardo Rocha. Hes passionate about '
+                'conservation, and bats. More specifically, hes interested in how bats are '
+                'responding to human activity and deforestation in particular. Rochas new study '
+                'shows that several species of bats are giving Madagascars rice farmers a vital '
                 'pest control service by feasting on plagues of insects. And this, he believes, '
                 'can ease the financial pressure on farmers to turn forest into fields.\n'
                 'Bats comprise roughly one-fifth of all mammal species in Madagascar and '
@@ -95,19 +95,19 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                 'world.\n'
                 'Co-leading an international team of scientists, Rocha found that several species '
                 'of indigenous bats are taking advantage of habitat modification to hunt insects '
-                'swarming above the country’s rice fields. They include the Malagasy mouse-eared '
-                'bat, Major’s long-fingered bat, the Malagasy white-bellied free-tailed bat and '
-                'Peters’ wrinkle-lipped bat.\n'
-                '‘These winner species are providing a valuable free service to Madagascar as '
-                'biological pest suppressors,’ says Rocha. ‘We found that six species of bat are '
+                'swarming above the countrys rice fields. They include the Malagasy mouse-eared '
+                'bat, Majors long-fingered bat, the Malagasy white-bellied free-tailed bat and '
+                'Peters wrinkle-lipped bat.\n'
+                'These winner species are providing a valuable free service to Madagascar as '
+                'biological pest suppressors, says Rocha. We found that six species of bat are '
                 'preying on rice pests, including the paddy swarming caterpillar and grass '
-                'webworm. The damage which these insects cause puts the island’s farmers under '
-                'huge financial pressure and that encourages deforestation.’\n'
+                'webworm. The damage which these insects cause puts the islands farmers under '
+                'huge financial pressure and that encourages deforestation.\n'
                 'The study, now published in the journal Agriculture, Ecosystems and Environment, '
                 'set out to investigate the feeding activity of insectivorous bats in the farmland '
                 'bordering the Ranomafana National Park in the southeast of the country.\n'
                 'Rocha and his team used state-of-the-art ultrasonic recorders to record over a '
-                'thousand bat ‘feeding buzzes’ (echolocation sequences used by bats to target '
+                'thousand bat feeding buzzes (echolocation sequences used by bats to target '
                 'their prey) at 54 sites, in order to identify the favourite feeding spots of the '
                 'bats. They next used DNA barcoding techniques to analyse droppings collected from '
                 'bats at the different sites.\n'
@@ -123,10 +123,10 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                 'the bats were consuming pests of other crops, including the black twig borer '
                 '(which infests coffee plants), the sugarcane cicada, the macadamia nut-borer, and '
                 'the sober tabby (a pest of citrus fruits).\n'
-                '‘The effectiveness of bats as pest controllers has already been proven in the USA '
-                'and Catalonia,’ said co-author James Kemp, from the University of Lisbon. ‘But '
+                'The effectiveness of bats as pest controllers has already been proven in the USA '
+                'and Catalonia, said co-author James Kemp, from the University of Lisbon. But '
                 'our study is the first to show this happening in Madagascar, where the stakes for '
-                'both farmers and conservationists are so high.’\n'
+                'both farmers and conservationists are so high.\n'
                 'Local people may have a further reason to be grateful to their bats. While the '
                 'animal is often associated with spreading disease, Rocha and his team found '
                 'evidence that Malagasy bats feed not just on crop pests but also on mosquitoes - '
@@ -140,15 +140,15 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                 'viewed as beings between worlds, which makes them very significant in the culture '
                 'of the people. And one potential problem is that while these bats are benefiting '
                 'from farming, at the same time deforestation is reducing the places where they '
-                'can roost, which could have long-term effects on their numbers. Rocha says, ‘With '
+                'can roost, which could have long-term effects on their numbers. Rocha says, With '
                 'the right help, we hope that farmers can promote this mutually beneficial '
-                'relationship by installing bat houses.’\n'
+                'relationship by installing bat houses.\n'
                 'Rocha and his colleagues believe that maximising bat populations can help to '
                 'boost crop yields and promote sustainable livelihoods. The team is now calling '
-                'for further research to quantify this contribution. ‘I’m very optimistic,’ says '
-                'Rocha. ‘If we give nature a hand, we can speed up the process of regeneration.’',
+                'for further research to quantify this contribution. Im very optimistic, says '
+                'Rocha. If we give nature a hand, we can speed up the process of regeneration.',
      'qrange': (1, 13),
-     'sections': [{'label': 'Questions 1–6 • TRUE / FALSE / NOT GIVEN',
+     'sections': [{'label': 'Questions 1-6 - TRUE / FALSE / NOT GIVEN',
                    'type': 'radio',
                    'options': ['TRUE', 'FALSE', 'NOT GIVEN'],
                    'intro': 'Do the following statements agree with the information given in the '
@@ -165,12 +165,12 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                                     'indigenous bat species in Madagascar.',
                                  6: 'Bats may feed on paddy swarming caterpillars and grass '
                                     'webworms.'}},
-                  {'label': 'Questions 7–13 • Table Completion (ONE WORD ONLY)',
+                  {'label': 'Questions 7-13 - Table Completion (ONE WORD ONLY)',
                    'type': 'entry',
                    'intro': 'Complete the table below. Choose ONE WORD ONLY from the passage for '
                             'each answer.\n'
                             '\n'
-                            'The study carried out by Rocha’s team',
+                            'The study carried out by Rochas team',
                    'questions': {7: 'Method: DNA analysis of bat ____',
                                  8: 'Findings: the bats ate pests of rice, ____, sugarcane, nuts '
                                     'and fruit',
@@ -185,33 +185,33 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
      'passage': 'A\n'
                 'Over the last decade, a huge database about the lives of southwest German '
                 'villagers between 1600 and 1900 has been compiled by a team led by Professor '
-                'Sheilagh Ogilvie at Cambridge University’s Faculty of Economics. It includes '
+                'Sheilagh Ogilvie at Cambridge Universitys Faculty of Economics. It includes '
                 'court records, guild ledgers, parish registers, village censuses, tax lists and - '
                 'the most recent addition - 9,000 handwritten inventories listing over a million '
                 'personal possessions belonging to ordinary women and men across three centuries. '
                 'Ogilvie, who discovered the inventories in the archives of two German communities '
                 '30 years ago, believes they may hold the answer to a conundrum that has long '
                 'puzzled economists: the lack of evidence for a causal link between education and '
-                'a country’s economic growth.\n'
+                'a countrys economic growth.\n'
                 'B\n'
-                'As Ogilvie explains, ‘Education helps us to work more productively, invent better '
+                'As Ogilvie explains, Education helps us to work more productively, invent better '
                 'technology, and earn more ... surely it must be critical for economic growth? '
-                'But, if you look back through history, there’s no evidence that having a high '
-                'literacy rate made a country industrialise earlier.’ Between 1600 and 1900, '
+                'But, if you look back through history, theres no evidence that having a high '
+                'literacy rate made a country industrialise earlier. Between 1600 and 1900, '
                 'England had only mediocre literacy rates by European standards, yet its economy '
                 'grew fast and it was the first country to industrialise. During this period, '
                 'Germany and Scandinavia had excellent literacy rates, but their economies grew '
-                'slowly and they industrialised late. ‘Modern cross-country analyses have also '
+                'slowly and they industrialised late. Modern cross-country analyses have also '
                 'struggled to find evidence that education causes economic growth, even though '
-                'there is plenty of evidence that growth increases education,’ she adds.\n'
+                'there is plenty of evidence that growth increases education, she adds.\n'
                 'C\n'
                 'In the handwritten inventories that Ogilvie is analysing are the belongings of '
                 'women and men at marriage, remarriage and death. From badger skins to Bibles, '
-                'sewing machines to scarlet bodices - the villagers’ entire worldly goods are '
+                'sewing machines to scarlet bodices - the villagers entire worldly goods are '
                 'included. Inventories of agricultural equipment and craft tools reveal economic '
                 'activities; ownership of books and education-related objects like pens and slates '
                 'suggests how people learned. In addition, the tax lists included in the database '
-                'record the value of farms, workshops, assets and debts; signatures and people’s '
+                'record the value of farms, workshops, assets and debts; signatures and peoples '
                 'estimates of their age indicate literacy and numeracy levels; and court records '
                 'reveal obstacles (such as the activities of the guilds*) that stifled industry.\n'
                 'Previous studies usually had just one way of linking education with economic '
@@ -223,26 +223,26 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                 'D\n'
                 'Ogilvie and her team have been building the vast database of material possessions '
                 'on top of their full demographic reconstruction of the people who lived in these '
-                'two German communities. ‘We can follow the same people - and their descendants - '
-                'across 300 years of educational and economic change,’ she says. Individual lives '
+                'two German communities. We can follow the same people - and their descendants - '
+                'across 300 years of educational and economic change, she says. Individual lives '
                 'have unfolded before their eyes. Stories like that of the 24-year-olds Ana Regina '
                 'and Magdalena Riethmullerin, who were chastised in 1707 for reading books in '
-                'church instead of listening to the sermon. ‘This tells us they were continuing to '
-                'develop their reading skills at least a decade after leaving school,’ explains '
+                'church instead of listening to the sermon. This tells us they were continuing to '
+                'develop their reading skills at least a decade after leaving school, explains '
                 'Ogilvie. The database also reveals the case of Juliana Schweickherdt, a '
                 '50-year-old spinster living in the small Black Forest community of Wildberg, who '
-                'was reprimanded in 1752 by the local weavers’ guild for ‘weaving cloth and '
-                'combing wool, counter to the guild ordinance’. When Juliana continued taking jobs '
+                'was reprimanded in 1752 by the local weavers guild for weaving cloth and '
+                'combing wool, counter to the guild ordinance. When Juliana continued taking jobs '
                 'reserved for male guild members, she was summoned before the guild court and told '
-                'to pay a fine equivalent to one third of a servant’s annual wage. It was a small '
-                'act of defiance by today’s standards, but it reflects a time when laws in Germany '
-                'and elsewhere regulated people’s access to labour markets. The dominance of '
+                'to pay a fine equivalent to one third of a servants annual wage. It was a small '
+                'act of defiance by todays standards, but it reflects a time when laws in Germany '
+                'and elsewhere regulated peoples access to labour markets. The dominance of '
                 'guilds not only prevented people from using their skills, but also held back even '
                 'the simplest industrial innovation.\n'
                 'E\n'
                 'The data-gathering phase of the project has been completed and now, according to '
-                'Ogilvie, it is time ‘to ask the big questions’. One way to look at whether '
-                'education causes economic growth is to ‘hold wealth constant’. This involves '
+                'Ogilvie, it is time to ask the big questions. One way to look at whether '
+                'education causes economic growth is to hold wealth constant. This involves '
                 'following the lives of different people with the same level of wealth over a '
                 'period of time. If wealth is constant, it is possible to discover whether '
                 'education was, for example, linked to the cultivation of new crops, or to the '
@@ -254,37 +254,37 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                 'F\n'
                 'Ogilvie hopes to start finding answers to these questions over the next few '
                 'years. One thing is already clear, she says: the relationship between education '
-                'and economic growth is far from straightforward. ‘German-speaking central Europe '
-                'is an excellent laboratory for testing theories of economic growth,’ she '
+                'and economic growth is far from straightforward. German-speaking central Europe '
+                'is an excellent laboratory for testing theories of economic growth, she '
                 'explains. Between 1600 and 1900, literacy rates and book ownership were high and '
                 'yet the region remained poor. It was also the case that local guilds and merchant '
                 'associations were extremely powerful and legislated against anything that '
                 'undermined their monopolies. In villages throughout the region, guilds blocked '
                 'labour migration and resisted changes that might reduce their influence.\n'
-                '‘Early findings suggest that the potential benefits of education for the economy '
-                'can be held back by other barriers, and this has implications for today,’ says '
-                'Ogilvie. ‘Huge amounts are spent improving education in developing countries, but '
+                'Early findings suggest that the potential benefits of education for the economy '
+                'can be held back by other barriers, and this has implications for today, says '
+                'Ogilvie. Huge amounts are spent improving education in developing countries, but '
                 'this spending can fail to deliver economic growth if restrictions block people - '
                 'especially women and the poor - from using their education in economically '
                 'productive ways. If economic institutions are poorly set up, for instance, '
-                'education can’t lead to growth.’\n'
+                'education cant lead to growth.\n'
                 '*guild: an association of artisans or merchants which oversees the practice of '
                 'their craft or trade in a particular area',
      'qrange': (14, 26),
-     'sections': [{'label': 'Questions 14–18 • Matching Information',
+     'sections': [{'label': 'Questions 14-18 - Matching Information',
                    'type': 'combo',
                    'choices': ['A', 'B', 'C', 'D', 'E', 'F'],
-                   'intro': 'The Reading Passage has six paragraphs, A–F. Which section contains '
+                   'intro': 'The Reading Passage has six paragraphs, A-F. Which section contains '
                             'the following information?',
                    'questions': {14: 'an explanation of the need for research to focus on '
                                      'individuals with a fairly consistent income',
                                  15: 'examples of the sources the database has been compiled from',
-                                 16: 'an account of one individual’s refusal to obey an order',
+                                 16: 'an account of one individuals refusal to obey an order',
                                  17: 'a reference to a region being particularly suited to '
                                      'research into the link between education and economic growth',
                                  18: 'examples of the items included in a list of personal '
                                      'possessions'}},
-                  {'label': 'Questions 19–22 • Summary Completion (ONE WORD ONLY)',
+                  {'label': 'Questions 19-22 - Summary Completion (ONE WORD ONLY)',
                    'type': 'entry',
                    'intro': 'Complete the summary below. Choose ONE WORD from the passage for each '
                             'answer.\n'
@@ -292,14 +292,14 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                             'Demographic reconstruction of two German communities',
                    'questions': {19: 'The database sheds light on the lives of individuals, as '
                                      'well as those of their ____ , over a 300-year period.',
-                                 20: 'Ana Regina and Magdalena Riethmüllerin were reprimanded for '
+                                 20: 'Ana Regina and Magdalena Riethmullerin were reprimanded for '
                                      'reading while they should have been paying attention to a '
                                      '____ .',
                                  21: 'Juliana Schweickherdt was punished for breaking guild rules '
                                      'and was later given a ____ .',
                                  22: 'Cases like this illustrate how guilds could prevent ____ and '
                                      'stop skilled people from working.'}},
-                  {'label': 'Questions 23–24 • Choose TWO letters A–E',
+                  {'label': 'Questions 23-24 - Choose TWO letters A-E',
                    'type': 'choose_two',
                    'choices': ['A', 'B', 'C', 'D', 'E'],
                    'intro': 'Which TWO of the following statements does the writer make about '
@@ -313,7 +313,7 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                             'country industrialise.\n'
                             'E Economic growth can help to improve literacy rates.',
                    'questions': {23: 'First letter', 24: 'Second letter'}},
-                  {'label': 'Questions 25–26 • Choose TWO letters A–E',
+                  {'label': 'Questions 25-26 - Choose TWO letters A-E',
                    'type': 'choose_two',
                    'choices': ['A', 'B', 'C', 'D', 'E'],
                    'intro': 'Which TWO of the following statements does the writer make in Section '
@@ -325,7 +325,7 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                             'D They opposed practices that threatened their control over a trade.\n'
                             'E They predominantly consisted of wealthy merchants.',
                    'questions': {25: 'First letter', 26: 'Second letter'}}]},
- 3: {'title': 'Timur Gareyev – blindfold chess champion',
+ 3: {'title': 'Timur Gareyev - blindfold chess champion',
      'passage': 'A\n'
                 'Next month, a chess player named Timur Gareyev will take on nearly 50 opponents '
                 'at once. But that is not the hard part. While his challengers will play the games '
@@ -338,18 +338,18 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                 'won 29 and lost none. The skill has become his brand: he calls himself the '
                 'Blindfold King.\n'
                 'B\n'
-                'But Gareyev’s prowess has drawn interest from beyond the chess-playing community. '
+                'But Gareyevs prowess has drawn interest from beyond the chess-playing community. '
                 'In the hope of understanding how he and others like him can perform such mental '
                 'feats, researchers at the University of California in Los Angeles (UCLA) called '
                 'him in for tests. They now have their first results. The ability to play a game '
-                'of chess with your eyes closed is not a far reach for most accomplished players,’ '
-                'said Jesse Rissman, who runs a memory lab at UCLA. ‘But the thing that’s so '
+                'of chess with your eyes closed is not a far reach for most accomplished players, '
+                'said Jesse Rissman, who runs a memory lab at UCLA. But the thing thats so '
                 'remarkable about Timur and a few other individuals is the number of games they '
-                'can keep active at once. To me it is simply astonishing.’\n'
+                'can keep active at once. To me it is simply astonishing.\n'
                 'C\n'
                 'Gareyev learned to play chess in his native Uzbekistan when he was six years old. '
                 'Tutored by his grandfather, he entered his first tournament aged eight and soon '
-                'became obsessed with competitions. At 16, he was crowned Asia’s youngest ever '
+                'became obsessed with competitions. At 16, he was crowned Asias youngest ever '
                 'chess grandmaster. He moved to the US soon after, and as a student helped his '
                 'university win its first national chess championship. In 2013, Gareyev was ranked '
                 'the third best chess player in the US.\n'
@@ -363,59 +363,74 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                 'Accomplished players can develop the skill of playing blind even without '
                 'realising it. The nature of the game is to run through possible moves in the mind '
                 'to see how they play out. From this, regular players develop a memory for the '
-                'patterns the pieces make, the defences and attacks. ‘You recreate it in your '
-                'mind,’ said Gareyev. ‘A lot of players are capable of doing what I’m doing.’ The '
+                'patterns the pieces make, the defences and attacks. You recreate it in your '
+                'mind, said Gareyev. A lot of players are capable of doing what Im doing. The '
                 'real mental challenge comes from playing multiple games at once in the head. Not '
                 'only must the positions of each piece on every board be memorised, they must be '
-                'recalled faithfully when needed, updated with each player’s moves, and then '
+                'recalled faithfully when needed, updated with each players moves, and then '
                 'reliably stored again, so the brain can move on to the next board. First moves '
                 'can be tough to remember because they are fairly uninteresting. But the ends of '
                 'games are taxing too, as exhaustion sets in. When Gareyev is tired, his recall '
                 'can get patchy. He sometimes makes moves based on only a fragmented memory of the '
-                'pieces’ positions.\n'
+                'pieces positions.\n'
                 'F\n'
                 'The scientists first had Gareyev perform some standard memory tests. These '
                 'assessed his ability to hold numbers, pictures and words in mind. One classic '
                 'test measures how many numbers a person can repeat, both forwards and backwards, '
-                'soon after hearing them. Most people manage about seven. ‘He was not exceptional '
-                'on any of these standard tests,’ said Rissman. ‘We didn’t find anything other '
-                'than playing chess that he seems to be supremely gifted at.’ But next came the '
+                'soon after hearing them. Most people manage about seven. He was not exceptional '
+                'on any of these standard tests, said Rissman. We didnt find anything other '
+                'than playing chess that he seems to be supremely gifted at. But next came the '
                 'brain scans. With Gareyev lying down in the machine, Rissman looked at how well '
-                'connected the various regions of the chess player’s brain were. Though the '
+                'connected the various regions of the chess players brain were. Though the '
                 'results are tentative and as yet unpublished, the scans found much greater than '
-                'average communication between parts of Gareyev’s brain that make up what is '
+                'average communication between parts of Gareyevs brain that make up what is '
                 'called the frontoparietal control network. Of 63 people scanned alongside the '
-                'chess player, only one or two scored more highly on the measure. ‘You use this '
+                'chess player, only one or two scored more highly on the measure. You use this '
                 'network in almost any complex task. It helps you to allocate attention, keep '
-                'rules in mind, and work out whether you should be responding or not,’ said '
+                'rules in mind, and work out whether you should be responding or not, said '
                 'Rissman.\n'
                 'G\n'
-                'It was not the only hint of something special in Gareyev’s brain. The scans also '
-                'suggest that Gareyev’s visual network is more highly connected to other brain '
+                'It was not the only hint of something special in Gareyevs brain. The scans also '
+                'suggest that Gareyevs visual network is more highly connected to other brain '
                 'parts than usual. Initial results suggest that the areas of his brain that '
                 'process visual images - such as chess boards - may have stronger links to other '
                 'brain regions, and so be more powerful than normal. While the analyses are not '
-                'finalised yet, they may hold the first clues to Gareyev’s extraordinary ability.\n'
+                'finalised yet, they may hold the first clues to Gareyevs extraordinary ability.\n'
                 'H\n'
                 'For the world record attempt, Gareyev hopes to play 47 blindfold games at once in '
-                'about 16 hours. He will need to win 80% to claim the title. ‘I don’t worry too '
-                'much about the winning percentage, that’s never been an issue for me,’ he said. '
-                '‘The most important part of blindfold chess for me is that I have found the one '
-                'thing that I can fully dedicate myself to. I miss having an obsession.’',
+                'about 16 hours. He will need to win 80% to claim the title. I dont worry too '
+                'much about the winning percentage, thats never been an issue for me, he said. '
+                'The most important part of blindfold chess for me is that I have found the one '
+                'thing that I can fully dedicate myself to. I miss having an obsession.',
      'qrange': (27, 40),
-     'sections': [{'label': 'Questions 27–32 • Matching Information',
+     'sections': [{'label': 'Questions 27-31 - Summary Completion (A-H)',
+                   'type': 'summary_drag_drop',
+                   'intro': 'Complete questions 27-31 using the list of paragraph letters, A-H, below. Drag and drop an option to fill each blank.',
+                   'summary_title': 'Blindfold chess',
+                   'questions': {27: 'Answer for question 27',
+                                 28: 'Answer for question 28',
+                                 29: 'Answer for question 29',
+                                 30: 'Answer for question 30',
+                                 31: 'Answer for question 31'},
+                   'summary_items': [(27, 'A reference to earlier examples of blindfold chess appears in paragraph', '.'),
+                                     (28, 'An outline of what blindfold chess involves appears in paragraph', '.'),
+                                     (29, 'A claim that Gareyevs skill is limited to chess appears in paragraph', '.'),
+                                     (30, 'Why Gareyevs skill is of interest to scientists appears in paragraph', '.'),
+                                     (31, 'An outline of Gareyevs priorities appears in paragraph', '.')],
+                   'word_options': [('A', 'Paragraph A'),
+                                    ('B', 'Paragraph B'),
+                                    ('C', 'Paragraph C'),
+                                    ('D', 'Paragraph D'),
+                                    ('E', 'Paragraph E'),
+                                    ('F', 'Paragraph F'),
+                                    ('G', 'Paragraph G'),
+                                    ('H', 'Paragraph H')]},
+                  {'label': 'Question 32 - Matching Information',
                    'type': 'combo',
                    'choices': ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
-                   'intro': 'The Reading Passage has eight paragraphs, A–H. Which paragraph '
-                            'contains the following information? NB You may use any letter more '
-                            'than once.',
-                   'questions': {27: 'a reference to earlier examples of blindfold chess',
-                                 28: 'an outline of what blindfold chess involves',
-                                 29: 'a claim that Gareyev’s skill is limited to chess',
-                                 30: 'why Gareyev’s skill is of interest to scientists',
-                                 31: 'an outline of Gareyev’s priorities',
-                                 32: 'a reason why the last part of a game may be difficult'}},
-                  {'label': 'Questions 33–36 • TRUE / FALSE / NOT GIVEN',
+                   'intro': 'The Reading Passage has eight paragraphs, A-H. Which paragraph contains the following information?',
+                   'questions': {32: 'a reason why the last part of a game may be difficult'}},
+                  {'label': 'Questions 33-36 - TRUE / FALSE / NOT GIVEN',
                    'type': 'radio',
                    'options': ['TRUE', 'FALSE', 'NOT GIVEN'],
                    'intro': 'Do the following statements agree with the information given in the '
@@ -427,13 +442,13 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
                                      'blindfold chess players.',
                                  36: 'Good chess players are likely to be able to play blindfold '
                                      'chess.'}},
-                  {'label': 'Questions 37–40 • Summary Completion (ONE WORD ONLY)',
+                  {'label': 'Questions 37-40 - Summary Completion (ONE WORD ONLY)',
                    'type': 'entry',
                    'intro': 'Complete the summary below. Choose ONE WORD ONLY from the passage for '
                             'each answer.\n'
                             '\n'
                             'How the research was carried out',
-                   'questions': {37: 'The researchers started by testing Gareyev’s ____ .',
+                   'questions': {37: 'The researchers started by testing Gareyevs ____ .',
                                  38: 'He was required to recall a string of ____ in order and also '
                                      'in reverse order.',
                                  39: 'Scans showed an unusual amount of ____ within areas of the '
@@ -444,7 +459,7 @@ TEST_DATA = {1: {'title': 'Bats to the rescue',
 class IELTSReadingApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("IELTS Reading – Cambridge IELTS 17 Academic Reading Test 4")
+        self.title("IELTS Reading - Cambridge IELTS 17 Academic Reading Test 4")
         self.geometry("1280x780")
         self.minsize(1000, 650)
         self.configure(bg=PRIMARY_BG)
@@ -581,7 +596,7 @@ class IELTSReadingApp(tk.Tk):
         top_row.pack(fill="x")
         self.note_title_lbl = tk.Label(top_row, text="Notes", bg=NOTE_YELLOW, font=("Segoe UI", 10, "bold"))
         self.note_title_lbl.pack(side="left", padx=8, pady=4)
-        tk.Button(top_row, text="✕", bd=0, bg=NOTE_YELLOW, command=self._hide_note_panel).pack(side="right", padx=6, pady=4)
+        tk.Button(top_row, text="A-", bd=0, bg=NOTE_YELLOW, command=self._hide_note_panel).pack(side="right", padx=6, pady=4)
 
         self.notes_txt = tk.Text(self.notes_frame, height=8, width=38, wrap="word", font=("Segoe UI", 10))
         self.notes_txt.pack(fill="both", expand=True, padx=8, pady=(0, 8))
@@ -603,8 +618,8 @@ class IELTSReadingApp(tk.Tk):
         self.nav_wrap = tk.Frame(bar, bg=BAR_BG)
         self.nav_wrap.pack(side="left", fill="x", expand=True, padx=10)
 
-        ttk.Button(bar, text="▶", width=3, command=self._next).pack(side="right", padx=(0, 12), pady=6)
-        ttk.Button(bar, text="◀", width=3, command=self._prev).pack(side="right", padx=(2, 6), pady=6)
+        ttk.Button(bar, text=">", width=3, command=self._next).pack(side="right", padx=(0, 12), pady=6)
+        ttk.Button(bar, text="<", width=3, command=self._prev).pack(side="right", padx=(2, 6), pady=6)
 
     def _resize_inner(self, event):
         try:
@@ -656,11 +671,11 @@ class IELTSReadingApp(tk.Tk):
 
         data = TEST_DATA[part]
         self.passage_title.config(text=data["title"])
-        self._set_text(self.passage, data["passage"])
+        self._set_text(self.passage, self._format_passage_text(data["passage"]))
         self._prepare_heading_drop_zones_for_part(part)
 
         nums = self._part_question_numbers(part)
-        self.q_header.config(text=f"Questions {nums[0]}–{nums[-1]}")
+        self.q_header.config(text=f"Questions {nums[0]}-{nums[-1]}")
 
         for section in data["sections"]:
             tk.Label(
@@ -1019,12 +1034,12 @@ class IELTSReadingApp(tk.Tk):
         tk.Label(row, text=text, bg=PANEL_BG, wraplength=500, justify="left", font=("Segoe UI", 11)).pack(
             side="left", fill="x", expand=True, padx=4
         )
-        btn = ttk.Button(row, text="🚩 Unflag" if self.flags[self.part][qnum] else "🚩 Flag")
+        btn = ttk.Button(row, text="Unflag" if self.flags[self.part][qnum] else "Flag")
         btn.pack(side="right", anchor="n")
 
         def _toggle():
             self.flags[self.part][qnum] = not self.flags[self.part][qnum]
-            btn.config(text="🚩 Unflag" if self.flags[self.part][qnum] else "🚩 Flag")
+            btn.config(text="Unflag" if self.flags[self.part][qnum] else "Flag")
             self._refresh_nav()
 
         btn.config(command=_toggle)
@@ -1272,7 +1287,7 @@ class IELTSReadingApp(tk.Tk):
                 self.current_q = qq
                 self._refresh_nav()
 
-            ttk.Button(label_cell, text="×", width=3, command=clear_choice).pack(side="right", padx=(0, 8), pady=8)
+            ttk.Button(label_cell, text="x", width=3, command=clear_choice).pack(side="right", padx=(0, 8), pady=8)
 
             for col, letter in enumerate(choices, start=1):
                 cell = tk.Frame(table, bg=cell_bg, bd=1, relief="solid")
@@ -1299,6 +1314,7 @@ class IELTSReadingApp(tk.Tk):
         self.summary_option_widgets = {}
         self.summary_options_by_value = {value: text for value, text in section.get("word_options", [])}
         self.summary_drag_value = None
+        self.summary_allow_reuse = section.get("allow_reuse", False)
 
         outer = tk.Frame(self.inner, bg=PANEL_BG)
         outer.pack(fill="x", padx=12, pady=(4, 12))
@@ -1326,6 +1342,7 @@ class IELTSReadingApp(tk.Tk):
 
         for qnum, before, after in section.get("summary_items", []):
             item = tk.Frame(summary_box, bg="#ffffff")
+            item.question_number = qnum
             item.pack(fill="x", padx=10, pady=6)
 
             before_lbl = tk.Label(
@@ -1439,7 +1456,7 @@ class IELTSReadingApp(tk.Tk):
         )
         answer_lbl.pack(side="left", fill="x", expand=True, padx=(0, 6))
 
-        clear_btn = ttk.Button(frame, text="×", width=3, command=lambda qq=qnum: self._clear_summary_answer(qq))
+        clear_btn = ttk.Button(frame, text="x", width=3, command=lambda qq=qnum: self._clear_summary_answer(qq))
         clear_btn.pack(side="right", padx=(0, 6), pady=5)
 
         for widget in (frame, q_lbl, answer_lbl):
@@ -1519,7 +1536,7 @@ class IELTSReadingApp(tk.Tk):
     def _assign_summary_answer(self, qnum, value):
         # The website-style word list is one-use: moving a word clears it from its old blank.
         for q in list(self.answers[self.part].keys()):
-            if self.answers[self.part].get(q) == value and q in self.summary_drop_widgets:
+            if not self.summary_allow_reuse and self.answers[self.part].get(q) == value and q in self.summary_drop_widgets:
                 self.answers[self.part].pop(q, None)
         self.answers[self.part][qnum] = value
         self.current_q = qnum
@@ -1705,6 +1722,25 @@ class IELTSReadingApp(tk.Tk):
                 command=lambda v=var, qq=q: self._save_ans(qq, v.get()),
             ).pack(anchor="w", pady=1)
 
+    def _format_passage_text(self, text):
+        lines = text.splitlines()
+        formatted = []
+        for line in lines:
+            stripped = line.strip()
+            if not stripped:
+                if formatted and formatted[-1] != '':
+                    formatted.append('')
+                continue
+            if len(stripped) == 1 and stripped.isalpha() and stripped.isupper():
+                if formatted and formatted[-1] != '':
+                    formatted.append('')
+                formatted.append(stripped)
+                continue
+            if formatted and formatted[-1] not in ('',) and not formatted[-1].endswith((' ', '-')):
+                formatted.append('')
+            formatted.append(stripped)
+        return '\n'.join(formatted)
+
     def _set_text(self, widget, text):
         widget.config(state="normal")
         widget.delete("1.0", "end")
@@ -1756,7 +1792,7 @@ class IELTSReadingApp(tk.Tk):
         self._current_note_data()[tag] = {"range": (start, end), "text": ""}
         self.current_note_tag = tag
         preview = self.passage.get(start, end).strip().split("\n")[0][:40]
-        self.note_title_lbl.config(text=f"Notes – “{preview}”")
+        self.note_title_lbl.config(text=f"Notes - {preview}")
         self.notes_txt.delete("1.0", "end")
         self._place_note_panel()
         self.passage.tag_remove("sel", "1.0", "end")
@@ -1782,7 +1818,7 @@ class IELTSReadingApp(tk.Tk):
         self.current_note_tag = tag
         s, e = self._current_note_data()[tag]["range"]
         preview = self.passage.get(s, e).strip().split("\n")[0][:40]
-        self.note_title_lbl.config(text=f"Notes – “{preview}”")
+        self.note_title_lbl.config(text=f"Notes - {preview}")
         self.notes_txt.delete("1.0", "end")
         self.notes_txt.insert("1.0", self._current_note_data()[tag]["text"])
         self._place_note_panel()
@@ -1907,7 +1943,7 @@ class IELTSReadingApp(tk.Tk):
         for q, b in self.nav_btns.items():
             ans = str(self.answers[self.part].get(q, "")).strip()
             flagged = self.flags[self.part].get(q, False)
-            flag_mark = "🚩" if flagged else ""
+            flag_mark = "*" if flagged else ""
             if q == self.current_q:
                 b.config(bg=ACTIVE_BLUE, fg="white", text=f"{q}{flag_mark}")
             elif ans:
@@ -1915,9 +1951,24 @@ class IELTSReadingApp(tk.Tk):
             else:
                 b.config(bg=EMPTY_BLACK, fg="white", text=f"{q}{flag_mark}")
 
+    def _find_question_widget(self, parent, q):
+        for child in parent.winfo_children():
+            if getattr(child, "question_number", None) == q:
+                return child
+            found = self._find_question_widget(child, q)
+            if found is not None:
+                return found
+        return None
+
     def _scroll_to_question(self, q):
         try:
             self.inner.update_idletasks()
+            target = self._find_question_widget(self.inner, q)
+            if target is not None:
+                y = target.winfo_rooty() - self.inner.winfo_rooty()
+                scrollable = max(1, self.inner.winfo_reqheight() - self.canvas.winfo_height())
+                self.canvas.yview_moveto(max(0, min(1, y / float(scrollable))))
+                return
             first_q, last_q = TEST_DATA[self.part]["qrange"]
             frac = (q - first_q) / float(max(1, last_q - first_q + 1))
             self.canvas.yview_moveto(max(0, min(1, frac)))
@@ -2021,3 +2072,6 @@ class IELTSReadingApp(tk.Tk):
 if __name__ == "__main__":
     app = IELTSReadingApp()
     app.mainloop()
+
+
+

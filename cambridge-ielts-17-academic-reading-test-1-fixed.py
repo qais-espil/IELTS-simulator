@@ -3,20 +3,20 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 # ------------------------------------------------------------
-# IELTS Reading Simulation – Cambridge IELTS 17 Academic Reading Test 1
+# IELTS Reading Simulation - Cambridge IELTS 17 Academic Reading Test 1
 # ------------------------------------------------------------
 # Fully self-contained: passages, questions, and answer key are
 # embedded in this Python file. It does not ask you to upload JSON
 # when the app runs.
 #
 # Features:
-#   • 3 passages, 40 questions
-#   • Timer, highlight, notes, flags
-#   • Scrollable passages & questions
-#   • Part-switcher buttons and question navigation
-#   • Website-style Choose TWO checkbox questions
-#   • Drag/drop summary completion for Questions 27–31
-#   • Submit shows answered count and score
+#   - 3 passages, 40 questions
+#   - Timer, highlight, notes, flags
+#   - Scrollable passages & questions
+#   - Part-switcher buttons and question navigation
+#   - Website-style Choose TWO checkbox questions
+#   - Drag/drop summary completion for Questions 27-31
+#   - Submit shows answered count and score
 # ------------------------------------------------------------
 
 PRIMARY_BG = "#ffffff"
@@ -74,40 +74,40 @@ ANSWER_KEY = {1: 'population',
 ORDERLESS_GROUPS = [((23, 24), {'C', 'D'}), ((25, 26), {'B', 'E'})]
 
 TEST_DATA = {1: {'passage': 'The development of the London underground railway\n'
-                'In the first half of the 1800s, London’s population grew at an astonishing rate, and the central area '
+                'In the first half of the 1800s, Londons population grew at an astonishing rate, and the central area '
                 'became increasingly congested. In addition, the expansion of the overground railway network resulted '
                 'in more and more passengers arriving in the capital. However, in 1846, a Royal Commission decided '
-                'that the railways should not be allowed to enter the City, the capital’s historic and business '
+                'that the railways should not be allowed to enter the City, the capitals historic and business '
                 'centre. The result was that the overground railway stations formed a ring around the City. The area '
                 'within consisted of poorly built, overcrowded slums and the streets were full of horse-drawn traffic. '
                 'Crossing the City became a nightmare. It could take an hour and a half to travel 8 km by horse-drawn '
                 'carriage or bus. Numerous schemes were proposed to resolve these problems, but few succeeded.\n'
-                'Amongst the most vocal advocates for a solution to London’s traffic problems was Charles Pearson, who '
+                'Amongst the most vocal advocates for a solution to Londons traffic problems was Charles Pearson, who '
                 'worked as a solicitor for the City of London. He saw both social and economic advantages in building '
                 'an underground railway that would link the overground railway stations together and clear London '
                 'slums at the same time. His idea was to relocate the poor workers who lived in the inner-city slums '
-                'to newly constructed suburbs, and to provide cheap rail travel for them to get to work. Pearson’s '
+                'to newly constructed suburbs, and to provide cheap rail travel for them to get to work. Pearsons '
                 'ideas gained support amongst some businessmen and in 1851 he submitted a plan to Parliament. It was '
                 'rejected, but coincided with a proposal from another group for an underground connecting line, which '
                 'Parliament passed.\n'
-                'The two groups merged and established the Metropolitan Railway Company in August 1854. The company’s '
-                'plan was to construct an underground railway line from the Great Western Railway’s (GWR) station at '
+                'The two groups merged and established the Metropolitan Railway Company in August 1854. The companys '
+                'plan was to construct an underground railway line from the Great Western Railways (GWR) station at '
                 'Paddington to the edge of the City at Farringdon Street - a distance of almost 5 km. The organisation '
                 'had difficulty in raising the funding for such a radical and expensive scheme, not least because of '
                 'the critical articles printed by the press. Objectors argued that the tunnels would collapse under '
                 'the weight of traffic overhead, buildings would be shaken and passengers would be poisoned by the '
                 'emissions from the train engines. However, Pearson and his partners persisted.\n'
                 'The GWR, aware that the new line would finally enable them to run trains into the heart of the City, '
-                'invested almost £250,000 in the scheme. Eventually, over a five-year period, £1m was raised. The '
+                'invested almost GBP250,000 in the scheme. Eventually, over a five-year period, GBP1m was raised. The '
                 'chosen route ran beneath existing main roads to minimise the expense of demolishing buildings. '
                 'Originally scheduled to be completed in 21 months, the construction of the underground line took '
-                'three years. It was built just below street level using a technique known as ‘cut and cover’. A '
+                'three years. It was built just below street level using a technique known as cut and cover. A '
                 'trench about ten metres wide and six metres deep was dug, and the sides temporarily held up with '
                 'timber beams. Brick walls were then constructed, and finally a brick arch was added to create a '
                 'tunnel. A two-metre-deep layer of soil was laid on top of the tunnel and the road above rebuilt.\n'
-                'The Metropolitan line, which opened on 10 January 1863, was the world’s first underground railway. On '
+                'The Metropolitan line, which opened on 10 January 1863, was the worlds first underground railway. On '
                 'its first day, almost 40,000 passengers were carried between Paddington and Farringdon, the journey '
-                'taking about 18 minutes. By the end of the Metropolitan’s first year of operation, 9.5 million '
+                'taking about 18 minutes. By the end of the Metropolitans first year of operation, 9.5 million '
                 'journeys had been made.\n'
                 'Even as the Metropolitan began operation, the first extensions to the line were being authorised; '
                 'these were built over the next five years, reaching Moorgate in the east of London and Hammersmith in '
@@ -115,48 +115,48 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                 'boilers to provide steam, but these engines were never introduced. Instead, the line used specially '
                 'designed locomotives that were fitted with water tanks in which steam could be condensed. However, '
                 'smoke and fumes remained a problem, even though ventilation shafts were added to the tunnels.\n'
-                'Despite the extension of the underground railway, by the 1880s, congestion on London’s streets had '
+                'Despite the extension of the underground railway, by the 1880s, congestion on Londons streets had '
                 'become worse. The problem was partly that the existing underground lines formed a circuit around the '
-                'centre of London and extended to the suburbs, but did not cross the capital’s centre. The ‘cut and '
-                'cover’ method of construction was not an option in this part of the capital. The only alternative was '
+                'centre of London and extended to the suburbs, but did not cross the capitals centre. The cut and '
+                'cover method of construction was not an option in this part of the capital. The only alternative was '
                 'to tunnel deep underground.\n'
                 'Although the technology to create these tunnels existed, steam locomotives could not be used in such '
-                'a confined space. It wasn’t until the development of a reliable electric motor, and a means of '
-                'transferring power from the generator to a moving train, that the world’s first deep-level electric '
+                'a confined space. It wasnt until the development of a reliable electric motor, and a means of '
+                'transferring power from the generator to a moving train, that the worlds first deep-level electric '
                 'railway, the City & South London, became possible. The line opened in 1890, and ran from the City to '
                 'Stockwell, south of the River Thames. The trains were made up of three carriages and driven by '
                 'electric engines. The carriages were narrow and had tiny windows just below the roof because it was '
                 'thought that passengers would not want to look out at the tunnel walls. The line was not without its '
                 'problems, mainly caused by an unreliable power supply. Although the City & South London Railway was a '
                 'great technical achievement, it did not make a profit. Then, in 1900, the Central London Railway, '
-                'known as the ‘Tuppenny Tube’, began operation using new electric locomotives. It was very popular and '
+                'known as the Tuppenny Tube, began operation using new electric locomotives. It was very popular and '
                 'soon afterwards new railways and extensions were added to the growing tube network. By 1907, the '
-                'heart of today’s Underground system was in place.',
+                'heart of todays Underground system was in place.',
      'qrange': (1, 13),
      'sections': [{'intro': 'Complete the notes below. Choose ONE WORD ONLY from the passage for each answer.\n'
                             '\n'
                             'The London underground railway',
-                   'label': 'Questions 1–6 • Notes Completion (ONE WORD ONLY)',
+                   'label': 'Questions 1-6 - Notes Completion (ONE WORD ONLY)',
                    'questions': {1: 'The ___ of London increased rapidly between 1800 and 1850',
                                  2: 'Building the railway would make it possible to move people to better housing in '
                                     'the ___',
-                                 3: 'A number of ___ agreed with Pearson’s idea',
+                                 3: 'A number of ___ agreed with Pearsons idea',
                                  4: 'The company initially had problems getting the ___ needed for the project',
                                  5: 'Negative articles about the project appeared in the ___',
                                  6: 'With the completion of the brick arch, the tunnel was covered with ___'},
                    'type': 'entry'},
                   {'intro': 'Do the following statements agree with the information given in the passage?',
-                   'label': 'Questions 7–13 • TRUE / FALSE / NOT GIVEN',
+                   'label': 'Questions 7-13 - TRUE / FALSE / NOT GIVEN',
                    'options': ['TRUE', 'FALSE', 'NOT GIVEN'],
                    'questions': {7: 'Other countries had built underground railways before the Metropolitan line '
                                     'opened.',
                                  8: 'More people than predicted travelled on the Metropolitan line on the first day.',
                                  9: 'The use of ventilation shafts failed to prevent pollution in the tunnels.',
-                                 10: 'A different approach from the “cut and cover” technique was required in London’s '
+                                 10: 'A different approach from the cut and cover- technique was required in Londons '
                                      'central area.',
                                  11: 'The windows on City & South London trains were at eye level.',
                                  12: 'The City & South London Railway was a financial success.',
-                                 13: 'Trains on the “Tuppenny Tube” nearly always ran on time.'},
+                                 13: 'Trains on the Tuppenny Tube- nearly always ran on time.'},
                    'type': 'radio'}],
      'title': 'The development of the London underground railway'},
  2: {'passage': 'Stadiums: past, present and future\n'
@@ -165,7 +165,7 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                 'sporting events were at the centre of western city life as far back as the ancient Greek and Roman '
                 'Empires, well before the construction of the great medieval cathedrals and the grand 19th- and '
                 '20th-century railway stations which dominated urban skylines in later eras.\n'
-                'Today, however, stadiums are regarded with growing scepticism. Construction costs can soar above £1 '
+                'Today, however, stadiums are regarded with growing scepticism. Construction costs can soar above GBP1 '
                 'billion, and stadiums finished for major events such as the Olympic Games or the FIFA World Cup have '
                 'notably fallen into disuse and disrepair.\n'
                 'But this need not be the case. History shows that stadiums can drive urban development and adapt to '
@@ -179,11 +179,11 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                 'converted back into an arena for the staging of bullfights, thereby returning the structure to its '
                 'original use as a venue for public spectacles.\n'
                 'Another example is the imposing arena of Verona in northern Italy, with space for 30,000 spectators, '
-                'which was built 60 years before the Arles amphitheatre and 40 years before Rome’s famous Colosseum. '
-                'It has endured the centuries and is currently considered one of the world’s prime sites for opera, '
+                'which was built 60 years before the Arles amphitheatre and 40 years before Romes famous Colosseum. '
+                'It has endured the centuries and is currently considered one of the worlds prime sites for opera, '
                 'thanks to its outstanding acoustics.\n'
                 'C\n'
-                'The area in the centre of the Italian town of Lucca, known as the Piazza dell’Anfiteatro, is yet '
+                'The area in the centre of the Italian town of Lucca, known as the Piazza dellAnfiteatro, is yet '
                 'another impressive example of an amphitheatre becoming absorbed into the fabric of the city. The site '
                 'evolved in a similar way to Arles and was progressively filled with buildings from the Middle Ages '
                 'until the 19th century, variously used as houses, a salt depot and a prison. But rather than '
@@ -199,12 +199,12 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                 'parking lots. These factors mean that they may not be as accessible to the general public, require '
                 'more energy to run and contribute to urban heat.\n'
                 'E\n'
-                'But many of today’s most innovative architects see scope for the stadium to help improve the city. '
+                'But many of todays most innovative architects see scope for the stadium to help improve the city. '
                 'Among the current strategies, two seem to be having particular success: the stadium as an urban hub, '
                 'and as a power plant.\n'
-                'There’s a growing trend for stadiums to be equipped with public spaces and services that serve a '
+                'Theres a growing trend for stadiums to be equipped with public spaces and services that serve a '
                 'function beyond sport, such as hotels, retail outlets, conference centres, restaurants and bars, '
-                'children’s playgrounds and green space. Creating mixed-use developments such as this reinforces '
+                'childrens playgrounds and green space. Creating mixed-use developments such as this reinforces '
                 'compactness and multi-functionality, making more efficient use of land and helping to regenerate '
                 'urban spaces.\n'
                 'This opens the space up to families and a wider cross-section of society, instead of catering only to '
@@ -233,9 +233,9 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                 'sporting events',
      'qrange': (14, 26),
      'sections': [{'choices': ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
-                   'intro': 'The passage has seven paragraphs, A–G. Which section contains the following information? '
+                   'intro': 'The passage has seven paragraphs, A-G. Which section contains the following information? '
                             'NB You may use any letter more than once.',
-                   'label': 'Questions 14–17 • Matching Paragraphs',
+                   'label': 'Questions 14-17 - Matching Paragraphs',
                    'questions': {14: 'a mention of negative attitudes towards stadium building projects',
                                  15: 'figures demonstrating the environmental benefits of a certain stadium',
                                  16: 'examples of the wide range of facilities available at some new stadiums',
@@ -244,12 +244,12 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                   {'intro': 'Complete the summary below. Choose ONE WORD ONLY from the passage for each answer.\n'
                             '\n'
                             'Roman amphitheatres',
-                   'label': 'Questions 18–22 • Summary Completion (ONE WORD ONLY)',
+                   'label': 'Questions 18-22 - Summary Completion (ONE WORD ONLY)',
                    'questions': {18: 'The amphitheatre of Arles was converted first into a ___',
                                  19: 'then into a residential area and finally into an arena where spectators could '
                                      'watch ___',
                                  20: 'the arena in Verona is famous today as a venue where ___ is performed',
-                                 21: 'Lucca’s amphitheatre has been used for many purposes, including the storage of '
+                                 21: 'Luccas amphitheatre has been used for many purposes, including the storage of '
                                      '___',
                                  22: 'It is now a market square with ___ and homes incorporated into the remains of '
                                      'the Roman amphitheatre'},
@@ -262,7 +262,7 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                             'C They are in less convenient locations.\n'
                             'D They are less versatile.\n'
                             'E They are made of less durable materials.',
-                   'label': 'Questions 23–24 • Choose TWO letters A–E',
+                   'label': 'Questions 23-24 - Choose TWO letters A-E',
                    'questions': {23: 'First letter', 24: 'Second letter'},
                    'type': 'choose_two'},
                   {'choices': ['A', 'B', 'C', 'D', 'E'],
@@ -272,14 +272,14 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                             'C facilitating research into solar and wind energy solutions\n'
                             'D enabling local residents to reduce their consumption of electricity\n'
                             'E providing a suitable site for the installation of renewable power generators',
-                   'label': 'Questions 25–26 • Choose TWO letters A–E',
+                   'label': 'Questions 25-26 - Choose TWO letters A-E',
                    'questions': {25: 'First letter', 26: 'Second letter'},
                    'type': 'choose_two'}],
      'title': 'Stadiums: past, present and future'},
  3: {'passage': 'To catch a king\n'
                 'Anna Keay reviews Charles Spencers hook about the hunt for King Charles II during the English Civil '
                 'War of the seventeenth century\n'
-                'Charles Spencer’s latest book, To Catch a King, tells us the story of the hunt for King Charles II in '
+                'Charles Spencers latest book, To Catch a King, tells us the story of the hunt for King Charles II in '
                 'the six weeks after his resounding defeat at the Battle of Worcester in September 1651. And what a '
                 'story it is. After his father was executed by the Parliamentarians in 1649, the young Charles II '
                 'sacrificed one of the very principles his father had died for and did a deal with the Scots, thereby '
@@ -297,17 +297,17 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                 'ensure that this most extraordinary episode was never forgotten. Over two three-hour sittings, the '
                 'king related to him in great detail his personal recollections of the six weeks he had spent as a '
                 'fugitive. As the king and secretary settled down (a scene that is surely a gift for a future '
-                'scriptwriter), Charles commenced his story: ‘After the battle was so absolutely lost as to be beyond '
-                'hope of recovery, I began to think of the best way of saving myself.’\n'
-                'One of the joys of Spencer’s book, a result not least of its use of Charles II’s own narrative as '
+                'scriptwriter), Charles commenced his story: After the battle was so absolutely lost as to be beyond '
+                'hope of recovery, I began to think of the best way of saving myself.\n'
+                'One of the joys of Spencers book, a result not least of its use of Charles IIs own narrative as '
                 'well as those of his supporters, is just how close the reader gets to the action. The day-by-day '
-                'retelling of the fugitives’ doings provides delicious details: the cutting of the king’s long hair '
+                'retelling of the fugitives doings provides delicious details: the cutting of the kings long hair '
                 'with agricultural shears, the use of walnut leaves to dye his pale skin, and the day Charles spent '
                 'lying on a branch of the great oak tree in Boscobel Wood as the Parliamentary soldiers scoured the '
-                'forest floor below. Spencer draws out both the humour - such as the preposterous refusal of Charles’s '
+                'forest floor below. Spencer draws out both the humour - such as the preposterous refusal of Charless '
                 'friend Henry Wilmot to adopt disguise on the grounds that it was beneath his dignity - and the '
-                'emotional tension when the secret of the king’s presence was cautiously revealed to his supporters.\n'
-                'Charles’s adventures after losing the Battle of Worcester hide the uncomfortable truth that whilst '
+                'emotional tension when the secret of the kings presence was cautiously revealed to his supporters.\n'
+                'Charless adventures after losing the Battle of Worcester hide the uncomfortable truth that whilst '
                 'almost everyone in England had been appalled by the execution of his father, they had not welcomed '
                 'the arrival of his son with the Scots army, but had instead firmly bolted their doors. This was '
                 'partly because he rode at the head of what looked like a foreign invasion force and partly because, '
@@ -332,34 +332,34 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                 'different king had these six weeks never happened? The days and nights spent in hiding must have '
                 'affected him in some way. Did the need to assume disguises, to survive on wit and charm alone, to use '
                 'trickery and subterfuge to escape from tight corners help form him? This is the one area where the '
-                'book doesn’t quite hit the mark. Instead its depiction of Charles II in his final years as an '
-                'ineffective, pleasure-loving monarch doesn’t do justice to the man (neither is it accurate), or to '
+                'book doesnt quite hit the mark. Instead its depiction of Charles II in his final years as an '
+                'ineffective, pleasure-loving monarch doesnt do justice to the man (neither is it accurate), or to '
                 'the complexity of his character. But this one niggle aside, To Catch a King is an excellent read, and '
                 'those who come to it knowing little of the famous tale will find they have a treat in store.\n'
                 '*Presbyterianism: part of the reformed Protestant religion\n'
                 '*cherub: an image of angelic children used in paintings',
      'qrange': (27, 40),
-     'sections': [{'intro': 'Complete the summary using the list of phrases, A–J, below. Drag and drop an option to '
+     'sections': [{'intro': 'Complete the summary using the list of phrases, A-J, below. Drag and drop an option to '
                             'fill in each blank.',
-                   'label': 'Questions 27–31 • Summary Completion (A–J)',
+                   'label': 'Questions 27-31 - Summary Completion (A-J)',
                    'questions': {27: 'Answer for question 27',
                                  28: 'Answer for question 28',
                                  29: 'Answer for question 29',
                                  30: 'Answer for question 30',
                                  31: 'Answer for question 31'},
                    'summary_items': [(27,
-                                      'Charles II’s father was executed by the Parliamentarian forces in 1649. Charles '
+                                      'Charles IIs father was executed by the Parliamentarian forces in 1649. Charles '
                                       'II then formed a',
                                       'with the Scots, and in order to become King of Scots, he abandoned an '
                                       'important'),
                                      (28,
                                       '',
-                                      'that was held by his father and had contributed to his father’s death. The '
+                                      'that was held by his father and had contributed to his fathers death. The '
                                       'opposing sides then met outside Worcester in 1651. The battle led to a'),
                                      (29, '', 'for the Parliamentarians and Charles had to flee for his life. A'),
                                      (30,
                                       '',
-                                      'was offered for Charles’s capture, but after six weeks spent in hiding, he '
+                                      'was offered for Charless capture, but after six weeks spent in hiding, he '
                                       'eventually managed to reach the'),
                                      (31, '', 'of continental Europe.')],
                    'summary_title': 'The story behind the hunt for Charles II',
@@ -375,31 +375,31 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                                     ('I', 'popular solution'),
                                     ('J', 'religious conviction')]},
                   {'intro': 'Do the following statements agree with the claims of the writer in the passage?',
-                   'label': 'Questions 32–35 • YES / NO / NOT GIVEN',
+                   'label': 'Questions 32-35 - YES / NO / NOT GIVEN',
                    'options': ['YES', 'NO', 'NOT GIVEN'],
                    'questions': {32: 'Charles chose Pepys for the task because he considered him to be trustworthy.',
-                                 33: 'Charles’s personal recollection of the escape lacked sufficient detail.',
+                                 33: 'Charless personal recollection of the escape lacked sufficient detail.',
                                  34: 'Charles indicated to Pepys that he had planned his escape before the battle.',
-                                 35: 'The inclusion of Charles’s account is a positive aspect of the book.'},
+                                 35: 'The inclusion of Charless account is a positive aspect of the book.'},
                    'type': 'radio'},
                   {'intro': 'Choose the correct letter, A, B, C, or D.',
-                   'label': 'Questions 36–40 • Multiple Choice',
+                   'label': 'Questions 36-40 - Multiple Choice',
                    'questions': {36: {'options': ['to describe what happened during the Battle of Worcester',
-                                                  'to give an account of the circumstances leading to Charles II’s '
+                                                  'to give an account of the circumstances leading to Charles IIs '
                                                   'escape',
-                                                  'to provide details of the Parliamentarians’ political views',
-                                                  'to compare Charles II’s beliefs with those of his father'],
-                                      'prompt': 'What is the reviewer’s main purpose in the first paragraph?'},
+                                                  'to provide details of the Parliamentarians political views',
+                                                  'to compare Charles IIs beliefs with those of his father'],
+                                      'prompt': 'What is the reviewers main purpose in the first paragraph?'},
                                  37: {'options': ['to explain how close Charles II came to losing his life',
-                                                  'to suggest that Charles II’s supporters were badly prepared',
+                                                  'to suggest that Charles IIs supporters were badly prepared',
                                                   'to illustrate how the events of the six weeks are brought to life',
                                                   'to argue that certain aspects are not as well known as they should '
                                                   'be'],
-                                      'prompt': 'Why does the reviewer include examples of the fugitives’ behaviour in '
+                                      'prompt': 'Why does the reviewer include examples of the fugitives behaviour in '
                                                 'the third paragraph?'},
                                  38: {'options': ['He chose to celebrate what was essentially a defeat.',
                                                   'He misunderstood the motives of his opponents.',
-                                                  'He aimed to restore people’s faith in the monarchy.',
+                                                  'He aimed to restore peoples faith in the monarchy.',
                                                   'He was driven by a desire to be popular.'],
                                       'prompt': 'What point does the reviewer make about Charles II in the fourth '
                                                 'paragraph?'},
@@ -415,9 +415,9 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
                                                   'it lacks an analysis of prevalent views on monarchy.',
                                                   'it omits any references to the deceit practised by Charles II '
                                                   'during his time in hiding.',
-                                                  'it fails to address whether Charles II’s experiences had a lasting '
+                                                  'it fails to address whether Charles IIs experiences had a lasting '
                                                   'influence on him.'],
-                                      'prompt': 'When the reviewer says the book “doesn’t quite hit the mark”, she is '
+                                      'prompt': 'When the reviewer says the book doesnt quite hit the mark-, she is '
                                                 'making the point that'}},
                    'type': 'mcq'}],
      'title': 'To catch a king'}}
@@ -425,7 +425,7 @@ TEST_DATA = {1: {'passage': 'The development of the London underground railway\n
 class IELTSReadingApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("IELTS Reading – Cambridge IELTS 17 Academic Reading Test 1")
+        self.title("IELTS Reading - Cambridge IELTS 17 Academic Reading Test 1")
         self.geometry("1280x780")
         self.minsize(1000, 650)
         self.configure(bg=PRIMARY_BG)
@@ -562,7 +562,7 @@ class IELTSReadingApp(tk.Tk):
         top_row.pack(fill="x")
         self.note_title_lbl = tk.Label(top_row, text="Notes", bg=NOTE_YELLOW, font=("Segoe UI", 10, "bold"))
         self.note_title_lbl.pack(side="left", padx=8, pady=4)
-        tk.Button(top_row, text="✕", bd=0, bg=NOTE_YELLOW, command=self._hide_note_panel).pack(side="right", padx=6, pady=4)
+        tk.Button(top_row, text="-", bd=0, bg=NOTE_YELLOW, command=self._hide_note_panel).pack(side="right", padx=6, pady=4)
 
         self.notes_txt = tk.Text(self.notes_frame, height=8, width=38, wrap="word", font=("Segoe UI", 10))
         self.notes_txt.pack(fill="both", expand=True, padx=8, pady=(0, 8))
@@ -584,8 +584,8 @@ class IELTSReadingApp(tk.Tk):
         self.nav_wrap = tk.Frame(bar, bg=BAR_BG)
         self.nav_wrap.pack(side="left", fill="x", expand=True, padx=10)
 
-        ttk.Button(bar, text="▶", width=3, command=self._next).pack(side="right", padx=(0, 12), pady=6)
-        ttk.Button(bar, text="◀", width=3, command=self._prev).pack(side="right", padx=(2, 6), pady=6)
+        ttk.Button(bar, text=">", width=3, command=self._next).pack(side="right", padx=(0, 12), pady=6)
+        ttk.Button(bar, text="<", width=3, command=self._prev).pack(side="right", padx=(2, 6), pady=6)
 
     def _resize_inner(self, event):
         try:
@@ -637,11 +637,11 @@ class IELTSReadingApp(tk.Tk):
 
         data = TEST_DATA[part]
         self.passage_title.config(text=data["title"])
-        self._set_text(self.passage, data["passage"])
+        self._set_text(self.passage, self._format_passage_text(data["passage"]))
         self._prepare_heading_drop_zones_for_part(part)
 
         nums = self._part_question_numbers(part)
-        self.q_header.config(text=f"Questions {nums[0]}–{nums[-1]}")
+        self.q_header.config(text=f"Questions {nums[0]}-{nums[-1]}")
 
         for section in data["sections"]:
             tk.Label(
@@ -1000,12 +1000,12 @@ class IELTSReadingApp(tk.Tk):
         tk.Label(row, text=text, bg=PANEL_BG, wraplength=500, justify="left", font=("Segoe UI", 11)).pack(
             side="left", fill="x", expand=True, padx=4
         )
-        btn = ttk.Button(row, text="🚩 Unflag" if self.flags[self.part][qnum] else "🚩 Flag")
+        btn = ttk.Button(row, text="Unflag" if self.flags[self.part][qnum] else "Flag")
         btn.pack(side="right", anchor="n")
 
         def _toggle():
             self.flags[self.part][qnum] = not self.flags[self.part][qnum]
-            btn.config(text="🚩 Unflag" if self.flags[self.part][qnum] else "🚩 Flag")
+            btn.config(text="Unflag" if self.flags[self.part][qnum] else "Flag")
             self._refresh_nav()
 
         btn.config(command=_toggle)
@@ -1253,7 +1253,7 @@ class IELTSReadingApp(tk.Tk):
                 self.current_q = qq
                 self._refresh_nav()
 
-            ttk.Button(label_cell, text="×", width=3, command=clear_choice).pack(side="right", padx=(0, 8), pady=8)
+            ttk.Button(label_cell, text="x", width=3, command=clear_choice).pack(side="right", padx=(0, 8), pady=8)
 
             for col, letter in enumerate(choices, start=1):
                 cell = tk.Frame(table, bg=cell_bg, bd=1, relief="solid")
@@ -1280,6 +1280,7 @@ class IELTSReadingApp(tk.Tk):
         self.summary_option_widgets = {}
         self.summary_options_by_value = {value: text for value, text in section.get("word_options", [])}
         self.summary_drag_value = None
+        self.summary_allow_reuse = section.get("allow_reuse", False)
 
         outer = tk.Frame(self.inner, bg=PANEL_BG)
         outer.pack(fill="x", padx=12, pady=(4, 12))
@@ -1307,6 +1308,7 @@ class IELTSReadingApp(tk.Tk):
 
         for qnum, before, after in section.get("summary_items", []):
             item = tk.Frame(summary_box, bg="#ffffff")
+            item.question_number = qnum
             item.pack(fill="x", padx=10, pady=6)
 
             before_lbl = tk.Label(
@@ -1420,7 +1422,7 @@ class IELTSReadingApp(tk.Tk):
         )
         answer_lbl.pack(side="left", fill="x", expand=True, padx=(0, 6))
 
-        clear_btn = ttk.Button(frame, text="×", width=3, command=lambda qq=qnum: self._clear_summary_answer(qq))
+        clear_btn = ttk.Button(frame, text="x", width=3, command=lambda qq=qnum: self._clear_summary_answer(qq))
         clear_btn.pack(side="right", padx=(0, 6), pady=5)
 
         for widget in (frame, q_lbl, answer_lbl):
@@ -1500,7 +1502,7 @@ class IELTSReadingApp(tk.Tk):
     def _assign_summary_answer(self, qnum, value):
         # The website-style word list is one-use: moving a word clears it from its old blank.
         for q in list(self.answers[self.part].keys()):
-            if self.answers[self.part].get(q) == value and q in self.summary_drop_widgets:
+            if not self.summary_allow_reuse and self.answers[self.part].get(q) == value and q in self.summary_drop_widgets:
                 self.answers[self.part].pop(q, None)
         self.answers[self.part][qnum] = value
         self.current_q = qnum
@@ -1686,6 +1688,25 @@ class IELTSReadingApp(tk.Tk):
                 command=lambda v=var, qq=q: self._save_ans(qq, v.get()),
             ).pack(anchor="w", pady=1)
 
+    def _format_passage_text(self, text):
+        lines = text.splitlines()
+        formatted = []
+        for line in lines:
+            stripped = line.strip()
+            if not stripped:
+                if formatted and formatted[-1] != '':
+                    formatted.append('')
+                continue
+            if len(stripped) == 1 and stripped.isalpha() and stripped.isupper():
+                if formatted and formatted[-1] != '':
+                    formatted.append('')
+                formatted.append(stripped)
+                continue
+            if formatted and formatted[-1] not in ('',) and not formatted[-1].endswith((' ', '-')):
+                formatted.append('')
+            formatted.append(stripped)
+        return '\n'.join(formatted)
+
     def _set_text(self, widget, text):
         widget.config(state="normal")
         widget.delete("1.0", "end")
@@ -1737,7 +1758,7 @@ class IELTSReadingApp(tk.Tk):
         self._current_note_data()[tag] = {"range": (start, end), "text": ""}
         self.current_note_tag = tag
         preview = self.passage.get(start, end).strip().split("\n")[0][:40]
-        self.note_title_lbl.config(text=f"Notes – “{preview}”")
+        self.note_title_lbl.config(text=f"Notes - {preview}-")
         self.notes_txt.delete("1.0", "end")
         self._place_note_panel()
         self.passage.tag_remove("sel", "1.0", "end")
@@ -1763,7 +1784,7 @@ class IELTSReadingApp(tk.Tk):
         self.current_note_tag = tag
         s, e = self._current_note_data()[tag]["range"]
         preview = self.passage.get(s, e).strip().split("\n")[0][:40]
-        self.note_title_lbl.config(text=f"Notes – “{preview}”")
+        self.note_title_lbl.config(text=f"Notes - {preview}-")
         self.notes_txt.delete("1.0", "end")
         self.notes_txt.insert("1.0", self._current_note_data()[tag]["text"])
         self._place_note_panel()
@@ -1888,7 +1909,7 @@ class IELTSReadingApp(tk.Tk):
         for q, b in self.nav_btns.items():
             ans = str(self.answers[self.part].get(q, "")).strip()
             flagged = self.flags[self.part].get(q, False)
-            flag_mark = "🚩" if flagged else ""
+            flag_mark = "*" if flagged else ""
             if q == self.current_q:
                 b.config(bg=ACTIVE_BLUE, fg="white", text=f"{q}{flag_mark}")
             elif ans:
@@ -1896,9 +1917,24 @@ class IELTSReadingApp(tk.Tk):
             else:
                 b.config(bg=EMPTY_BLACK, fg="white", text=f"{q}{flag_mark}")
 
+    def _find_question_widget(self, parent, q):
+        for child in parent.winfo_children():
+            if getattr(child, "question_number", None) == q:
+                return child
+            found = self._find_question_widget(child, q)
+            if found is not None:
+                return found
+        return None
+
     def _scroll_to_question(self, q):
         try:
             self.inner.update_idletasks()
+            target = self._find_question_widget(self.inner, q)
+            if target is not None:
+                y = target.winfo_rooty() - self.inner.winfo_rooty()
+                scrollable = max(1, self.inner.winfo_reqheight() - self.canvas.winfo_height())
+                self.canvas.yview_moveto(max(0, min(1, y / float(scrollable))))
+                return
             first_q, last_q = TEST_DATA[self.part]["qrange"]
             frac = (q - first_q) / float(max(1, last_q - first_q + 1))
             self.canvas.yview_moveto(max(0, min(1, frac)))
@@ -2002,3 +2038,6 @@ class IELTSReadingApp(tk.Tk):
 if __name__ == "__main__":
     app = IELTSReadingApp()
     app.mainloop()
+
+
+
