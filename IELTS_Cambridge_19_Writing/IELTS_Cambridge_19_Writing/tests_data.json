@@ -1,0 +1,103 @@
+{
+  "Cambridge_19": {
+    "name": "Cambridge IELTS 19",
+    "tests": {
+      "test_1": {
+        "name": "Cambridge IELTS 19 Test 1",
+        "window_title": "Cambridge IELTS 19 Test 1 Academic Writing Test",
+        "tasks": {
+          "task1": {
+            "part": "Part 1",
+            "answer_title": "Part 1 Answer",
+            "duration": 1200,
+            "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
+            "text": "The graph below gives information on the numbers of participants for different activities at one social centre in Melbourne, Australia for the period 2000 to 2020.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+            "placeholder": "Enter your part 1 answer...",
+            "image": "Cambridge_19/Test_1/Task_1/assets/cambridge-ielts-19-academic-writing-test-1-1.png"
+          },
+          "task2": {
+            "part": "Part 2",
+            "answer_title": "Part 2 Answer",
+            "duration": 2400,
+            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
+            "text": "Write about the following topic:\n\nSome people think that competition at work, at school and in daily life is a good thing. Others believe that we should try to cooperate more, rather than competing against each other.\n\nDiscuss both these views and give your own opinion.\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
+            "placeholder": "Enter your part 2 answer...",
+            "image": null
+          }
+        }
+      },
+      "test_2": {
+        "name": "Cambridge IELTS 19 Test 2",
+        "window_title": "Cambridge IELTS 19 Test 2 Academic Writing Test",
+        "tasks": {
+          "task1": {
+            "part": "Part 1",
+            "answer_title": "Part 1 Answer",
+            "duration": 1200,
+            "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
+            "text": "The plans below show a harbour in 2000 and how it looks today.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+            "placeholder": "Enter your part 1 answer...",
+            "image": "Cambridge_19/Test_2/Task_1/assets/cambridge-ielts-19-academic-writing-test-2-1.png"
+          },
+          "task2": {
+            "part": "Part 2",
+            "answer_title": "Part 2 Answer",
+            "duration": 2400,
+            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
+            "text": "Write about the following topic:\n\nThe working week should be shorter and workers should have a longer weekend.\n\nDo you agree or disagree?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
+            "placeholder": "Enter your part 2 answer...",
+            "image": null
+          }
+        }
+      },
+      "test_3": {
+        "name": "Cambridge IELTS 19 Test 3",
+        "window_title": "Cambridge IELTS 19 Test 3 Academic Writing Test",
+        "tasks": {
+          "task1": {
+            "part": "Part 1",
+            "answer_title": "Part 1 Answer",
+            "duration": 1200,
+            "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
+            "text": "The diagram below shows how a biofuel called ethanol is produced.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+            "placeholder": "Enter your part 1 answer...",
+            "image": "Cambridge_19/Test_3/Task_1/assets/cambridge-ielts-19-academic-writing-test-3-1.png"
+          },
+          "task2": {
+            "part": "Part 2",
+            "answer_title": "Part 2 Answer",
+            "duration": 2400,
+            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
+            "text": "Write about the following topic:\n\nIt is important for everyone, including young people, to save money for their future.\n\nTo what extent do you agree or disagree with this statement?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
+            "placeholder": "Enter your part 2 answer...",
+            "image": null
+          }
+        }
+      },
+      "test_4": {
+        "name": "Cambridge IELTS 19 Test 4",
+        "window_title": "Cambridge IELTS 19 Test 4 Academic Writing Test",
+        "tasks": {
+          "task1": {
+            "part": "Part 1",
+            "answer_title": "Part 1 Answer",
+            "duration": 1200,
+            "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
+            "text": "The charts below give information on the location and types of dance classes young people in a town in Australia are currently attending.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+            "placeholder": "Enter your part 1 answer...",
+            "image": "Cambridge_19/Test_4/Task_1/assets/cambridge-ielts-19-academic-writing-test-4-1.png"
+          },
+          "task2": {
+            "part": "Part 2",
+            "answer_title": "Part 2 Answer",
+            "duration": 2400,
+            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
+            "text": "Write about the following topic:\n\nIn many countries nowadays, consumers can go to a supermarket and buy food produced all over the world.\n\nDo you think this is a positive or negative development?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
+            "placeholder": "Enter your part 2 answer...",
+            "image": null
+          }
+        }
+      }
+    }
+  }
+}

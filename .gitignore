@@ -1,10 +1,21 @@
 # Ignore everything by default
 *
 
-# Allow code files and project metadata
+# Allow traversing into un-ignored directories
+!*/
+
+# Allow code files and project metadata (repo root)
 !*.py
 !README.md
 !requirements.txt
 
 # Allow the .gitignore file itself
 !.gitignore
+
+# Writing test packs (Cambridge 16–19)
+!IELTS_Cambridge_16_17_Writing_image_fixed_updated/
+!IELTS_Cambridge_16_17_Writing_image_fixed_updated/**
+!IELTS_Cambridge_18_Writing_image_fixed/
+!IELTS_Cambridge_18_Writing_image_fixed/**
+!IELTS_Cambridge_19_Writing/
+!IELTS_Cambridge_19_Writing/**
