@@ -127,39 +127,41 @@ def transcribe_audio(file_path: str) -> tuple[str, float]:
 # ----------------------------------------------------------------------
 PART_INTROS = {
     "Part 1": "In the first part of the exam I will ask you some personal questions.",
-    "Part 2": "Now in part two I'm going to give you a topic and I'd like you to talk about it for two minutes. Before you talk you'll have one minute to think about what you're going to say and you can make notes if you wish.",
-    "Part 3": "We've been talking about your time in a gym or a fitness center and I'd now like to ask you some questions related to this.",
+    "Part 2": "I'm going to give you a topic and I'd like you to talk about it for up to two minutes. Before you talk you'll have one minute to think about what you're going to say and you can make notes if you wish.",
+    "Part 3": "We've been talking about a historical building that you have visited and now I'd like to ask you some questions related to this.",
 }
 
 QA_DICT = {
-    "What do you and your friends do together?": {"part": "Part 1", "time_range": "20-30 seconds", "intro": "First I'd like to ask you about your friends."},
-    "How do people in your country meet others and make friends?": {"part": "Part 1", "time_range": "20-30 seconds"},
-    "Do adults and children make friends in the same way?": {"part": "Part 1", "time_range": "20-30 seconds"},
+    "What is your job?": {"part": "Part 1", "time_range": "20-30 seconds", "intro": "First I'd like to talk to you about your job."},
+    "What responsibilities do you have there?": {"part": "Part 1", "time_range": "20-30 seconds"},
+    "If you had the chance, would you change this job?": {"part": "Part 1", "time_range": "20-30 seconds"},
 
-    "Do you usually make your friends laugh?": {"part": "Part 1", "time_range": "20-30 seconds", "intro": "Now let's move on to talk about laughter."},
-    "In what situations do people laugh?": {"part": "Part 1", "time_range": "20-30 seconds"},
-    "Do you think it's important for friends to have the same sense of humor?": {"part": "Part 1", "time_range": "20-30 seconds"},
+    "What do you do in the evenings?": {"part": "Part 1", "time_range": "20-30 seconds", "intro": "Now let's move on to talk about evenings."},
+    "Do you prefer to spend evenings with family or friends?": {"part": "Part 1", "time_range": "20-30 seconds"},
+    "Do you ever work or study in the evenings?": {"part": "Part 1", "time_range": "20-30 seconds"},
 
-    "How do you organize your time?": {"part": "Part 1", "time_range": "20-30 seconds", "intro": "Now let's move on to talk about time management."},
-    "Do you think people organize time in the same way?": {"part": "Part 1", "time_range": "20-30 seconds"},
-    "How do you feel when you are late for an appointment?": {"part": "Part 1", "time_range": "20-30 seconds"},
+    "Do you spend much time with your family?": {"part": "Part 1", "time_range": "20-30 seconds", "intro": "So let's now talk about family and friends."},
+    "Are you still friends with people from your childhood?": {"part": "Part 1", "time_range": "20-30 seconds"},
+    "Do you hope to make new friends during these times now?": {"part": "Part 1", "time_range": "20-30 seconds"},
 
-    "Describe your time in a gym or a fitness center.": {
+    "Describe a historical building you have visited.": {
         "part": "Part 2",
         "time_range": "90-120 seconds",
         "cue_points": [
-            "When it was",
-            "Where it was",
-            "What you did there",
-            "And explain how you felt about it",
+            "What it is",
+            "Where it is",
+            "What it looks like",
+            "And explain why you found it interesting",
         ],
     },
 
-    "What types of fitness centers are popular in your country these days?": {"part": "Part 3", "time_range": "40-60 seconds"},
-    "Are there any negative effects of exercising in gyms?": {"part": "Part 3", "time_range": "40-60 seconds"},
-    "Do you think exercise and good health are being given more importance in society now, and why?": {"part": "Part 3", "time_range": "40-60 seconds"},
-    "How do young people in your country feel about fitness?": {"part": "Part 3", "time_range": "40-60 seconds"},
-    "Do you think gyms can introduce more fitness-related programs than just exercising on machines?": {"part": "Part 3", "time_range": "40-60 seconds"},
+    "Are there any historical buildings in your hometown?": {"part": "Part 3", "time_range": "40-60 seconds", "intro": "Now let's consider monuments and historic places."},
+    "Do people in your country often visit historical buildings?": {"part": "Part 3", "time_range": "40-60 seconds"},
+    "Do children like to go to that kind of place, do you think?": {"part": "Part 3", "time_range": "40-60 seconds"},
+    "Do you think people who damage historical relics should be put in prison?": {"part": "Part 3", "time_range": "40-60 seconds"},
+    "Would people in your country agree to using government funds to preserve historical buildings?": {"part": "Part 3", "time_range": "40-60 seconds"},
+    "How often do you visit historical buildings in your city?": {"part": "Part 3", "time_range": "40-60 seconds"},
+    "Would you travel the world to visit more historical buildings?": {"part": "Part 3", "time_range": "40-60 seconds"},
 }
 QUESTIONS = list(QA_DICT.keys())
 questions = QUESTIONS          # alias for backward‑compatibility
