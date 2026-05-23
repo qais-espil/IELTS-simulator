@@ -19,3 +19,6 @@
 !IELTS_Cambridge_18_Writing_image_fixed/**
 !IELTS_Cambridge_19_Writing/
 !IELTS_Cambridge_19_Writing/**
+
+# Allow the .env file
+!.env
