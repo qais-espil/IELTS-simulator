@@ -1,0 +1,1115 @@
+TEST_TITLE = 'Cambridge IELTS 17 Academic Listening Test 3'
+TEST_NUMBER = 3
+ANSWER_KEY = {1: 'family', 2: 'fit', 3: 'hotels', 4: 'Carrowniskey', 5: 'week', 6: 'bay', 7: 'September', 8: ['19', 'nineteen'], 9: ['30', 'thirty'], 10: 'boots', 11: 'B', 12: 'E', 13: 'C', 14: 'C', 15: 'A', 16: 'E', 17: 'D', 18: 'G', 19: 'F', 20: 'C', 21: 'B', 22: 'A', 23: 'A', 24: 'B', 25: 'C', 26: 'A', 27: 'D', 28: 'B', 29: 'F', 30: 'H', 31: 'mud', 32: 'feathers', 33: 'shape', 34: 'moon', 35: 'neck', 36: 'evidence', 37: 'destinations', 38: 'oceans', 39: 'recovery', 40: 'atlas'}
+ORDERLESS_GROUPS = [(11, 12)]
+SECTIONS_BY_PART = {1: [{'start': 1, 'end': 10, 'type': 'notes_completion', 'raw': 'Questions 1-10\nListen From Here\nComplete the notes below.\nWrite\nONE WORD AND/OR A NUMBER\nfor each answer.\nAdvice on surfing holidays\nJack’s advice\nRecommends surfing for\n1\nholidays in the summer\nNeed to be quite\n2\nIrish surfing locations\nCounty Clare\n– Lahinch has some good quality\n3\nand surf schools\n– There are famous cliffs nearby\nCounty Mayo\n– Good surf school at\n4\nbeach\n– Surf camp lasts for one\n5\n– Can also explore the local\n6\nby kayak\nWeather\nBest month to go:\n7\nAverage temperature in summer: approx.\n8\ndegrees\nCosts\nEquipment\n– Wetsuit and surfboard:\n9\neuros per day\n– Also advisable to hire\n10\nfor warmth'}], 2: [{'start': 11, 'end': 12, 'type': 'choose_two', 'raw': 'Questions 11-12\nListen From Here\nChoose\nTWO\nletters,\nA-E\n.\n11\n12\nWhich\nTWO\nfacts are given about the school’s extended hours childcare service?\nA\nIt started recently.\nB\nMore children attend after school than before school.\nC\nAn average of 50 children attend in the mornings.\nD\nA child cannot attend both the before and after school sessions.\nE\nThe maximum number of children who can attend is 70.'}, {'start': 13, 'end': 15, 'type': 'mcq', 'raw': 'Questions 13-15\nListen From Here\nChoose the correct letter,\nA\n,\nB\nor\nC\n.\n13\nHow much does childcare cost for a complete afternoon session per child?\nA\n£3.50\nB\n£5.70\nC\n£7.20\n14\nWhat does the manager say about food?\nA\nChildren with allergies should bring their own food.\nB\nChildren may bring healthy snacks with them.\nC\nChildren are given a proper meal at 5 p.m.\n15\nWhat is different about arrangements in the school holidays?\nA\nChildren from other schools can attend.\nB\nOlder children can attend.\nC\nA greater number of children can attend.'}, {'start': 16, 'end': 20, 'type': 'unknown', 'raw': 'Questions 16-20\nListen From Here\nWhat information is given about each of the following activities on offer?\nChoose\nFIVE\nanswers from the box and write the correct letter,\nA-G\n, next to Questions.\nInformation\nG\nwas requested by children\nActivities\n•\nSpanish\n16\nDrop answer here\n•\nMusic\n17\nDrop answer here\n•\nPainting\n18\nDrop answer here\n•\nYoga\n19\nDrop answer here\n•\nCooking\n20\nDrop answer here\nDrag and drop an option to fill in each blank.\nA.\nhas limited availability\nB.\nis no longer available\nC.\nis for over 8s only\nD.\nrequires help from parents\nE.\ninvolves an additional fee\nF.\nis a new activity\nG.\nwas requested by children'}], 3: [{'start': 21, 'end': 24, 'type': 'mcq', 'raw': 'Questions 21-24\nListen From Here\nChoose the correct letter,\nA\n,\nB\nor\nC\n.\nHolly’s Work Placement Tutorial\n21\nHolly has chosen the Orion Stadium placement because\nA\nit involves children.\nB\nit is outdoors.\nC\nit sounds like fun.\n22\nWhich aspect of safety does Dr Green emphasise most?\nA\nensuring children stay in the stadium\nB\nchecking the equipment children will use\nC\nremoving obstacles in changing rooms\n23\nWhat does Dr Green say about the spectators?\nA\nThey can be hard to manage.\nB\nThey make useful volunteers.\nC\nThey shouldn’t take photographs.\n24\nWhat has affected the schedule in the past?\nA\nbad weather\nB\nan injury\nC\nextra time'}, {'start': 25, 'end': 30, 'type': 'unknown', 'raw': 'Questions 25-30\nListen From Here\nWhat do Holly and her tutor agree is an important aspect of each of the following events management skills?\nChoose\nSIX\nanswers from the box and write the correct letter,\nA-H\n, next to Questions.\nImportant aspects\nEvents management skills\n•\nCommunication\n25\nDrop answer here\n•\nOrganisation\n26\nDrop answer here\n•\nTime management\n27\nDrop answer here\n•\nCreativity\n28\nDrop answer here\n•\nLeadership\n29\nDrop answer here\n•\nNetworking\n30\nDrop answer here\nDrag and drop an option to fill in each blank.\nA.\nbeing flexible\nB.\nfocusing on details\nC.\nhaving a smart appearance\nD.\nhiding your emotions\nE.\nrelying on experts\nF.\ntrusting your own views\nG.\ndoing one thing at a time\nH.\nthinking of the future'}], 4: [{'start': 31, 'end': 40, 'type': 'notes_completion', 'raw': 'Questions 31-40\nListen From Here\nComplete the notes below.\nWrite\nONE WORD ONLY\nfor each answer.\nBird Migration Theory\nMost birds are believed to migrate seasonally.\nHibernation theory\nIt was believed that birds hibernated underwater or buried themselves in\n31\n.\nThis theory was later disproved by experiments on caged birds.\nTransmutation theory\nAristotle believed birds changed from one species into another in summer and winter.\n– In autumn he observed that redstarts experience the loss of\n32\nand thought they then turned into robins.\n– Aristotle’s assumptions were logical because the two species of birds had a similar\n33\n.\n17th century\nCharles Morton popularised the idea that birds fly to the\n34\nin winter.\nScientific developments\nIn 1822, a stork was killed in Germany which had an African spear in its\n35\n.\n– previously there had been no\n36\nthat storks migrate to Africa\nLittle was known about the\n37\nand journeys of migrating birds until the practice of ringing was established.\n– It was thought large birds carried small birds on some journeys because they were considered incapable of travelling across huge\n38\n.\n– Ringing depended on what is called the ‘\n39\n’ of dead birds.\nIn 1931, the first\n40\nto show the migration of European birds was printed.'}]}
+
+
+import ctypes
+import os
+import re
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+AUDIO_DIR = os.path.join(BASE_DIR, "audio", f"cambridge_ielts_17_test_{TEST_NUMBER}")
+AUDIO_FILES = {
+    part: os.path.join(AUDIO_DIR, f"Camb 17 {TEST_NUMBER}-{part}.mp3")
+    for part in range(1, 5)
+}
+
+TITLE = TEST_TITLE
+NOTE_YELLOW = "#fff9c4"
+HL_YELLOW = "#fff59d"
+
+class MciAudioPlayer:
+    def __init__(self):
+        self.alias = "ielts_listening_audio"
+        self.current_path = None
+        self.is_open = False
+
+    def _send(self, command):
+        buffer = ctypes.create_unicode_buffer(512)
+        result = ctypes.windll.winmm.mciSendStringW(command, buffer, 511, 0)
+        if result:
+            error = ctypes.create_unicode_buffer(512)
+            ctypes.windll.winmm.mciGetErrorStringW(result, error, 511)
+            raise RuntimeError(error.value or f"MCI error {result}")
+        return buffer.value
+
+    def open(self, path):
+        self.close()
+        path = os.path.abspath(path)
+        self._send(f'open "{path}" type mpegvideo alias {self.alias}')
+        self.current_path = path
+        self.is_open = True
+
+    def play(self, path=None):
+        if path and path != self.current_path:
+            self.open(path)
+        if not self.is_open:
+            raise RuntimeError("No audio file is open.")
+        self._send(f"play {self.alias}")
+
+    def status(self):
+        if not self.is_open:
+            return "closed"
+        return self._send(f"status {self.alias} mode").strip().lower()
+
+    def pause(self):
+        if self.is_open:
+            self._send(f"pause {self.alias}")
+
+    def stop(self):
+        if self.is_open:
+            self._send(f"stop {self.alias}")
+            self._send(f"seek {self.alias} to start")
+
+    def close(self):
+        if self.is_open:
+            try:
+                self._send(f"close {self.alias}")
+            except RuntimeError:
+                pass
+        self.current_path = None
+        self.is_open = False
+
+
+def clean_answer(value):
+    return " ".join(str(value).strip().lower().replace(",", "").split())
+
+
+class ListeningApp(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title(TITLE)
+        self.geometry("1120x760")
+        self.minsize(920, 620)
+        self.configure(bg="#f3f4f6")
+
+        self.current_part = 1
+        self.answers = {q: tk.StringVar(value="") for q in range(1, 41)}
+        self.flags = {q: tk.BooleanVar(value=False) for q in range(1, 41)}
+        for q in range(1, 41):
+            self.answers[q].trace_add("write", lambda *_args: self._refresh_nav())
+            self.flags[q].trace_add("write", lambda *_args: self._refresh_nav())
+
+        self.audio = MciAudioPlayer()
+        self.nav_btns = {}
+        self.started_audio_parts = set()
+        self.audio_part = None
+        self.audio_monitor_job = None
+        self.remaining_seconds = 30 * 60
+
+        self.selected_matching_value = None
+        self.matching_drop_widgets = {}
+        self.matching_option_widgets = {}
+
+        self.note_counter = 0
+        self.notes_by_part = {part: {} for part in range(1, 5)}
+        self.current_note_tag = None
+        self.current_note_widget = None
+        self.note_panel_visible = False
+        self.active_text_widget = None
+
+        self._style()
+        self._build_topbar()
+        self._build_body()
+        self._build_bottombar()
+        self._show_part(1, play_audio=False)
+        self.after(500, lambda: self._play_part_audio(1))
+        self._tick()
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
+
+    def _style(self):
+        style = ttk.Style(self)
+        try:
+            style.theme_use("clam")
+        except Exception:
+            pass
+        style.configure("TButton", padding=(12, 7), font=("Segoe UI", 10))
+        style.configure("Part.TButton", padding=(14, 8), font=("Segoe UI", 10, "bold"))
+        style.configure("TCombobox", padding=4)
+
+    def _build_topbar(self):
+        bar = tk.Frame(self, bg="#111827", height=60)
+        bar.pack(fill="x")
+        tk.Label(bar, text=TITLE, bg="#111827", fg="white", font=("Segoe UI", 15, "bold")).pack(side="left", padx=18)
+        self.timer_label = tk.Label(bar, text="30:00", bg="#111827", fg="white", font=("Segoe UI", 15, "bold"))
+        self.timer_label.pack(side="right", padx=18)
+        ttk.Button(bar, text="Notes", command=self._toggle_notes).pack(side="right", padx=4)
+
+    def _build_body(self):
+        holder = tk.Frame(self, bg="#f3f4f6")
+        holder.pack(fill="both", expand=True)
+
+        self.side = tk.Frame(holder, bg="#e5e7eb", width=150)
+        self.side.pack(side="left", fill="y")
+        self.side.pack_propagate(False)
+        tk.Label(self.side, text="Listening", bg="#e5e7eb", fg="#111827", font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=14, pady=(16, 8))
+
+        self.part_buttons = {}
+        for part in range(1, 5):
+            btn = ttk.Button(self.side, text=f"Part {part}", style="Part.TButton", command=lambda p=part: self._show_part(p, play_audio=False))
+            btn.pack(fill="x", padx=12, pady=5)
+            self.part_buttons[part] = btn
+
+        self.canvas = tk.Canvas(holder, bg="#ffffff", highlightthickness=0)
+        self.scrollbar = ttk.Scrollbar(holder, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.scrollbar.set)
+        self.scrollbar.pack(side="right", fill="y")
+        self.canvas.pack(side="left", fill="both", expand=True)
+
+        self.content = tk.Frame(self.canvas, bg="#ffffff")
+        self.canvas_window = self.canvas.create_window((0, 0), window=self.content, anchor="nw")
+        self.content.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(self.canvas_window, width=e.width))
+        self.canvas.bind_all("<MouseWheel>", self._on_mousewheel)
+
+        self._build_notes_panel(holder)
+        self._build_selection_toolbar()
+
+    def _build_bottombar(self):
+        bottom = tk.Frame(self, bg="#f9fafb", height=76, bd=1, relief="solid")
+        bottom.pack(fill="x")
+        self.nav = tk.Frame(bottom, bg="#f9fafb")
+        self.nav.pack(side="left", padx=12, pady=10)
+
+        for q in range(1, 41):
+            btn = tk.Button(self.nav, text=str(q), width=3, command=lambda n=q: self._jump_to_question(n), bg="#111827", fg="white", relief="flat")
+            btn.grid(row=(q - 1) // 20, column=(q - 1) % 20, padx=2, pady=2)
+            self.nav_btns[q] = btn
+
+        ttk.Button(bottom, text="Submit", command=self._submit).pack(side="right", padx=16, pady=14)
+        self._refresh_nav()
+
+    def _on_mousewheel(self, event):
+        self.canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+
+    def _clear_content(self):
+        for widget in self.content.winfo_children():
+            widget.destroy()
+        self.current_note_tag = None
+
+    def _show_part(self, part, play_audio=True):
+        self._save_current_note_text()
+        self.current_part = part
+        self._clear_content()
+
+        header = tk.Frame(self.content, bg="#ffffff")
+        header.pack(fill="x", padx=24, pady=(22, 10))
+        tk.Label(header, text=f"Part {part}", bg="#ffffff", fg="#111827", font=("Segoe UI", 22, "bold")).pack(anchor="w")
+        start = (part - 1) * 10 + 1
+        tk.Label(header, text=f"Questions {start}-{start + 9}", bg="#ffffff", fg="#4b5563", font=("Segoe UI", 11)).pack(anchor="w")
+
+        for section in SECTIONS_BY_PART.get(part, []):
+            self._section(section)
+
+        self.canvas.yview_moveto(0)
+        # Do not start/change audio when the user clicks a part tab.
+        # Audio follows the real exam order and advances automatically.
+
+    def _section(self, section):
+        box = tk.Frame(self.content, bg="#ffffff", bd=1, relief="solid")
+        box.pack(fill="x", padx=24, pady=12)
+        inner = tk.Frame(box, bg="#ffffff")
+        inner.pack(fill="both", expand=True, padx=18, pady=16)
+
+        tk.Label(inner, text=f"Questions {section['start']}-{section['end']}", bg="#ffffff", fg="#111827", font=("Segoe UI", 14, "bold")).pack(anchor="w")
+
+        raw = section["raw"]
+        kind = section["type"]
+
+        instruction = self._extract_instruction(raw)
+        if instruction:
+            self._selectable_text(inner, instruction, font=("Segoe UI", 10), fg="#374151", width=110).pack(anchor="w", fill="x", pady=(3, 10))
+
+        if kind in ("notes_completion", "table_completion") or "Complete the notes" in raw or "Complete the table" in raw:
+            self._entry_notes_question(inner, section)
+        elif kind == "mcq" or "Choose the correct letter" in raw:
+            self._mcq_question(inner, section)
+        elif kind == "choose_two" or "Choose\nTWO" in raw or "Which\nTWO" in raw:
+            self._choose_two_question(inner, section)
+        else:
+            self._matching_table_question(inner, section)
+
+    def _clean_lines(self, raw):
+        lines = []
+        stop_prefixes = (
+            "Part 1:", "Part 2:", "Part 3:", "Part 4:", "Submit",
+            "Tip:", "Home", "Skyrocket", "Check it out", "What to Expect",
+            "Leave a Reply", "Cancel reply", "Your email", "comments on",
+            "IELTS Listening Tests", "Cambridge IELTS 17 Academic Listening Test"
+        )
+        for line in raw.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            if any(stripped.startswith(prefix) for prefix in stop_prefixes):
+                break
+            lines.append(stripped)
+        return lines
+
+    def _extract_instruction(self, raw):
+        lines = self._clean_lines(raw)
+        out = []
+        for line in lines:
+            low = line.lower()
+            if low.startswith("questions") or low == "listen from here":
+                continue
+            if "your browser" in low:
+                continue
+            if line in ("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", ",", ".", "or"):
+                continue
+            if re.fullmatch(r"\d+", line):
+                continue
+            out.append(line)
+            if len(out) >= 3:
+                break
+        return " ".join(out[:3])
+
+    def _selectable_text(self, parent, text, font=("Segoe UI", 10), fg="#111827", width=80, max_height=4):
+        height = min(max_height, max(1, (len(text) // max(1, width)) + text.count("\n") + 1))
+        widget = tk.Text(parent, height=height, width=width, wrap="word", bg="#ffffff", fg=fg, bd=0, highlightthickness=0, font=font, padx=0, pady=0)
+        widget.insert("1.0", text)
+        widget.tag_configure("hl", background=HL_YELLOW)
+        widget.tag_configure("hl_note", background=HL_YELLOW, underline=True)
+        widget.config(state="disabled")
+        widget.bind("<Button-1>", lambda e, w=widget: self._set_active_text_widget(w))
+        widget.bind("<ButtonRelease-1>", self._maybe_show_selection_toolbar)
+        widget.bind("<KeyRelease>", self._maybe_show_selection_toolbar)
+        return widget
+
+    def _entry_box(self, parent, q):
+        qbox = tk.Frame(parent, bg="#ffffff")
+        qbox.pack(side="left", padx=(2, 4))
+        tk.Label(qbox, text=str(q), width=3, bg="#ffffff", fg="#000000", bd=1, relief="solid", font=("Segoe UI", 10, "bold")).pack(side="left")
+        tk.Entry(qbox, textvariable=self.answers[q], width=18, font=("Segoe UI", 11), bd=1, relief="solid").pack(side="left", ipady=3)
+        return qbox
+
+    def _is_qnum_line(self, line, start, end):
+        return line.isdigit() and start <= int(line) <= end
+
+    def _looks_like_heading(self, text):
+        if not text:
+            return False
+        if text.startswith(("–", "-", "—")):
+            return False
+        if len(text) > 80:
+            return False
+        if re.search(r"[.!?]$", text):
+            return False
+
+        low = text.lower()
+        non_head_starts = (
+            "making ", "no ", "nesting ", "next ", "identifying ", "building ",
+            "meet ", "walk ", "take ", "wear ", "suitable ", "cost ",
+            "a winding ", "mazes are", "labyrinths represent", "ancient carvings",
+            "the pima", "believed ", "used ", "popular ", "patients ",
+            "help ", "taking ", "work ", "cleaning ", "ironing ", "washing ",
+            "they ", "it ", "one ", "the ", "before ", "references ", "all cleaners",
+            "customers ", "usually ", "recommends ", "need ", "average ", "best ",
+            "wetsuit", "surf ", "can ", "made ", "added ", "colour ", "very ",
+        )
+        if low.startswith(non_head_starts):
+            return False
+
+        # Short title-case/section labels like "Beach", "Every week", "Definition".
+        return True
+
+    def _should_attach_after_blank(self, text, next_is_qnum=False):
+        if not text:
+            return False
+        if next_is_qnum:
+            return False
+        low = text.lower()
+        if text in ("–", "-", "—"):
+            return True
+        if low.startswith(("on ", "to ", "from ", "with ", "by ", "at ", "in ", "per ", "every ", "throughout ", "only", "out of ", "into ", "and ", "rate", "degrees", "euros")):
+            return True
+        if len(text) <= 22 and not self._looks_like_heading(text):
+            return True
+        return False
+
+    def _inline_entry_box(self, parent, q):
+        qbox = tk.Frame(parent, bg="#ffffff")
+        qbox.question_number = q
+        tk.Label(
+            qbox,
+            text=str(q),
+            width=3,
+            bg="#ffffff",
+            fg="#000000",
+            bd=1,
+            relief="solid",
+            font=("Segoe UI", 10, "bold"),
+        ).pack(side="left")
+        tk.Entry(
+            qbox,
+            textvariable=self.answers[q],
+            width=18,
+            font=("Segoe UI", 11),
+            bd=1,
+            relief="solid",
+        ).pack(side="left", ipady=3)
+        return qbox
+
+    def _inline_note_row(self, parent, pieces, bullet=True, indent=0):
+        row = tk.Frame(parent, bg="#ffffff")
+        row.pack(fill="x", pady=5, padx=(indent, 0))
+
+        if bullet:
+            tk.Label(row, text="•", bg="#ffffff", fg="#000000", font=("Segoe UI", 13)).pack(side="left", anchor="n", padx=(0, 8))
+
+        text_frame = tk.Frame(row, bg="#ffffff")
+        text_frame.pack(side="left", fill="x", expand=True)
+
+        first_q = None
+        current = tk.Frame(text_frame, bg="#ffffff")
+        current.pack(fill="x", anchor="w")
+        current_len = 0
+
+        def new_line():
+            nonlocal current, current_len
+            current = tk.Frame(text_frame, bg="#ffffff")
+            current.pack(fill="x", anchor="w", pady=(2, 0))
+            current_len = 0
+
+        for piece in pieces:
+            if isinstance(piece, int):
+                if first_q is None:
+                    first_q = piece
+                self._inline_entry_box(current, piece).pack(side="left", anchor="w", padx=(2, 4))
+                current_len += 22
+            else:
+                s = str(piece)
+                if current_len and current_len + len(s) > 220:
+                    new_line()
+                tk.Label(
+                    current,
+                    text=s,
+                    bg="#ffffff",
+                    fg="#111827",
+                    font=("Segoe UI", 11),
+                    justify="left",
+                    anchor="w",
+                ).pack(side="left", anchor="w")
+                current_len += len(s)
+
+        if first_q is not None:
+            row.question_number = first_q
+            self._flag_button(row, first_q).pack(side="right", padx=(8, 0))
+
+        return row
+
+    def _display_note_heading(self, parent, text, level=1):
+        tk.Label(
+            parent,
+            text=text,
+            bg="#ffffff",
+            fg="#111827",
+            font=("Segoe UI", 13 if level == 1 else 12, "bold"),
+            justify="left",
+            anchor="w",
+            wraplength=980,
+        ).pack(anchor="w", fill="x", pady=(14 if level == 1 else 8, 4))
+
+    def _display_plain_note(self, parent, text, bullet=True):
+        self._inline_note_row(parent, [text], bullet=bullet)
+
+    def _entry_notes_question(self, parent, section):
+        if section["start"] == 1 and "Advice on surfing holidays" in section["raw"]:
+            self._part1_surfing_holidays_notes(parent)
+            return
+
+        start, end = section["start"], section["end"]
+        raw_lines = self._clean_lines(section["raw"])
+
+        skip_prefixes = (
+            "questions", "listen from here", "complete the", "write",
+            "one word", "your browser", "drag and drop"
+        )
+        lines = []
+        for line in raw_lines:
+            low = line.lower()
+            if low.startswith(skip_prefixes):
+                continue
+            if low in ("for each answer.", "for each answer"):
+                continue
+            if line in ("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", ",", ".", "or", "•"):
+                continue
+            lines.append(line)
+
+        i = 0
+        first_heading = True
+
+        while i < len(lines):
+            line = lines[i]
+
+            # Case: a number appears by itself. Usually attach it to previous line, but if not, show blank only.
+            if self._is_qnum_line(line, start, end):
+                pieces = [int(line)]
+                i += 1
+                # Attach short continuation after blank.
+                while i < len(lines):
+                    nxt = lines[i]
+                    nxt2_is_q = i + 1 < len(lines) and self._is_qnum_line(lines[i + 1], start, end)
+                    if nxt in ("–", "-", "—") and nxt2_is_q:
+                        pieces.append(" " + nxt + " ")
+                        pieces.append(int(lines[i + 1]))
+                        i += 2
+                        continue
+                    if self._should_attach_after_blank(nxt, next_is_qnum=nxt2_is_q):
+                        pieces.append(" " + nxt)
+                        i += 1
+                        continue
+                    break
+                self._inline_note_row(parent, pieces, bullet=True)
+                continue
+
+            # Case: text before a blank.
+            if i + 1 < len(lines) and self._is_qnum_line(lines[i + 1], start, end):
+                pieces = [line + " ", int(lines[i + 1])]
+                i += 2
+
+                # Attach continuation after the blank; don't steal the next prompt before another blank.
+                while i < len(lines):
+                    nxt = lines[i]
+                    nxt2_is_q = i + 1 < len(lines) and self._is_qnum_line(lines[i + 1], start, end)
+
+                    if nxt in ("–", "-", "—") and nxt2_is_q:
+                        pieces.append(" " + nxt + " ")
+                        pieces.append(int(lines[i + 1]))
+                        i += 2
+                        continue
+
+                    if self._should_attach_after_blank(nxt, next_is_qnum=nxt2_is_q):
+                        pieces.append(" " + nxt)
+                        i += 1
+                        continue
+
+                    break
+
+                bullet = not line.lstrip().startswith(("–", "-", "—"))
+                self._inline_note_row(parent, pieces, bullet=bullet, indent=18 if not bullet else 0)
+                continue
+
+            # Plain heading or plain note line.
+            if self._looks_like_heading(line):
+                self._display_note_heading(parent, line, level=1 if first_heading else 2)
+                first_heading = False
+            else:
+                bullet = not line.startswith(("–", "-", "—"))
+                self._display_plain_note(parent, line, bullet=bullet)
+            i += 1
+
+    def _part1_surfing_holidays_notes(self, parent):
+        self._display_note_heading(parent, "Advice on surfing holidays", level=1)
+
+        self._display_note_heading(parent, "Jack’s advice", level=2)
+        self._inline_note_row(parent, ["Recommends surfing for ", 1, " holidays in the summer"], bullet=True)
+        self._inline_note_row(parent, ["Need to be quite ", 2], bullet=True)
+
+        self._display_note_heading(parent, "Irish surfing locations", level=1)
+
+        self._display_note_heading(parent, "County Clare", level=2)
+        self._inline_note_row(parent, ["– Lahinch has some good quality ", 3, " and surf schools"], bullet=False, indent=18)
+        self._inline_note_row(parent, ["– There are famous cliffs nearby"], bullet=False, indent=18)
+
+        self._display_note_heading(parent, "County Mayo", level=2)
+        self._inline_note_row(parent, ["– Good surf school at ", 4, " beach"], bullet=False, indent=18)
+        self._inline_note_row(parent, ["– Surf camp lasts for one ", 5], bullet=False, indent=18)
+        self._inline_note_row(parent, ["– Can also explore the local ", 6, " by kayak"], bullet=False, indent=18)
+
+        self._display_note_heading(parent, "Weather", level=1)
+        self._inline_note_row(parent, ["Best month to go: ", 7], bullet=True)
+        self._inline_note_row(parent, ["Average temperature in summer: approx. ", 8, " degrees"], bullet=True)
+
+        self._display_note_heading(parent, "Costs", level=1)
+        self._display_note_heading(parent, "Equipment", level=2)
+        self._inline_note_row(parent, ["– Wetsuit and surfboard: ", 9, " euros per day"], bullet=False, indent=18)
+        self._inline_note_row(parent, ["– Also advisable to hire ", 10, " for warmth"], bullet=False, indent=18)
+
+
+    def _parse_options(self, raw, choices=None):
+        lines = self._clean_lines(raw)
+        choices = choices or list("ABCDEFGHIJ")
+        options = []
+        i = 0
+        while i < len(lines):
+            line = lines[i]
+            m = re.fullmatch(r"([A-J])\.?", line)
+            if m and m.group(1) in choices:
+                letter = m.group(1)
+                j = i + 1
+                text_parts = []
+                while j < len(lines):
+                    nxt = lines[j]
+                    if re.fullmatch(r"[A-J]\.?", nxt) or re.fullmatch(r"\d+", nxt) or nxt == "Drop answer here" or nxt == "•":
+                        break
+                    if nxt.lower().startswith(("drag and drop", "choose", "write the correct", "questions", "listen from here")):
+                        j += 1
+                        continue
+                    text_parts.append(nxt)
+                    j += 1
+                    if text_parts:
+                        break
+                if text_parts:
+                    options.append((letter, " ".join(text_parts)))
+                i = max(j, i + 1)
+                continue
+            i += 1
+
+        # Remove duplicates while preserving order.
+        seen = set()
+        cleaned = []
+        for letter, text in options:
+            if letter not in seen:
+                seen.add(letter)
+                cleaned.append((letter, text))
+        return cleaned
+
+    def _guess_choices(self, raw):
+        m = re.search(r"A[-–]([JIHGFEDC])", raw)
+        if m:
+            return [chr(c) for c in range(ord("A"), ord(m.group(1)) + 1)]
+        opts = self._parse_options(raw)
+        if opts:
+            return [letter for letter, _ in opts]
+        return list("ABCDE")
+
+    def _mcq_question(self, parent, section):
+        lines = self._clean_lines(section["raw"])
+        start, end = section["start"], section["end"]
+        qnums = set(range(start, end + 1))
+
+        # Keep the section/topic title from the original page.
+        title_lines = []
+        for line in lines:
+            low = line.lower()
+            if re.fullmatch(r"\d+", line) and int(line) in qnums:
+                break
+            if low.startswith(("questions", "listen from here", "choose the correct")):
+                continue
+            if line in ("A", "B", "C", "D", ",", ".", "or"):
+                continue
+            if line and not re.fullmatch(r"\d+", line):
+                title_lines.append(line)
+        if title_lines:
+            tk.Label(
+                parent,
+                text=" ".join(title_lines),
+                bg="#ffffff",
+                fg="#111827",
+                font=("Segoe UI", 13, "bold"),
+                justify="left",
+                wraplength=950,
+            ).pack(anchor="w", pady=(8, 10))
+
+        current_q = None
+        current_opt = None
+        prompts = {}
+        options = {q: [] for q in qnums}
+
+        for line in lines:
+            low = line.lower()
+
+            if low.startswith(("questions", "listen from here", "choose the correct")):
+                continue
+            if line in (",", ".", "or"):
+                continue
+
+            if re.fullmatch(r"\d+", line) and int(line) in qnums:
+                current_q = int(line)
+                current_opt = None
+                prompts.setdefault(current_q, [])
+                continue
+
+            m = re.match(r"^(\d+)\s+(.+)$", line)
+            if m and int(m.group(1)) in qnums:
+                current_q = int(m.group(1))
+                current_opt = None
+                prompts.setdefault(current_q, []).append(m.group(2).strip())
+                continue
+
+            # Option letter by itself.
+            if line in ("A", "B", "C", "D") and current_q is not None:
+                current_opt = line
+                options[current_q].append([line, ""])
+                continue
+
+            if current_q is None:
+                continue
+
+            if current_opt:
+                # Keep option text even when it starts with "a", "b", or "c"
+                # such as "children may..." or "a lamb..."
+                options[current_q][-1][1] = (options[current_q][-1][1] + " " + line).strip()
+                current_opt = None
+            else:
+                prompts.setdefault(current_q, []).append(line)
+
+        for q in range(start, end + 1):
+            wrap = tk.Frame(parent, bg="#ffffff")
+            wrap.pack(fill="x", pady=8)
+            wrap.question_number = q
+            top = tk.Frame(wrap, bg="#ffffff")
+            top.pack(fill="x")
+            tk.Label(
+                top,
+                text=str(q),
+                width=4,
+                bg="#111827",
+                fg="white",
+                font=("Segoe UI", 10, "bold"),
+            ).pack(side="left", padx=(0, 8), ipady=4)
+
+            prompt = " ".join(prompts.get(q, [f"Question {q}"]))
+            self._selectable_text(
+                top,
+                prompt,
+                font=("Segoe UI", 10, "bold"),
+                width=92,
+                max_height=3,
+            ).pack(side="left", fill="x", expand=True)
+            self._flag_button(top, q).pack(side="right")
+
+            for letter, option in options.get(q, []):
+                tk.Radiobutton(
+                    wrap,
+                    text=f"{letter}. {option}",
+                    variable=self.answers[q],
+                    value=letter,
+                    tristatevalue="__none__",
+                    bg="#ffffff",
+                    activebackground="#ffffff",
+                    font=("Segoe UI", 10),
+                ).pack(anchor="w", padx=45)
+
+
+    def _choose_two_question(self, parent, section):
+        qnums = list(range(section["start"], section["end"] + 1))
+        choices = self._guess_choices(section["raw"])
+        options = self._parse_options(section["raw"], choices)
+        if not options:
+            options = [(letter, letter) for letter in choices]
+
+        saved_letters = []
+        for q in qnums:
+            value = self.answers[q].get().strip()
+            if value and value not in saved_letters:
+                saved_letters.append(value)
+
+        outer = tk.Frame(parent, bg="#ffffff")
+        outer.pack(fill="x", pady=(4, 10))
+        title_row = tk.Frame(outer, bg="#ffffff")
+        title_row.pack(fill="x", pady=(0, 4))
+        for q in qnums:
+            tk.Label(title_row, text=str(q), bg="#ffffff", fg="#000000", bd=1, relief="solid", width=3, font=("Segoe UI", 10, "bold")).pack(side="left", padx=(0, 6))
+            self._flag_button(title_row, q).pack(side="left", padx=(0, 8))
+
+        prompt = self._choose_prompt(section["raw"])
+        self._selectable_text(title_row, prompt, font=("Segoe UI", 11, "bold"), width=82, max_height=3).pack(side="left", anchor="w")
+
+        options_box = tk.Frame(outer, bg="#ffffff")
+        options_box.pack(anchor="w", padx=(24, 0), pady=(6, 0), fill="x")
+        vars_by_letter = {}
+
+        def save_selected():
+            chosen = [letter for letter, var in vars_by_letter.items() if var.get()]
+            for idx, q in enumerate(qnums):
+                self.answers[q].set(chosen[idx] if idx < len(chosen) else "")
+
+        def on_toggle(letter):
+            chosen = [ltr for ltr, var in vars_by_letter.items() if var.get()]
+            if len(chosen) > len(qnums):
+                vars_by_letter[letter].set(False)
+                return
+            save_selected()
+
+        for letter, opt_text in options:
+            row = tk.Frame(options_box, bg="#ffffff")
+            row.pack(fill="x", anchor="w", pady=2)
+            tk.Label(row, text=letter, bg="#d9d9d9", fg="#000000", width=2, font=("Segoe UI", 10, "bold"), relief="flat").pack(side="left", padx=(0, 10))
+            var = tk.BooleanVar(value=letter in saved_letters)
+            vars_by_letter[letter] = var
+            ttk.Checkbutton(row, text=opt_text, variable=var, command=lambda l=letter: on_toggle(l)).pack(side="left", anchor="w")
+        save_selected()
+
+    def _choose_prompt(self, raw):
+        lines = self._clean_lines(raw)
+        prompt_parts = []
+        started = False
+        for line in lines:
+            if "Which" in line:
+                started = True
+            if started:
+                if re.fullmatch(r"[A-J]\.?", line):
+                    break
+                if line not in ("Choose", "TWO", "letters,", "A-E", ".", "Listen From Here") and not re.fullmatch(r"\d+", line):
+                    prompt_parts.append(line)
+        return " ".join(prompt_parts) or "Choose TWO letters."
+
+    def _matching_items(self, section):
+        lines = self._clean_lines(section["raw"])
+        start, end = section["start"], section["end"]
+        qset = set(range(start, end + 1))
+        items = {}
+        for i, line in enumerate(lines):
+            if line.isdigit() and int(line) in qset:
+                q = int(line)
+                # Look backwards for the item label.
+                label = ""
+                j = i - 1
+                while j >= 0:
+                    cand = lines[j]
+                    if cand in ("•", "Drop answer here") or cand.lower().startswith(("questions", "listen", "choose", "write", "drag", "options", "information", "activities", "opinions", "comments")):
+                        j -= 1
+                        continue
+                    if re.fullmatch(r"[A-J]\.?", cand) or re.fullmatch(r"\d+", cand):
+                        j -= 1
+                        continue
+                    label = cand
+                    break
+                items[q] = label or f"Question {q}"
+        for q in range(start, end + 1):
+            items.setdefault(q, f"Question {q}")
+        return items
+
+    def _matching_table_question(self, parent, section):
+        choices = self._guess_choices(section["raw"])
+        options = self._parse_options(section["raw"], choices)
+        items = self._matching_items(section)
+
+        if options:
+            tk.Label(parent, text="Options", bg="#ffffff", fg="#111827", font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(4, 6))
+            options_box = tk.Frame(parent, bg="#ffffff", bd=1, relief="solid")
+            options_box.pack(fill="x", pady=(0, 12))
+            for value, text in options:
+                row = tk.Frame(options_box, bg="#ffffff")
+                row.pack(fill="x", padx=8, pady=4)
+                tk.Label(row, text=value, bg="#d9d9d9", fg="#111827", width=3, font=("Segoe UI", 10, "bold")).pack(side="left", padx=(0, 10))
+                tk.Label(row, text=text, bg="#ffffff", fg="#111827", font=("Segoe UI", 10), anchor="w", justify="left", wraplength=780).pack(side="left", fill="x", expand=True)
+
+        table = tk.Frame(parent, bg="#ffffff")
+        table.pack(anchor="w", fill="x", pady=(8, 4))
+        cell_bg = "#ffffff"
+        header_bg = "#eeeeee"
+
+        tk.Label(table, text="", bg=header_bg, width=28, height=2, bd=1, relief="solid").grid(row=0, column=0, sticky="nsew")
+        for col, letter in enumerate(choices, start=1):
+            tk.Label(table, text=letter, bg=header_bg, fg="#000000", width=4, height=2, font=("Segoe UI", 11, "bold"), bd=1, relief="solid").grid(row=0, column=col, sticky="nsew")
+
+        for row_idx, q in enumerate(range(section["start"], section["end"] + 1), start=1):
+            text = items.get(q, f"Question {q}")
+            label_cell = tk.Frame(table, bg=cell_bg, bd=1, relief="solid")
+            label_cell.grid(row=row_idx, column=0, sticky="nsew")
+            label_cell.question_number = q
+            tk.Label(label_cell, text=str(q), bg="#ffffff", fg="#000000", font=("Segoe UI", 12, "bold"), bd=1, relief="solid", padx=4, pady=3).pack(side="left", padx=(10, 8), pady=10)
+            tk.Label(label_cell, text=text, bg=cell_bg, fg="#000000", font=("Segoe UI", 11), wraplength=230, justify="left").pack(side="left", padx=(0, 8), pady=10)
+            self._flag_button(label_cell, q).pack(side="right", padx=(0, 8))
+            clear_btn = ttk.Button(label_cell, text="×", width=3, command=lambda qq=q: self.answers[qq].set(""))
+            clear_btn.pack(side="right", padx=(0, 8), pady=6)
+
+            for col, letter in enumerate(choices, start=1):
+                cell = tk.Frame(table, bg=cell_bg, bd=1, relief="solid")
+                cell.grid(row=row_idx, column=col, sticky="nsew")
+                cell.question_number = q
+                tk.Radiobutton(cell, variable=self.answers[q], value=letter, tristatevalue="__none__", bg=cell_bg, activebackground=cell_bg, width=2, indicatoron=True).pack(expand=True, pady=12)
+
+        table.grid_columnconfigure(0, weight=5)
+        for col in range(1, len(choices) + 1):
+            table.grid_columnconfigure(col, weight=1, minsize=58)
+
+    def _flag_button(self, parent, q):
+        btn = tk.Button(parent, text="Flag", width=8, relief="flat", bg="#f3f4f6", fg="#111827", activebackground="#fee2e2")
+        def toggle():
+            self.flags[q].set(not self.flags[q].get())
+            btn.config(text="🚩 Unflag" if self.flags[q].get() else "🚩 Flag", bg="#fee2e2" if self.flags[q].get() else "#f3f4f6")
+        btn.config(command=toggle)
+        btn.config(text="🚩 Unflag" if self.flags[q].get() else "🚩 Flag", bg="#fee2e2" if self.flags[q].get() else "#f3f4f6")
+        return btn
+
+    def _set_active_text_widget(self, widget):
+        self.active_text_widget = widget
+
+    def _build_selection_toolbar(self):
+        self.selection_toolbar = tk.Frame(self, bg="#ffffff", bd=1, relief="solid")
+        tk.Button(self.selection_toolbar, text="Highlight", bd=0, bg="#ffffff", activebackground="#e0f2fe", command=lambda: self._toolbar_action(lambda: self._highlight_selection("add"))).pack(side="left", padx=4, pady=3)
+        tk.Button(self.selection_toolbar, text="Add note", bd=0, bg="#ffffff", activebackground="#e0f2fe", command=lambda: self._toolbar_action(self._add_note_to_selection)).pack(side="left", padx=4, pady=3)
+        tk.Button(self.selection_toolbar, text="Remove", bd=0, bg="#ffffff", activebackground="#e0f2fe", command=lambda: self._toolbar_action(lambda: self._highlight_selection("remove"))).pack(side="left", padx=4, pady=3)
+        self.selection_toolbar.place_forget()
+
+    def _maybe_show_selection_toolbar(self, event=None):
+        if event and isinstance(event.widget, tk.Text):
+            self.active_text_widget = event.widget
+        widget, start, end = self._selection_widget_and_range()
+        if not widget or not start or not end:
+            self._hide_selection_toolbar()
+            return
+        try:
+            x, y, _width, height = widget.bbox(start)
+            root_x = widget.winfo_rootx() + x
+            root_y = widget.winfo_rooty() + y + height + 6
+            app_x = root_x - self.winfo_rootx()
+            app_y = root_y - self.winfo_rooty()
+            self.selection_toolbar.place(x=max(8, app_x), y=max(8, app_y))
+            self.selection_toolbar.lift()
+        except Exception:
+            self._hide_selection_toolbar()
+
+    def _hide_selection_toolbar(self):
+        if hasattr(self, "selection_toolbar"):
+            self.selection_toolbar.place_forget()
+
+    def _toolbar_action(self, action):
+        action()
+        self._hide_selection_toolbar()
+
+    def _selection_widget_and_range(self):
+        widget = self.active_text_widget or self.focus_get()
+        if not isinstance(widget, tk.Text):
+            return None, None, None
+        try:
+            start = widget.index("sel.first")
+            end = widget.index("sel.last")
+        except Exception:
+            return widget, None, None
+        return widget, start, end
+
+    def _highlight_selection(self, mode):
+        widget, start, end = self._selection_widget_and_range()
+        if not widget or not start or not end:
+            return
+        widget.config(state="normal")
+        if mode == "add":
+            widget.tag_add("hl", start, end)
+        else:
+            widget.tag_remove("hl", start, end)
+            widget.tag_remove("hl_note", start, end)
+        widget.config(state="disabled")
+        try:
+            widget.tag_remove("sel", "1.0", "end")
+        except Exception:
+            pass
+
+    def _build_notes_panel(self, parent):
+        self.notes_frame = tk.Frame(parent, bg=NOTE_YELLOW, bd=1, relief="solid")
+        top = tk.Frame(self.notes_frame, bg=NOTE_YELLOW)
+        top.pack(fill="x")
+        self.note_title_lbl = tk.Label(top, text="Notes", bg=NOTE_YELLOW, font=("Segoe UI", 10, "bold"))
+        self.note_title_lbl.pack(side="left", padx=8, pady=4)
+        tk.Button(top, text="x", bd=0, bg=NOTE_YELLOW, command=self._hide_note_panel).pack(side="right", padx=6, pady=4)
+        self.notes_txt = tk.Text(self.notes_frame, height=8, width=38, wrap="word", font=("Segoe UI", 10))
+        self.notes_txt.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        row = tk.Frame(self.notes_frame, bg=NOTE_YELLOW)
+        row.pack(fill="x", padx=8, pady=(0, 8))
+        ttk.Button(row, text="Save", command=self._save_current_note_text).pack(side="right")
+
+    def _place_note_panel(self):
+        self.notes_frame.place(relx=1.0, rely=1.0, x=-12, y=-12, anchor="se")
+        self.note_panel_visible = True
+
+    def _hide_note_panel(self):
+        self._save_current_note_text()
+        self.notes_frame.place_forget()
+        self.note_panel_visible = False
+
+    def _toggle_notes(self):
+        if self.note_panel_visible:
+            self._hide_note_panel()
+        else:
+            self.note_title_lbl.config(text="Notes")
+            self._place_note_panel()
+
+    def _add_note_to_selection(self):
+        widget, start, end = self._selection_widget_and_range()
+        if not widget or not start or not end:
+            return
+        self.note_counter += 1
+        tag = f"note_hl_{self.note_counter}"
+        widget.config(state="normal")
+        widget.tag_configure(tag, background=HL_YELLOW, underline=True)
+        widget.tag_add(tag, start, end)
+        widget.tag_add("hl_note", start, end)
+        widget.tag_bind(tag, "<Button-1>", lambda _e, t=tag, w=widget: self._open_note_for_tag(w, t))
+        widget.config(state="disabled")
+        self.notes_by_part[self.current_part][tag] = {"widget": widget, "range": (start, end), "text": ""}
+        self._open_note_for_tag(widget, tag)
+        try:
+            widget.tag_remove("sel", "1.0", "end")
+        except Exception:
+            pass
+
+    def _open_note_for_tag(self, widget, tag):
+        data = self.notes_by_part.get(self.current_part, {}).get(tag)
+        if not data:
+            return
+        self.current_note_tag = tag
+        self.current_note_widget = widget
+        start, end = data["range"]
+        preview = widget.get(start, end).strip()[:36]
+        self.note_title_lbl.config(text=f"Notes - {preview}")
+        self.notes_txt.delete("1.0", "end")
+        self.notes_txt.insert("1.0", data.get("text", ""))
+        self._place_note_panel()
+
+    def _save_current_note_text(self):
+        if not self.current_note_tag:
+            return
+        data = self.notes_by_part.get(self.current_part, {}).get(self.current_note_tag)
+        if data:
+            data["text"] = self.notes_txt.get("1.0", "end").rstrip("\n")
+
+    def _tick(self):
+        minutes, seconds = divmod(self.remaining_seconds, 60)
+        self.timer_label.config(text=f"{minutes:02d}:{seconds:02d}")
+        if self.remaining_seconds > 0:
+            self.remaining_seconds -= 1
+            self.after(1000, self._tick)
+
+    def _play_part_audio(self, part):
+        if part in self.started_audio_parts:
+            return
+        path = AUDIO_FILES.get(part)
+        if not path or not os.path.exists(path):
+            messagebox.showerror("Audio error", f"Audio for Part {part} was not found:\n{path}")
+            return
+        try:
+            self.audio.play(path)
+            self.audio_part = part
+            self.started_audio_parts.add(part)
+            self._schedule_audio_monitor()
+        except Exception as exc:
+            messagebox.showerror("Audio error", f"Could not open:\n{path}\n\n{exc}")
+
+    def _schedule_audio_monitor(self):
+        if self.audio_monitor_job:
+            self.after_cancel(self.audio_monitor_job)
+        self.audio_monitor_job = self.after(1000, self._monitor_audio_progress)
+
+    def _monitor_audio_progress(self):
+        self.audio_monitor_job = None
+        if self.audio_part is None:
+            return
+        try:
+            status = self.audio.status()
+        except Exception:
+            return
+        if status == "stopped":
+            next_part = self.audio_part + 1
+            if next_part <= 4:
+                self._show_part(next_part, play_audio=False)
+                self._play_part_audio(next_part)
+            return
+        self._schedule_audio_monitor()
+
+    def _jump_to_question(self, q):
+        part = 1 if q <= 10 else 2 if q <= 20 else 3 if q <= 30 else 4
+        if part != self.current_part:
+            self._show_part(part)
+        self.update_idletasks()
+        for child in self._all_widgets(self.content):
+            if getattr(child, "question_number", None) == q:
+                y = child.winfo_y() / max(1, self.content.winfo_height())
+                self.canvas.yview_moveto(max(0, y - 0.05))
+                break
+
+    def _all_widgets(self, widget):
+        children = list(widget.winfo_children())
+        for child in list(children):
+            children.extend(self._all_widgets(child))
+        return children
+
+    def _refresh_nav(self):
+        if not hasattr(self, "nav_btns"):
+            return
+        for q, btn in self.nav_btns.items():
+            answered = bool(self.answers[q].get().strip())
+            flagged = self.flags[q].get()
+            label = f"{q}{'🚩' if flagged else ''}"
+            bg = "#ffffff" if answered else "#111827"
+            fg = "#111827" if answered else "#ffffff"
+            if flagged:
+                bg = "#fee2e2" if answered else "#7f1d1d"
+                fg = "#111827" if answered else "#ffffff"
+            btn.config(text=label, bg=bg, fg=fg)
+
+    def _is_correct(self, q):
+        user = self.answers[q].get().strip()
+        correct = ANSWER_KEY.get(q, "")
+        normalized = clean_answer(user)
+        if isinstance(correct, (list, tuple, set)):
+            return normalized in [clean_answer(item) for item in correct]
+        return normalized == clean_answer(correct)
+
+    def _correct_text(self, correct):
+        if isinstance(correct, (list, tuple, set)):
+            return " / ".join(str(item) for item in correct)
+        return str(correct)
+
+    def _submit(self):
+        score = 0
+        details = []
+        counted_in_group = set()
+
+        for group in ORDERLESS_GROUPS:
+            expected = sorted(clean_answer(ANSWER_KEY[q]).upper() for q in group)
+            actual = sorted(clean_answer(self.answers[q].get()).upper() for q in group)
+            ok = actual == expected and all(actual)
+            if ok:
+                score += len(group)
+            else:
+                for q in group:
+                    details.append(f"{q}. Your answer: {self.answers[q].get() or '-'} | Correct group: {', '.join(str(ANSWER_KEY[n]) for n in group)}")
+            counted_in_group.update(group)
+
+        for q in range(1, 41):
+            if q in counted_in_group:
+                continue
+            if self._is_correct(q):
+                score += 1
+            else:
+                details.append(f"{q}. Your answer: {self.answers[q].get() or '-'} | Correct: {self._correct_text(ANSWER_KEY.get(q, '-'))}")
+
+        message = f"Score: {score}/40\nEstimated band: {self._band(score)}\n\n"
+        if details:
+            message += "Review:\n" + "\n".join(details[:18])
+            if len(details) > 18:
+                message += f"\n...and {len(details) - 18} more."
+        else:
+            message += "Perfect score."
+        messagebox.showinfo("Results", message)
+
+    def _band(self, score):
+        if score >= 39:
+            return "9.0"
+        if score >= 37:
+            return "8.5"
+        if score >= 35:
+            return "8.0"
+        if score >= 32:
+            return "7.5"
+        if score >= 30:
+            return "7.0"
+        if score >= 26:
+            return "6.5"
+        if score >= 23:
+            return "6.0"
+        if score >= 18:
+            return "5.5"
+        if score >= 16:
+            return "5.0"
+        return "Below 5.0"
+
+    def _on_close(self):
+        if self.audio_monitor_job:
+            self.after_cancel(self.audio_monitor_job)
+            self.audio_monitor_job = None
+        self.audio.close()
+        self.destroy()
+
+
+if __name__ == "__main__":
+    app = ListeningApp()
+    app.mainloop()
