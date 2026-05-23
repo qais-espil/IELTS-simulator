@@ -1,9 +1,18 @@
 # Ignore everything by default
 *
+# Ignore everything by default
+*
 
 # Allow traversing into un-ignored directories
 !*/
+# Allow traversing into un-ignored directories
+!*/
 
+# Allow code files and project metadata (repo root)
+!*.jpg
+!*.py
+!README.md
+!requirements.txt
 # Allow code files and project metadata (repo root)
 !*.py
 !README.md
@@ -11,11 +20,20 @@
 
 # Allow the .gitignore file itself
 !.gitignore
+# Allow the .gitignore file itself
+!.gitignore
 
 # Cambridge IELTS 16 (all skills)
 !IELTS_Cambridge_16/
 !IELTS_Cambridge_16/**
 
+# Writing test packs (Cambridge 16–19)
+!IELTS_Cambridge_16_17_Writing_image_fixed_updated/
+!IELTS_Cambridge_16_17_Writing_image_fixed_updated/**
+!IELTS_Cambridge_18_Writing_image_fixed/
+!IELTS_Cambridge_18_Writing_image_fixed/**
+!IELTS_Cambridge_19_Writing/
+!IELTS_Cambridge_19_Writing/**
 # Writing test packs (Cambridge 16–19)
 !IELTS_Cambridge_16_17_Writing_image_fixed_updated/
 !IELTS_Cambridge_16_17_Writing_image_fixed_updated/**
