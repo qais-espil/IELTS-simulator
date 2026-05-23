@@ -43,6 +43,26 @@ def safe_print(*args, **kwargs) -> None:
         print(*safe_args, **kwargs)
 
 
+def load_project_env(env_path: str = ".env") -> None:
+    """Load simple KEY=value pairs from a project .env file without extra deps."""
+    path = Path(env_path)
+    if not path.exists():
+        return
+
+    for raw_line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+load_project_env()
+
+
 # ----------------------------------------------------------------------
 # 1️⃣  External services (ElevenLabs, Ollama, LangChain)
 # ----------------------------------------------------------------------
@@ -61,7 +81,11 @@ from langchain_core.prompts import ChatPromptTemplate
 # If you prefer, you can paste the values below locally on your computer.
 # ElevenLabs key placeholder. Replace every ! with the real missing character before running.
 # Example: if your real key has k where ! appears, change that ! to k.
-ELEVEN_API_KEY = "sk_d51456a63362d1980f2f08466497a9fda817f84d4e01177f".strip()
+ELEVEN_API_KEY = (
+    os.getenv("ELEVEN_API_KEY")
+    or os.getenv("eleven_labs_api_key")
+    or ""
+).strip()
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "https://ollama.com").strip()
 OLLAMA_AUTH = os.getenv("OLLAMA_AUTH", "736ec0474951474088849f0d2d506cb7.n6xzlOALcCECNxzzmGgo_gBa").strip()
 
@@ -156,9 +180,13 @@ os.makedirs(ANSWERS_FOLDER, exist_ok=True)
 # The API key here must be exactly the same as API_KEY in your Colab notebook.
 PRONUNCIATION_API_URL = os.getenv(
     "PRONUNCIATION_API_URL",
-    "https://herma-retouchable-hal.ngrok-free.dev",
+    os.getenv("pronunciation_api_url", ""),
 ).strip().rstrip("/")
-PRONUNCIATION_API_KEY = os.getenv("PRONUNCIATION_API_KEY", "hmma123").strip()
+PRONUNCIATION_API_KEY = (
+    os.getenv("PRONUNCIATION_API_KEY")
+    or os.getenv("pronunciation_api_key")
+    or ""
+).strip()
 PRONUNCIATION_WAIT_TIMEOUT_SEC = int(os.getenv("PRONUNCIATION_WAIT_TIMEOUT_SEC", "120"))
 PRONUNCIATION_ANALYZE_TIMEOUT_SEC = int(os.getenv("PRONUNCIATION_ANALYZE_TIMEOUT_SEC", "1800"))
 PRONUNCIATION_REPORTS_FOLDER = os.path.join(ANSWERS_FOLDER, "pronunciation_reports")
@@ -666,10 +694,22 @@ def _pronunciation_api_headers() -> dict[str, str]:
     return headers
 
 
+def _is_ngrok_not_found_response(response: requests.Response) -> bool:
+    """Return True when ngrok itself answered, not the Colab app."""
+    body = response.text[:1000].lower()
+    return response.status_code == 404 and (
+        "assets.ngrok.com" in body
+        or "<html" in body and "ngrok" in body
+    )
+
+
 def wait_for_pronunciation_api(timeout_seconds: int = PRONUNCIATION_WAIT_TIMEOUT_SEC) -> dict:
     """Check that the Colab HMamba API is alive before uploading audio."""
     if not PRONUNCIATION_API_URL:
-        raise RuntimeError("PRONUNCIATION_API_URL is empty")
+        raise RuntimeError(
+            "PRONUNCIATION_API_URL is empty. Start the Colab HMamba notebook, copy its current Public API URL, "
+            "then set PRONUNCIATION_API_URL before running this app."
+        )
 
     start = time.time()
     last_error = None
@@ -687,9 +727,16 @@ def wait_for_pronunciation_api(timeout_seconds: int = PRONUNCIATION_WAIT_TIMEOUT
                 if data.get("status") == "ready":
                     return data
                 last_error = f"unexpected health payload: {data}"
+            elif _is_ngrok_not_found_response(response):
+                raise RuntimeError(
+                    "ngrok returned 404 for /health. The configured PRONUNCIATION_API_URL is stale or points "
+                    "to the wrong tunnel. Copy the current Public API URL from the running Colab notebook."
+                )
             else:
                 last_error = f"HTTP {response.status_code}: {response.text[:300]}"
         except Exception as exc:
+            if "ngrok returned 404" in str(exc):
+                raise
             last_error = str(exc)
 
         safe_print("[HMAMBA] Waiting for Colab API...", last_error)
