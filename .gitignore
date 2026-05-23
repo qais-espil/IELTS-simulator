@@ -23,6 +23,14 @@
 # Allow the .gitignore file itself
 !.gitignore
 
+# Cambridge IELTS 16 (all skills)
+!IELTS_Cambridge_16/
+!IELTS_Cambridge_16/**
+
+# Cambridge IELTS 17 (all skills)
+!IELTS_Cambridge_17/
+!IELTS_Cambridge_17/**
+
 # Writing test packs (Cambridge 16–19)
 !IELTS_Cambridge_16_17_Writing_image_fixed_updated/
 !IELTS_Cambridge_16_17_Writing_image_fixed_updated/**

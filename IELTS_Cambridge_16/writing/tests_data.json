@@ -1,0 +1,103 @@
+{
+  "Cambridge_16": {
+    "name": "Cambridge IELTS 16",
+    "tests": {
+      "test_1": {
+        "name": "Cambridge IELTS 16 Test 1",
+        "window_title": "Cambridge IELTS 16 Test 1 Academic Writing Test",
+        "tasks": {
+          "task1": {
+            "part": "Part 1",
+            "answer_title": "Part 1 Answer",
+            "duration": 1200,
+            "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
+            "text": "The charts below show the changes in ownership of electrical appliances and amount of time spent doing housework in households in one country between 1920 and 2019.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+            "placeholder": "Enter your part 1 answer...",
+            "image": "Cambridge_16/Test_1/Task_1/assets/cambridge-ielts-16-academic-writing-test-1-1.jpg"
+          },
+          "task2": {
+            "part": "Part 2",
+            "answer_title": "Part 2 Answer",
+            "duration": 2400,
+            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
+            "text": "Write about the following topic:\n\nIn some countries, more and more people are becoming interested in finding out about the history of the house or building they live in.\n\nWhat are the reasons for this?\nHow can people research this?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
+            "placeholder": "Enter your part 2 answer...",
+            "image": null
+          }
+        }
+      },
+      "test_2": {
+        "name": "Cambridge IELTS 16 Test 2",
+        "window_title": "Cambridge IELTS 16 Test 2 Academic Writing Test",
+        "tasks": {
+          "task1": {
+            "part": "Part 1",
+            "answer_title": "Part 1 Answer",
+            "duration": 1200,
+            "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
+            "text": "The diagram below shows the manufacturing process for making sugar from sugar cane.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+            "placeholder": "Enter your part 1 answer...",
+            "image": "Cambridge_16/Test_2/Task_1/assets/cambridge-ielts-16-academic-writing-test-2-1.png"
+          },
+          "task2": {
+            "part": "Part 2",
+            "answer_title": "Part 2 Answer",
+            "duration": 2400,
+            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
+            "text": "Write about the following topic:\n\nIn their advertising, businesses nowadays usually emphasise that their products are new in some way.\n\nWhy is this? Do you think it is a positive or negative development?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
+            "placeholder": "Enter your part 2 answer...",
+            "image": null
+          }
+        }
+      },
+      "test_3": {
+        "name": "Cambridge IELTS 16 Test 3",
+        "window_title": "Cambridge IELTS 16 Test 3 Academic Writing Test",
+        "tasks": {
+          "task1": {
+            "part": "Part 1",
+            "answer_title": "Part 1 Answer",
+            "duration": 1200,
+            "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
+            "text": "The plans below show the site of an airport now and how it will look after redevelopment next year.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+            "placeholder": "Enter your part 1 answer...",
+            "image": "Cambridge_16/Test_3/Task_1/assets/cambridge-ielts-16-academic-writing-test-3-1.png"
+          },
+          "task2": {
+            "part": "Part 2",
+            "answer_title": "Part 2 Answer",
+            "duration": 2400,
+            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
+            "text": "Write about the following topic:\n\nMany manufactured food and drink products contain high levels of sugar, which causes many health problems. Sugary products should be made more expensive to encourage people to consume less sugar.\n\nDo you agree or disagree?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
+            "placeholder": "Enter your part 2 answer...",
+            "image": null
+          }
+        }
+      },
+      "test_4": {
+        "name": "Cambridge IELTS 16 Test 4",
+        "window_title": "Cambridge IELTS 16 Test 4 Academic Writing Test",
+        "tasks": {
+          "task1": {
+            "part": "Part 1",
+            "answer_title": "Part 1 Answer",
+            "duration": 1200,
+            "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
+            "text": "The diagram below shows the process for recycling plastic bottles.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+            "placeholder": "Enter your part 1 answer...",
+            "image": "Cambridge_16/Test_4/Task_1/assets/cambridge-ielts-16-academic-writing-test-4-1.png"
+          },
+          "task2": {
+            "part": "Part 2",
+            "answer_title": "Part 2 Answer",
+            "duration": 2400,
+            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
+            "text": "Write about the following topic:\n\nIn the future all cars, buses and trucks will be driverless. The only people travelling inside these vehicles will be passengers.\n\nDo you think the advantages of driverless vehicles outweigh the disadvantages?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
+            "placeholder": "Enter your part 2 answer...",
+            "image": null
+          }
+        }
+      }
+    }
+  }
+}
