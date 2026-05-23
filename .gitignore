@@ -9,6 +9,7 @@
 !*/
 
 # Allow code files and project metadata (repo root)
+!*.jpg
 !*.py
 !README.md
 !requirements.txt
