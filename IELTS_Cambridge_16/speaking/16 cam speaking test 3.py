@@ -12,6 +12,16 @@ import sounddevice as sd
 import soundfile as sf
 import pyttsx3
 
+from pathlib import Path as _IELTSAuthPath
+import sys as _ielts_auth_sys
+for _ielts_auth_parent in (_IELTSAuthPath(__file__).resolve().parent, *_IELTSAuthPath(__file__).resolve().parents):
+    if (_ielts_auth_parent / "auth_portal").is_dir():
+        _ielts_auth_sys.path.insert(0, str(_ielts_auth_parent))
+        break
+from auth_portal.entrypoint_gate import guard_entrypoint as _ielts_guard_entrypoint
+if _ielts_guard_entrypoint(entrypoint=__file__) is None:
+    raise SystemExit
+
 # ----------------------------------------------------------------------
 # 1️⃣  External services (ElevenLabs, Ollama, LangChain)
 # ----------------------------------------------------------------------
@@ -21,13 +31,17 @@ from langchain_core.prompts import ChatPromptTemplate
 # ----------------------------------------------------------------------
 # 2️⃣  API credentials & clients
 # ----------------------------------------------------------------------
-ELEVEN = ElevenLabs(api_key="sk_aa39f5849884daf90dd058e1c68484a4074bf4e86ab4ab18")
-#sk_832fa70f3e901d3f1b358c633e1fba2c037837f67f3741833
-OLLAMA_HOST = "https://ollama.com"
-OLLAMA_AUTH = "736ec0474951474088849f0d2d506cb7.n6xzlOALcCECNxzzmGgo_gBa"
+ELEVEN_API_KEY = (
+    os.getenv("ELEVEN_API_KEY")
+    or os.getenv("eleven_labs_api_key")
+    or ""
+).strip()
+ELEVEN = ElevenLabs(api_key=ELEVEN_API_KEY)
+OLLAMA_HOST = os.getenv("OLLAMA_HOST", "https://ollama.com").strip()
+OLLAMA_AUTH = os.getenv("OLLAMA_AUTH", "").strip()
 OLLAMA_CLIENT = ollama.Client(
     host=OLLAMA_HOST,
-    headers={"Authorization": OLLAMA_AUTH},
+    headers={"Authorization": OLLAMA_AUTH} if OLLAMA_AUTH else {},
 )
 
 # ----------------------------------------------------------------------
@@ -778,6 +792,7 @@ def generate_final_summary():
 # ----------------------------------------------------------------------
 # 1️⃣5️⃣  GUI construction (consistent colours, no stray spaces)
 # ----------------------------------------------------------------------
+
 root = tk.Tk()
 root.title("IELTS Speaking Practice")
 root.geometry("620x700")

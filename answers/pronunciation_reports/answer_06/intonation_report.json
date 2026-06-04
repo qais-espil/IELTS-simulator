@@ -1,0 +1,15 @@
+{
+  "audio_path": "/content/hmamba_api_jobs/f4aad4bc-3e4f-47b4-be2f-1ab8aa6bf773/input.wav",
+  "voiced_fraction": 0.4565,
+  "f0_mean_hz": 173.5819,
+  "f0_median_hz": 160.8612,
+  "f0_std_hz": 38.124,
+  "f0_min_hz": 86.1328,
+  "f0_max_hz": 341.8605,
+  "f0_range_hz": 255.7277,
+  "global_contour": "falling",
+  "final_contour": "final_level",
+  "final_slope_hz_per_frame": 0.1278,
+  "pitch_peak_count": 41,
+  "intonation_score_proxy": 0.9481
+}

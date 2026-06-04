@@ -7,3 +7,7 @@ elevenlabs
 ollama
 langchain-core
 Pillow
+requests
+streamlit>=1.32
+fastapi>=0.110
+uvicorn[standard]>=0.27

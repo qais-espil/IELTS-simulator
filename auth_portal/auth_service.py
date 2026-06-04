@@ -1,0 +1,789 @@
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import sqlite3
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+
+FREE_USE_LIMIT = 20
+SESSION_TTL_HOURS = 24
+DESKTOP_LOGIN_REQUEST_TTL_MINUTES = 10
+PASSWORD_ITERATIONS = 260_000
+DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "auth.sqlite"
+PAID_PLANS = {"paid", "pro", "premium", "admin"}
+PERMISSION_SCOPES = (
+    "ielts:launch",
+    "ielts:listening",
+    "ielts:reading",
+    "ielts:writing",
+    "ielts:speaking",
+)
+
+
+class AuthError(Exception):
+    """Raised when authentication or authorization fails."""
+
+
+class AccessDenied(AuthError):
+    """Raised when a valid user has exhausted their entitlement."""
+
+
+@dataclass(frozen=True)
+class User:
+    id: int
+    email: str
+    full_name: str
+    role: str
+    plan: str
+    use_count: int
+    use_limit: int
+    is_active: bool
+
+
+@dataclass(frozen=True)
+class Session:
+    token: str
+    user: User
+    expires_at: datetime
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _to_iso(value: datetime) -> str:
+    return value.astimezone(timezone.utc).isoformat()
+
+
+def _from_iso(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _is_paid_plan(plan: str) -> bool:
+    return plan.strip().lower() in PAID_PLANS
+
+
+def get_db_path() -> Path:
+    configured = os.environ.get("IELTS_AUTH_DB_PATH")
+    if configured:
+        return Path(configured).expanduser().resolve()
+    return DEFAULT_DB_PATH
+
+
+def normalize_email(email: str) -> str:
+    normalized = email.strip().lower()
+    if "@" not in normalized or "." not in normalized.rsplit("@", 1)[-1]:
+        raise AuthError("Enter a valid email address.")
+    return normalized
+
+
+def hash_password(password: str) -> str:
+    if len(password) < 8:
+        raise AuthError("Password must be at least 8 characters.")
+
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt,
+        PASSWORD_ITERATIONS,
+    )
+    return "$".join(
+        (
+            "pbkdf2_sha256",
+            str(PASSWORD_ITERATIONS),
+            base64.b64encode(salt).decode("ascii"),
+            base64.b64encode(digest).decode("ascii"),
+        )
+    )
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    try:
+        algorithm, iterations, salt, expected = stored_hash.split("$", 3)
+    except ValueError:
+        return False
+
+    if algorithm != "pbkdf2_sha256":
+        return False
+
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        base64.b64decode(salt.encode("ascii")),
+        int(iterations),
+    )
+    return hmac.compare_digest(
+        base64.b64encode(digest).decode("ascii"),
+        expected,
+    )
+
+
+def _clean_token(token: str) -> str:
+    cleaned = token.strip()
+    if not cleaned:
+        raise AuthError("Missing session token.")
+    return cleaned
+
+
+def _clean_desktop_login_request_id(request_id: str) -> str:
+    cleaned = request_id.strip()
+    if len(cleaned) < 16 or any(char.isspace() for char in cleaned):
+        raise AuthError("Invalid desktop login request.")
+    return cleaned
+
+
+def connect(db_path: Path | None = None) -> sqlite3.Connection:
+    path = db_path or get_db_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path, timeout=30)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
+    try:
+        conn.execute("PRAGMA journal_mode = WAL")
+    except sqlite3.DatabaseError:
+        # Some special SQLite targets do not support WAL. The auth logic still works.
+        pass
+    return conn
+
+
+@contextmanager
+def db_connection(db_path: Path | None = None):
+    conn = connect(db_path)
+    try:
+        yield conn
+    except Exception:
+        conn.rollback()
+        raise
+    else:
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def init_database(db_path: Path | None = None) -> None:
+    with db_connection(db_path) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                full_name TEXT NOT NULL DEFAULT '',
+                role TEXT NOT NULL DEFAULT 'student',
+                plan TEXT NOT NULL DEFAULT 'free',
+                use_count INTEGER NOT NULL DEFAULT 0,
+                use_limit INTEGER NOT NULL DEFAULT 20,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS sessions (
+                token TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                expires_at TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                revoked_at TEXT,
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            );
+
+            CREATE TABLE IF NOT EXISTS usage_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                session_token TEXT,
+                action TEXT NOT NULL,
+                metadata TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id),
+                FOREIGN KEY (session_token) REFERENCES sessions(token)
+            );
+
+            CREATE TABLE IF NOT EXISTS desktop_login_requests (
+                request_id TEXT PRIMARY KEY,
+                user_id INTEGER,
+                status TEXT NOT NULL DEFAULT 'pending',
+                expires_at TEXT NOT NULL,
+                completed_at TEXT,
+                consumed_at TEXT,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+            CREATE INDEX IF NOT EXISTS idx_usage_events_user_id ON usage_events(user_id);
+            CREATE INDEX IF NOT EXISTS idx_desktop_login_requests_user_id
+                ON desktop_login_requests(user_id);
+            CREATE INDEX IF NOT EXISTS idx_desktop_login_requests_expires_at
+                ON desktop_login_requests(expires_at);
+            """
+        )
+
+
+def _row_to_user(row: sqlite3.Row) -> User:
+    return User(
+        id=int(row["id"]),
+        email=str(row["email"]),
+        full_name=str(row["full_name"]),
+        role=str(row["role"]),
+        plan=str(row["plan"]),
+        use_count=int(row["use_count"]),
+        use_limit=int(row["use_limit"]),
+        is_active=bool(row["is_active"]),
+    )
+
+
+def _session_from_row(row: sqlite3.Row, token: str) -> Session:
+    expires_at = _from_iso(str(row["expires_at"]))
+    if expires_at <= _utc_now():
+        raise AuthError("Session has expired. Please log in again.")
+
+    user = _row_to_user(row)
+    if not user.is_active:
+        raise AccessDenied("This account is inactive.")
+    return Session(token=token, user=user, expires_at=expires_at)
+
+
+def _fetch_session_row(conn: sqlite3.Connection, token: str) -> sqlite3.Row | None:
+    return conn.execute(
+        """
+        SELECT
+            sessions.token,
+            sessions.expires_at,
+            users.*
+        FROM sessions
+        JOIN users ON users.id = sessions.user_id
+        WHERE sessions.token = ?
+          AND sessions.revoked_at IS NULL
+        """,
+        (token,),
+    ).fetchone()
+
+
+def get_user_by_email(email: str, db_path: Path | None = None) -> User | None:
+    init_database(db_path)
+    normalized = normalize_email(email)
+    with db_connection(db_path) as conn:
+        row = conn.execute(
+            "SELECT * FROM users WHERE email = ?",
+            (normalized,),
+        ).fetchone()
+    return _row_to_user(row) if row else None
+
+
+def get_user_by_id(user_id: int, db_path: Path | None = None) -> User | None:
+    init_database(db_path)
+    with db_connection(db_path) as conn:
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return _row_to_user(row) if row else None
+
+
+def create_user(
+    email: str,
+    password: str,
+    full_name: str = "",
+    db_path: Path | None = None,
+) -> User:
+    init_database(db_path)
+    normalized = normalize_email(email)
+    now = _to_iso(_utc_now())
+
+    try:
+        with db_connection(db_path) as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO users (
+                    email,
+                    password_hash,
+                    full_name,
+                    use_limit,
+                    created_at,
+                    updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    normalized,
+                    hash_password(password),
+                    full_name.strip(),
+                    FREE_USE_LIMIT,
+                    now,
+                    now,
+                ),
+            )
+            user_id = int(cursor.lastrowid)
+    except sqlite3.IntegrityError as exc:
+        raise AuthError("An account with this email already exists.") from exc
+
+    user = get_user_by_id(user_id, db_path)
+    if user is None:
+        raise AuthError("Could not create account.")
+    return user
+
+
+def authenticate_user(
+    email: str,
+    password: str,
+    db_path: Path | None = None,
+) -> User:
+    init_database(db_path)
+    normalized = normalize_email(email)
+
+    with db_connection(db_path) as conn:
+        row = conn.execute(
+            "SELECT * FROM users WHERE email = ?",
+            (normalized,),
+        ).fetchone()
+
+    if row is None or not verify_password(password, str(row["password_hash"])):
+        raise AuthError("Invalid email or password.")
+
+    user = _row_to_user(row)
+    if not user.is_active:
+        raise AccessDenied("This account is inactive.")
+    return user
+
+
+def create_session(
+    user_id: int,
+    db_path: Path | None = None,
+    ttl_hours: int = SESSION_TTL_HOURS,
+) -> Session:
+    init_database(db_path)
+    user = get_user_by_id(user_id, db_path)
+    if user is None:
+        raise AuthError("User was not found.")
+    if not user.is_active:
+        raise AccessDenied("This account is inactive.")
+
+    token = secrets.token_urlsafe(32)
+    now = _utc_now()
+    expires_at = now + timedelta(hours=ttl_hours)
+    with db_connection(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO sessions (token, user_id, expires_at, created_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (token, user.id, _to_iso(expires_at), _to_iso(now)),
+        )
+
+    return Session(token=token, user=user, expires_at=expires_at)
+
+
+def login(
+    email: str,
+    password: str,
+    db_path: Path | None = None,
+) -> Session:
+    user = authenticate_user(email, password, db_path)
+    return create_session(user.id, db_path)
+
+
+def validate_session(token: str, db_path: Path | None = None) -> Session:
+    init_database(db_path)
+    cleaned = _clean_token(token)
+
+    with db_connection(db_path) as conn:
+        row = _fetch_session_row(conn, cleaned)
+
+    if row is None:
+        raise AuthError("Session was not found.")
+    return _session_from_row(row, cleaned)
+
+
+def revoke_session(token: str, db_path: Path | None = None) -> None:
+    init_database(db_path)
+    cleaned = token.strip()
+    if not cleaned:
+        return
+    with db_connection(db_path) as conn:
+        conn.execute(
+            "UPDATE sessions SET revoked_at = ? WHERE token = ?",
+            (_to_iso(_utc_now()), cleaned),
+        )
+
+
+def set_user_plan(email: str, plan: str, db_path: Path | None = None) -> User:
+    """Small admin helper for manual upgrades while payment integration is pending."""
+    init_database(db_path)
+    normalized = normalize_email(email)
+    cleaned_plan = plan.strip().lower()
+    if cleaned_plan not in {"free", *PAID_PLANS}:
+        raise AuthError("Plan must be one of: free, paid, pro, premium, admin.")
+
+    with db_connection(db_path) as conn:
+        cursor = conn.execute(
+            """
+            UPDATE users
+            SET plan = ?, updated_at = ?
+            WHERE email = ?
+            """,
+            (cleaned_plan, _to_iso(_utc_now()), normalized),
+        )
+        if cursor.rowcount != 1:
+            raise AuthError("User was not found.")
+
+    user = get_user_by_email(normalized, db_path)
+    if user is None:
+        raise AuthError("User was not found.")
+    return user
+
+
+def get_permissions(user: User) -> dict[str, Any]:
+    is_paid = _is_paid_plan(user.plan)
+    remaining_uses = None if is_paid else max(user.use_limit - user.use_count, 0)
+    can_use_app = user.is_active and (is_paid or remaining_uses > 0)
+
+    if not user.is_active:
+        reason = "Account is inactive."
+    elif can_use_app:
+        reason = "Full permissions granted."
+    else:
+        reason = "Free use limit reached. Upgrade is required."
+
+    return {
+        "can_use_app": can_use_app,
+        "full_permissions": can_use_app,
+        "permission_scopes": list(PERMISSION_SCOPES) if can_use_app else [],
+        "plan": user.plan,
+        "uses_consumed": user.use_count,
+        "use_limit": None if is_paid else user.use_limit,
+        "uses_remaining": remaining_uses,
+        "upgrade_required": user.is_active and not can_use_app,
+        "reason": reason,
+    }
+
+
+def account_payload_for_user(user: User) -> dict[str, Any]:
+    permissions = get_permissions(user)
+    return {
+        "email": user.email,
+        "full_name": user.full_name,
+        "role": user.role,
+        **permissions,
+    }
+
+
+def account_payload(session: Session) -> dict[str, Any]:
+    return {
+        "token": session.token,
+        "expires_at": _to_iso(session.expires_at),
+        **account_payload_for_user(session.user),
+    }
+
+
+def authorize_session(token: str, db_path: Path | None = None) -> dict[str, Any]:
+    session = validate_session(token, db_path)
+    return account_payload(session)
+
+
+def authorize_user(user_id: int, db_path: Path | None = None) -> dict[str, Any]:
+    user = get_user_by_id(user_id, db_path)
+    if user is None:
+        raise AuthError("User was not found.")
+    if not user.is_active:
+        raise AccessDenied("This account is inactive.")
+    return account_payload_for_user(user)
+
+
+def _record_use_for_user(
+    conn: sqlite3.Connection,
+    user: User,
+    action: str,
+    metadata_json: str,
+    now_iso: str,
+    session_token: str | None = None,
+) -> dict[str, Any]:
+    is_paid = _is_paid_plan(user.plan)
+
+    if not is_paid:
+        cursor = conn.execute(
+            """
+            UPDATE users
+            SET use_count = use_count + 1,
+                updated_at = ?
+            WHERE id = ?
+              AND is_active = 1
+              AND use_count < use_limit
+            """,
+            (now_iso, user.id),
+        )
+        if cursor.rowcount != 1:
+            raise AccessDenied("Free use limit reached. Upgrade is required.")
+
+    conn.execute(
+        """
+        INSERT INTO usage_events (user_id, session_token, action, metadata, created_at)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (user.id, session_token, action, metadata_json, now_iso),
+    )
+
+    refreshed_row = conn.execute(
+        "SELECT * FROM users WHERE id = ?",
+        (user.id,),
+    ).fetchone()
+    if refreshed_row is None:
+        raise AuthError("Could not refresh account after recording use.")
+    refreshed_user = _row_to_user(refreshed_row)
+    return get_permissions(refreshed_user)
+
+
+def record_use(
+    token: str,
+    action: str = "ielts_app_launch",
+    metadata: dict[str, Any] | None = None,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    """Consume one free launch atomically and write a usage event.
+
+    The free-plan quota check and increment happen in the same UPDATE statement.
+    This avoids a race where two desktop launches could both pass the limit check.
+    """
+    init_database(db_path)
+    cleaned = _clean_token(token)
+    now = _to_iso(_utc_now())
+    metadata_json = json.dumps(metadata or {}, sort_keys=True)
+
+    with db_connection(db_path) as conn:
+        row = _fetch_session_row(conn, cleaned)
+        if row is None:
+            raise AuthError("Session was not found.")
+
+        session = _session_from_row(row, cleaned)
+        return _record_use_for_user(conn, session.user, action, metadata_json, now, session.token)
+
+
+def record_user_use(
+    user_id: int,
+    action: str = "ielts_app_launch",
+    metadata: dict[str, Any] | None = None,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    init_database(db_path)
+    user = get_user_by_id(user_id, db_path)
+    if user is None:
+        raise AuthError("User was not found.")
+    if not user.is_active:
+        raise AccessDenied("This account is inactive.")
+
+    now = _to_iso(_utc_now())
+    metadata_json = json.dumps(metadata or {}, sort_keys=True)
+    with db_connection(db_path) as conn:
+        return _record_use_for_user(conn, user, action, metadata_json, now)
+
+
+def create_desktop_login_request(
+    db_path: Path | None = None,
+    ttl_minutes: int = DESKTOP_LOGIN_REQUEST_TTL_MINUTES,
+) -> dict[str, Any]:
+    init_database(db_path)
+    now = _utc_now()
+    expires_at = now + timedelta(minutes=ttl_minutes)
+
+    for _ in range(5):
+        request_id = secrets.token_urlsafe(24)
+        try:
+            with db_connection(db_path) as conn:
+                conn.execute(
+                    """
+                    DELETE FROM desktop_login_requests
+                    WHERE expires_at <= ?
+                       OR status IN ('expired', 'consumed')
+                    """,
+                    (_to_iso(now),),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO desktop_login_requests (
+                        request_id,
+                        status,
+                        expires_at,
+                        created_at
+                    )
+                    VALUES (?, 'pending', ?, ?)
+                    """,
+                    (request_id, _to_iso(expires_at), _to_iso(now)),
+                )
+            return {
+                "request_id": request_id,
+                "expires_at": _to_iso(expires_at),
+                "ttl_minutes": ttl_minutes,
+            }
+        except sqlite3.IntegrityError:
+            continue
+
+    raise AuthError("Could not create a desktop login request. Please try again.")
+
+
+def complete_desktop_login_request(
+    request_id: str,
+    user_id: int,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    init_database(db_path)
+    cleaned = _clean_desktop_login_request_id(request_id)
+    user = get_user_by_id(user_id, db_path)
+    if user is None:
+        raise AuthError("User was not found.")
+    if not user.is_active:
+        raise AccessDenied("This account is inactive.")
+
+    now = _utc_now()
+    now_iso = _to_iso(now)
+    with db_connection(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT request_id, user_id, status, expires_at, consumed_at
+            FROM desktop_login_requests
+            WHERE request_id = ?
+            """,
+            (cleaned,),
+        ).fetchone()
+
+        if row is None:
+            raise AuthError("Desktop login request was not found. Reopen the desktop app.")
+        if row["consumed_at"] is not None or row["status"] == "consumed":
+            raise AuthError("Desktop login request has already been used.")
+        if _from_iso(str(row["expires_at"])) <= now:
+            conn.execute(
+                "UPDATE desktop_login_requests SET status = 'expired' WHERE request_id = ?",
+                (cleaned,),
+            )
+            raise AuthError("Desktop login request has expired. Reopen the desktop app.")
+        if row["status"] == "approved":
+            if row["user_id"] == user.id:
+                return account_payload_for_user(user)
+            raise AuthError("Desktop login request was already approved by another account.")
+        if row["status"] != "pending":
+            raise AuthError("Desktop login request is no longer pending.")
+
+        cursor = conn.execute(
+            """
+            UPDATE desktop_login_requests
+            SET user_id = ?,
+                status = 'approved',
+                completed_at = ?
+            WHERE request_id = ?
+              AND status = 'pending'
+            """,
+            (user.id, now_iso, cleaned),
+        )
+        if cursor.rowcount != 1:
+            raise AuthError("Desktop login request could not be approved.")
+
+    return account_payload_for_user(user)
+
+
+def consume_desktop_login_request(
+    request_id: str,
+    action: str = "ielts_app_launch",
+    metadata: dict[str, Any] | None = None,
+    consume_use: bool = True,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    init_database(db_path)
+    cleaned = _clean_desktop_login_request_id(request_id)
+    now = _utc_now()
+    now_iso = _to_iso(now)
+    metadata_json = json.dumps(metadata or {}, sort_keys=True)
+
+    with db_connection(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT
+                desktop_login_requests.request_id,
+                desktop_login_requests.user_id AS request_user_id,
+                desktop_login_requests.status,
+                desktop_login_requests.expires_at AS request_expires_at,
+                desktop_login_requests.consumed_at,
+                users.id,
+                users.email,
+                users.password_hash,
+                users.full_name,
+                users.role,
+                users.plan,
+                users.use_count,
+                users.use_limit,
+                users.is_active,
+                users.created_at,
+                users.updated_at
+            FROM desktop_login_requests
+            LEFT JOIN users ON users.id = desktop_login_requests.user_id
+            WHERE desktop_login_requests.request_id = ?
+            """,
+            (cleaned,),
+        ).fetchone()
+
+        if row is None:
+            raise AuthError("Desktop login request was not found. Reopen the desktop app.")
+
+        expires_at = _from_iso(str(row["request_expires_at"]))
+        status_text = str(row["status"])
+        if status_text == "pending" and expires_at <= now:
+            conn.execute(
+                "UPDATE desktop_login_requests SET status = 'expired' WHERE request_id = ?",
+                (cleaned,),
+            )
+            return {
+                "status": "expired",
+                "expires_at": _to_iso(expires_at),
+            }
+        if status_text == "pending":
+            return {
+                "status": "pending",
+                "expires_at": _to_iso(expires_at),
+            }
+        if status_text == "expired" or expires_at <= now:
+            raise AuthError("Desktop login request has expired. Reopen the desktop app.")
+        if status_text == "consumed" or row["consumed_at"] is not None:
+            raise AuthError("Desktop login request has already been used.")
+        if status_text != "approved" or row["request_user_id"] is None:
+            raise AuthError("Desktop login request is not ready yet.")
+
+        user = _row_to_user(row)
+        account = account_payload_for_user(user)
+        if not account["can_use_app"]:
+            return {
+                "status": "approved",
+                "account": account,
+            }
+
+        if consume_use:
+            updated_permissions = _record_use_for_user(
+                conn,
+                user,
+                action,
+                metadata_json,
+                now_iso,
+            )
+            account.update(updated_permissions)
+
+        account["launch_granted"] = True
+        conn.execute(
+            """
+            UPDATE desktop_login_requests
+            SET status = 'consumed',
+                consumed_at = ?
+            WHERE request_id = ?
+            """,
+            (now_iso, cleaned),
+        )
+        return {
+            "status": "approved",
+            "account": account,
+        }

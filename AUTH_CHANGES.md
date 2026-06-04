@@ -1,0 +1,40 @@
+# Auth Changes Applied
+
+## Completed
+
+- Kept auth code in the root-level `auth_portal/` folder.
+- Removed committed runtime/secrets artifacts from the packaged repo:
+  - `.env`
+  - `auth_portal/data/auth.sqlite`
+  - Streamlit log files
+  - `__pycache__/` and `*.pyc`
+- Rewrote `.gitignore` so secrets, local databases, logs, and generated files stay out of git.
+- Replaced the desktop token/manual pairing flow with a browser-login handoff:
+  - Tkinter creates a short-lived desktop login request.
+  - Tkinter opens the Streamlit portal with `?desktop_login=<request-id>`.
+  - The user enters credentials in Streamlit.
+  - Streamlit approves the waiting desktop request.
+  - Tkinter polls for approval and continues automatically.
+- Removed desktop credential entry, saved desktop tokens, and manual pairing-code UI from the Tkinter flow.
+- Added optional FastAPI endpoints for desktop browser-login request creation and consumption.
+- Updated Streamlit so it stores the logged-in user in Streamlit session state instead of relying on a displayed desktop token.
+- Made free-quota consumption atomic so two launches cannot both spend the final free use.
+- Added manual upgrade helper: `set_user_plan(email, "paid")`.
+- Added `auth_portal/entrypoint_gate.py` and patched direct simulator scripts so direct launches are gated.
+- Removed hardcoded service credentials found in speaking scripts; they now read from environment variables.
+- Added/updated tests for quota, paid plans, browser-login handoff, Tkinter gate, and API flow.
+
+## Common Run Commands
+
+```powershell
+pip install -r auth_portal\requirements.txt
+streamlit run auth_portal\streamlit_app.py
+```
+
+```powershell
+uvicorn auth_portal.api_server:app --reload --host 127.0.0.1 --port 8000
+```
+
+```powershell
+python special_ielts_sequence.py
+```

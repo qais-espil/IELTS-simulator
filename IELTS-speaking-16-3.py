@@ -63,6 +63,16 @@ def load_project_env(env_path: str = ".env") -> None:
 load_project_env()
 
 
+from pathlib import Path as _IELTSAuthPath
+import sys as _ielts_auth_sys
+for _ielts_auth_parent in (_IELTSAuthPath(__file__).resolve().parent, *_IELTSAuthPath(__file__).resolve().parents):
+    if (_ielts_auth_parent / "auth_portal").is_dir():
+        _ielts_auth_sys.path.insert(0, str(_ielts_auth_parent))
+        break
+from auth_portal.entrypoint_gate import guard_entrypoint as _ielts_guard_entrypoint
+if _ielts_guard_entrypoint(entrypoint=__file__) is None:
+    raise SystemExit
+
 # ----------------------------------------------------------------------
 # 1️⃣  External services (ElevenLabs, Ollama, LangChain)
 # ----------------------------------------------------------------------
@@ -87,7 +97,7 @@ ELEVEN_API_KEY = (
     or ""
 ).strip()
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "https://ollama.com").strip()
-OLLAMA_AUTH = os.getenv("OLLAMA_AUTH", "736ec0474951474088849f0d2d506cb7.n6xzlOALcCECNxzzmGgo_gBa").strip()
+OLLAMA_AUTH = os.getenv("OLLAMA_AUTH", "").strip()
 
 ELEVEN = ElevenLabs(api_key=ELEVEN_API_KEY)
 if "!" in ELEVEN_API_KEY:
@@ -1306,6 +1316,7 @@ def close_app():
 # ----------------------------------------------------------------------
 # 1️⃣5️⃣  GUI construction (consistent colours, no stray spaces)
 # ----------------------------------------------------------------------
+
 root = tk.Tk()
 root.title("IELTS Speaking Practice")
 root.geometry("620x700")
