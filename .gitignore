@@ -40,3 +40,6 @@ Thumbs.db
 dist/
 build/
 *.egg-info/
+
+# Local archives and compressed assets
+compressed/
