@@ -11,6 +11,19 @@ pip install -r auth_portal\requirements.txt
 streamlit run auth_portal\streamlit_app.py
 ```
 
+Build the Windows desktop download:
+
+```powershell
+pip install -r requirements.txt pyinstaller
+python auth_portal\build_desktop_exe.py `
+  --portal-url "https://your-streamlit-site.example.com" `
+  --api-url "https://your-auth-api.example.com"
+```
+
+The Streamlit portal serves `dist\IELTSCambridge16Desktop.exe` after the user logs in
+or creates an account. You can also set `IELTS_DESKTOP_EXE_PATH` to another `.exe`
+location. The portal no longer downloads a source-code ZIP.
+
 Run the optional backend API for hosted desktop auth:
 
 ```powershell

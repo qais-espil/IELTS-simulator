@@ -19,8 +19,10 @@
 - Desktop session token returned after browser-login approval so the Tkinter app can write progress.
 - Progress tracking for Cambridge IELTS Academic 16 tests and skills.
 - Optional FastAPI backend so downloaded desktop apps can use a hosted auth/progress service.
+- Signed-in desktop download button that serves a prebuilt Windows `.exe` only.
 
 The desktop app does not ask for credentials directly and does not use manual pairing codes.
+The portal does not download source-code bundles.
 
 ## Recommended architecture
 
@@ -45,6 +47,34 @@ $env:IELTS_AUTH_PORTAL_URL="https://your-streamlit-site.example.com"
 $env:IELTS_AUTH_API_URL="https://your-auth-api.example.com"
 ```
 
+## Build the Windows desktop executable
+
+Build the Tkinter desktop app before publishing the Streamlit portal download:
+
+```powershell
+pip install -r requirements.txt pyinstaller
+python auth_portal\build_desktop_exe.py `
+  --portal-url "https://your-streamlit-site.example.com" `
+  --api-url "https://your-auth-api.example.com"
+```
+
+By default, the build writes:
+
+```text
+dist\IELTSCambridge16Desktop.exe
+```
+
+The Streamlit portal looks for that file first, then
+`auth_portal\downloads\IELTSCambridge16Desktop.exe`. You can override the location
+with:
+
+```powershell
+$env:IELTS_DESKTOP_EXE_PATH="C:\path\to\IELTSCambridge16Desktop.exe"
+```
+
+If no `.exe` is available, logged-in users see a "not published yet" message instead
+of receiving project source files.
+
 ## Run the Streamlit portal
 
 From the repo root:
@@ -54,7 +84,7 @@ pip install -r auth_portal\requirements.txt
 streamlit run auth_portal\streamlit_app.py
 ```
 
-The portal lets users create an account, log in, view seat availability, download the Tkinter app, view Cambridge 16 progress, and authorize a waiting desktop launch.
+The portal lets users create an account, log in, view seat availability, download the Windows desktop `.exe`, view Cambridge 16 progress, and authorize a waiting desktop launch.
 
 ## Run the FastAPI auth/progress server
 
@@ -99,6 +129,7 @@ Copy `.env.example` from the repo root and fill in local-only values.
 $env:IELTS_AUTH_DB_PATH="C:\path\to\auth.sqlite"
 $env:IELTS_AUTH_PORTAL_URL="http://localhost:8501"
 $env:IELTS_AUTH_API_URL=""
+$env:IELTS_DESKTOP_EXE_PATH="C:\path\to\IELTSCambridge16Desktop.exe"
 ```
 
 Development-only bypass:

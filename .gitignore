@@ -40,6 +40,7 @@ Thumbs.db
 dist/
 build/
 *.egg-info/
+/auth_portal/downloads/*.exe
 
 # Local archives and compressed assets
 compressed/

@@ -16,22 +16,62 @@ from auth_portal.auth_service import (  # noqa: E402
     authenticate_user,
     authorize_user,
     complete_desktop_login_request,
+    create_session,
     create_user,
     get_db_path,
     get_seat_status,
     get_user_progress,
 )
-from auth_portal.download_package import build_desktop_package_zip  # noqa: E402
+from auth_portal.download_package import (  # noqa: E402
+    DesktopExecutableNotFound,
+    EXECUTABLE_MIME_TYPE,
+    append_desktop_personalization,
+    desktop_executable_filename,
+    desktop_executable_path,
+)
 
 
 WEBSITE_URL = os.environ.get("IELTS_WEBSITE_URL", "").strip()
 UPGRADE_URL = os.environ.get("IELTS_UPGRADE_URL", "").strip()
 SHOW_DB_PATH = os.environ.get("IELTS_SHOW_AUTH_DB_PATH", "").strip().lower() in {"1", "true", "yes"}
+DESKTOP_SESSION_TTL_HOURS = int(os.environ.get("IELTS_DESKTOP_SESSION_TTL_HOURS", str(24 * 365)))
 
 
 @st.cache_data(show_spinner=False)
-def desktop_package_bytes() -> bytes:
-    return build_desktop_package_zip()
+def desktop_app_bytes(path_text: str, modified_ns: int, size: int) -> bytes:
+    _ = (modified_ns, size)
+    return Path(path_text).read_bytes()
+
+
+def desktop_portal_url() -> str:
+    return (
+        os.environ.get("IELTS_AUTH_PORTAL_URL")
+        or os.environ.get("IELTS_WEBSITE_URL")
+        or "http://localhost:8501"
+    ).strip()
+
+
+def personalized_desktop_app_bytes(
+    *,
+    user_id: int,
+    email: str,
+    path: Path,
+    modified_ns: int,
+    size: int,
+) -> bytes:
+    session = create_session(user_id, ttl_hours=DESKTOP_SESSION_TTL_HOURS)
+    payload = {
+        "auth_portal_url": desktop_portal_url(),
+        "auth_api_url": os.environ.get("IELTS_AUTH_API_URL", "").strip(),
+        "session_token": session.token,
+        "expires_at": session.expires_at.isoformat(),
+        "user_id": user_id,
+        "email": email,
+    }
+    if not payload["auth_api_url"]:
+        payload["auth_db_path"] = str(get_db_path())
+    base_executable = desktop_app_bytes(str(path), modified_ns, size)
+    return append_desktop_personalization(base_executable, payload)
 
 
 def desktop_login_request_id() -> str:
@@ -109,22 +149,38 @@ def show_progress(user_id: int) -> None:
         )
 
 
-def show_download_section() -> None:
-    st.subheader("Download the Tkinter application")
+def show_download_section(user_id: int, email: str) -> None:
+    st.subheader("Download the Windows desktop app")
     st.write(
-        "Download the desktop package after signing in. When the app opens, it will send you "
-        "back to this Streamlit portal to authorize the desktop login."
+        "Download the desktop app after signing in. The download is the Windows executable only, "
+        "not the project source code."
     )
+    st.caption("This download is signed in to your account. Do not share it with other users.")
     if not os.environ.get("IELTS_AUTH_API_URL", "").strip():
         st.warning(
             "For a deployed Streamlit site, configure IELTS_AUTH_API_URL so downloaded desktop apps "
             "can talk to the same hosted auth/progress database. Local development can share SQLite."
         )
+
+    try:
+        exe_path = desktop_executable_path()
+    except DesktopExecutableNotFound as exc:
+        st.warning("The desktop executable has not been published yet.")
+        st.caption(str(exc))
+        return
+
+    stat = exe_path.stat()
     st.download_button(
-        "Download IELTS Cambridge 16 Tkinter app",
-        data=desktop_package_bytes(),
-        file_name="ielts_cambridge_16_tkinter_app.zip",
-        mime="application/zip",
+        "Download IELTS Cambridge 16 Desktop (.exe)",
+        data=personalized_desktop_app_bytes(
+            user_id=user_id,
+            email=email,
+            path=exe_path,
+            modified_ns=stat.st_mtime_ns,
+            size=stat.st_size,
+        ),
+        file_name=desktop_executable_filename(exe_path),
+        mime=EXECUTABLE_MIME_TYPE,
         type="primary",
     )
 
@@ -154,7 +210,7 @@ def show_account(user_id: int, request_id: str = "") -> None:
         st.link_button("Continue to website", WEBSITE_URL)
 
     st.divider()
-    show_download_section()
+    show_download_section(user_id, str(account["email"]))
     st.divider()
     show_progress(user_id)
     st.divider()

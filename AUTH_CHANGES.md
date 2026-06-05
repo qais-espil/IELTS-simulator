@@ -23,6 +23,7 @@
 - Added `auth_portal/entrypoint_gate.py` and patched direct simulator scripts so direct launches are gated.
 - Removed hardcoded service credentials found in speaking scripts; they now read from environment variables.
 - Added/updated tests for quota, paid plans, browser-login handoff, Tkinter gate, and API flow.
+- Replaced the Streamlit source-code ZIP download with a signed-in `.exe` download flow backed by `auth_portal/build_desktop_exe.py`.
 
 ## Common Run Commands
 
