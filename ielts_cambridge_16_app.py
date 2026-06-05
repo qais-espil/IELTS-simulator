@@ -87,7 +87,6 @@ if str(BASE_DIR) not in sys.path:
 from auth_portal.api_client import AuthApiClient, get_api_url  # noqa: E402
 from auth_portal.auth_service import AccessDenied, AuthError, authorize_session, record_use  # noqa: E402
 from auth_portal.progress_client import ProgressClient  # noqa: E402
-from auth_portal.tkinter_client import require_desktop_access  # noqa: E402
 
 
 TESTS: dict[int, dict[str, Path]] = {
@@ -328,6 +327,18 @@ def embedded_session_account() -> dict[str, Any] | None:
     return account
 
 
+def show_download_again_message() -> None:
+    root = tk.Tk()
+    root.withdraw()
+    messagebox.showwarning(
+        "Personalized download required",
+        "This desktop app is not linked to an active IELTS account session.\n\n"
+        "Create an account in the Streamlit portal and download a fresh copy of the app. "
+        "The fresh download will open automatically without asking for credentials.",
+    )
+    root.destroy()
+
+
 class Cambridge16DesktopApp(tk.Tk):
     def __init__(self, account: dict[str, Any]):
         super().__init__()
@@ -564,13 +575,7 @@ def main() -> int:
 
     account = embedded_session_account()
     if account is None:
-        account = require_desktop_access(
-            app_name="IELTS Cambridge 16 Desktop",
-            action="ielts_cambridge_16_desktop_login",
-            metadata={"entrypoint": str(Path(__file__).name), "book_number": BOOK_NUMBER},
-            consume_use=False,
-        )
-    if account is None:
+        show_download_again_message()
         return 0
     app = Cambridge16DesktopApp(account)
     app.mainloop()

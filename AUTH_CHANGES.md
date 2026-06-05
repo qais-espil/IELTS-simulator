@@ -9,21 +9,20 @@
   - Streamlit log files
   - `__pycache__/` and `*.pyc`
 - Rewrote `.gitignore` so secrets, local databases, logs, and generated files stay out of git.
-- Replaced the desktop token/manual pairing flow with a browser-login handoff:
-  - Tkinter creates a short-lived desktop login request.
-  - Tkinter opens the Streamlit portal with `?desktop_login=<request-id>`.
-  - The user enters credentials in Streamlit.
-  - Streamlit approves the waiting desktop request.
-  - Tkinter polls for approval and continues automatically.
+- Replaced the desktop token/manual pairing flow with personalized desktop downloads:
+  - The user creates an account in Streamlit.
+  - Streamlit attaches a desktop session to the downloaded `.exe`.
+  - Tkinter reads the embedded session and opens automatically.
 - Removed desktop credential entry, saved desktop tokens, and manual pairing-code UI from the Tkinter flow.
-- Added optional FastAPI endpoints for desktop browser-login request creation and consumption.
-- Updated Streamlit so it stores the logged-in user in Streamlit session state instead of relying on a displayed desktop token.
+- Added optional FastAPI endpoints for hosted auth/session validation.
+- Updated Streamlit so it stores the newly created user in Streamlit session state until the personalized download is delivered.
 - Made free-quota consumption atomic so two launches cannot both spend the final free use.
 - Added manual upgrade helper: `set_user_plan(email, "paid")`.
 - Added `auth_portal/entrypoint_gate.py` and patched direct simulator scripts so direct launches are gated.
 - Removed hardcoded service credentials found in speaking scripts; they now read from environment variables.
-- Added/updated tests for quota, paid plans, browser-login handoff, Tkinter gate, and API flow.
+- Added/updated tests for quota, paid plans, personalized desktop downloads, Tkinter gate, and API flow.
 - Replaced the Streamlit source-code ZIP download with a signed-in `.exe` download flow backed by `auth_portal/build_desktop_exe.py`.
+- Updated the portal to account-creation only: users create an account, download a personalized `.exe`, and the Tkinter app auto-opens from the embedded desktop session without a Streamlit login form.
 
 ## Common Run Commands
 

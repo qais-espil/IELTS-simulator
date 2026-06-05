@@ -13,9 +13,7 @@ if str(ROOT_DIR) not in sys.path:
 from auth_portal.auth_service import (  # noqa: E402
     AccessDenied,
     AuthError,
-    authenticate_user,
     authorize_user,
-    complete_desktop_login_request,
     create_session,
     create_user,
     get_db_path,
@@ -74,41 +72,12 @@ def personalized_desktop_app_bytes(
     return append_desktop_personalization(base_executable, payload)
 
 
-def desktop_login_request_id() -> str:
-    value = st.query_params.get("desktop_login", "")
-    if isinstance(value, list):
-        value = value[0] if value else ""
-    return str(value).strip()
-
-
 def set_session(user_id: int) -> None:
     st.session_state.user_id = int(user_id)
 
 
 def clear_session() -> None:
     st.session_state.pop("user_id", None)
-    st.session_state.pop("completed_desktop_login_request", None)
-
-
-def complete_desktop_request(request_id: str, user_id: int) -> bool:
-    if not request_id:
-        return False
-    if st.session_state.get("completed_desktop_login_request") == request_id:
-        st.success("Desktop app authorized. You can return to the IELTS Tkinter app.")
-        return True
-
-    try:
-        complete_desktop_login_request(request_id, user_id)
-    except AccessDenied as exc:
-        st.error(str(exc))
-        return False
-    except AuthError as exc:
-        st.warning(str(exc))
-        return False
-
-    st.session_state.completed_desktop_login_request = request_id
-    st.success("Desktop app authorized. You can return to the IELTS Tkinter app.")
-    return True
 
 
 def show_seat_status() -> dict[str, int | bool]:
@@ -152,7 +121,7 @@ def show_progress(user_id: int) -> None:
 def show_download_section(user_id: int, email: str) -> None:
     st.subheader("Download the Windows desktop app")
     st.write(
-        "Download the desktop app after signing in. The download is the Windows executable only, "
+        "Download the desktop app after creating your account. The download is the Windows executable only, "
         "not the project source code."
     )
     st.caption("This download is signed in to your account. Do not share it with other users.")
@@ -185,7 +154,7 @@ def show_download_section(user_id: int, email: str) -> None:
     )
 
 
-def show_account(user_id: int, request_id: str = "") -> None:
+def show_account(user_id: int) -> None:
     try:
         account = authorize_user(user_id)
     except AccessDenied as exc:
@@ -199,10 +168,7 @@ def show_account(user_id: int, request_id: str = "") -> None:
 
     st.success(account["reason"])
     st.subheader("Account")
-    st.write(f"Signed in as **{account['email']}**")
-
-    if request_id:
-        complete_desktop_request(request_id, user_id)
+    st.write(f"Account created for **{account['email']}**")
 
     show_seat_status()
 
@@ -213,74 +179,41 @@ def show_account(user_id: int, request_id: str = "") -> None:
     show_download_section(user_id, str(account["email"]))
     st.divider()
     show_progress(user_id)
-    st.divider()
-
-    if st.button("Log out"):
-        clear_session()
-        st.rerun()
 
 
-def show_login(request_id: str = "") -> None:
-    if request_id:
-        st.info("Log in here to authorize the IELTS Tkinter desktop app.")
-    else:
-        st.info("Create an account or log in before downloading the Tkinter app.")
-
+def show_signup() -> None:
+    st.info("Create an account before downloading the Tkinter app.")
     seat_status = show_seat_status()
     seats_full = bool(seat_status["is_full"])
     if seats_full:
         st.error("All 20 seats are currently taken. New account creation is closed.")
 
-    login_tab, signup_tab = st.tabs(("Log in", "Create account"))
+    with st.form("signup_form"):
+        full_name = st.text_input("Full name")
+        email = st.text_input("Email", key="signup_email")
+        password = st.text_input("Password", type="password", key="signup_password")
+        confirm_password = st.text_input(
+            "Confirm password",
+            type="password",
+            key="signup_confirm_password",
+        )
+        submitted = st.form_submit_button(
+            "Create account",
+            type="primary",
+            disabled=seats_full,
+        )
 
-    with login_tab:
-        with st.form("login_form"):
-            email = st.text_input("Email")
-            password = st.text_input("Password", type="password")
-            submitted = st.form_submit_button("Log in", type="primary")
-
-        if submitted:
-            try:
-                user = authenticate_user(email, password)
-            except AuthError as exc:
-                st.error(str(exc))
-            else:
-                set_session(user.id)
-                if request_id:
-                    complete_desktop_request(request_id, user.id)
-                else:
-                    st.rerun()
-
-    with signup_tab:
-        with st.form("signup_form"):
-            full_name = st.text_input("Full name")
-            email = st.text_input("Email", key="signup_email")
-            password = st.text_input("Password", type="password", key="signup_password")
-            confirm_password = st.text_input(
-                "Confirm password",
-                type="password",
-                key="signup_confirm_password",
-            )
-            submitted = st.form_submit_button(
-                "Create account",
-                type="primary",
-                disabled=seats_full,
-            )
-
-        if submitted:
-            if password != confirm_password:
-                st.error("Passwords do not match.")
-                return
-            try:
-                user = create_user(email, password, full_name)
-            except AuthError as exc:
-                st.error(str(exc))
-            else:
-                set_session(user.id)
-                if request_id:
-                    complete_desktop_request(request_id, user.id)
-                else:
-                    st.rerun()
+    if submitted:
+        if password != confirm_password:
+            st.error("Passwords do not match.")
+            return
+        try:
+            user = create_user(email, password, full_name)
+        except AuthError as exc:
+            st.error(str(exc))
+        else:
+            set_session(user.id)
+            st.rerun()
 
 
 def main() -> None:
@@ -290,16 +223,15 @@ def main() -> None:
         layout="centered",
     )
     st.title("IELTS Simulator Access")
-    st.caption("Account portal, seat status, desktop download, and desktop-login authorization.")
+    st.caption("Account creation, seat status, and personalized desktop download.")
     if SHOW_DB_PATH:
         st.caption(f"Auth database: {get_db_path()}")
 
-    request_id = desktop_login_request_id()
     user_id = st.session_state.get("user_id")
     if user_id:
-        show_account(int(user_id), request_id)
+        show_account(int(user_id))
     else:
-        show_login(request_id)
+        show_signup()
 
 
 if __name__ == "__main__":

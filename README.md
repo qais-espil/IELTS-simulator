@@ -20,9 +20,10 @@ python auth_portal\build_desktop_exe.py `
   --api-url "https://your-auth-api.example.com"
 ```
 
-The Streamlit portal serves `dist\IELTSCambridge16Desktop.exe` after the user logs in
-or creates an account. You can also set `IELTS_DESKTOP_EXE_PATH` to another `.exe`
-location. The portal no longer downloads a source-code ZIP.
+The Streamlit portal serves a personalized `dist\IELTSCambridge16Desktop.exe` after
+the user creates an account. You can also set `IELTS_DESKTOP_EXE_PATH` to another
+`.exe` location. The portal no longer downloads a source-code ZIP and does not
+offer a Streamlit login form.
 
 Run the optional backend API for hosted desktop auth:
 

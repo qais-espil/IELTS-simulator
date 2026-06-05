@@ -1,27 +1,24 @@
 # IELTS Auth Portal
 
-`auth_portal/` contains the Streamlit account portal, account-seat enforcement, browser-based desktop authorization, optional FastAPI backend, and Cambridge 16 progress tracking.
+`auth_portal/` contains the Streamlit account portal, account-seat enforcement, personalized desktop downloads, optional FastAPI backend, and Cambridge 16 progress tracking.
 
 ## What is implemented
 
-- Streamlit login and account creation.
+- Streamlit account creation only; Streamlit does not expose a user login form.
 - A 20-seat account capacity. One registered account uses one seat.
 - Seat status shown before signup.
 - Signup blocked when all 20 seats are used.
 - Local SQLite auth storage for development and small prototypes.
 - Password hashing with PBKDF2.
-- Browser-based desktop handoff:
-  - Tkinter creates a short-lived desktop login request.
-  - Tkinter opens the Streamlit portal with `?desktop_login=<request-id>`.
-  - The user logs in or creates an account in Streamlit.
-  - Streamlit approves the waiting desktop request.
-  - Tkinter detects approval and continues automatically.
-- Desktop session token returned after browser-login approval so the Tkinter app can write progress.
+- Personalized desktop downloads:
+  - The user creates an account in Streamlit.
+  - Streamlit attaches a desktop session token to that user's `.exe` download.
+  - The Tkinter app reads that embedded session and opens automatically.
 - Progress tracking for Cambridge IELTS Academic 16 tests and skills.
 - Optional FastAPI backend so downloaded desktop apps can use a hosted auth/progress service.
-- Signed-in desktop download button that serves a prebuilt Windows `.exe` only.
+- Account-specific desktop download button that serves a prebuilt Windows `.exe` only.
 
-The desktop app does not ask for credentials directly and does not use manual pairing codes.
+The desktop app does not ask for credentials directly, does not use manual pairing codes, and does not send the user back to Streamlit to log in.
 The portal does not download source-code bundles.
 
 ## Recommended architecture
@@ -72,7 +69,7 @@ with:
 $env:IELTS_DESKTOP_EXE_PATH="C:\path\to\IELTSCambridge16Desktop.exe"
 ```
 
-If no `.exe` is available, logged-in users see a "not published yet" message instead
+If no `.exe` is available, users see a "not published yet" message instead
 of receiving project source files.
 
 ## Run the Streamlit portal
@@ -84,7 +81,7 @@ pip install -r auth_portal\requirements.txt
 streamlit run auth_portal\streamlit_app.py
 ```
 
-The portal lets users create an account, log in, view seat availability, download the Windows desktop `.exe`, view Cambridge 16 progress, and authorize a waiting desktop launch.
+The portal lets users create an account, view seat availability, and download a personalized Windows desktop `.exe`.
 
 ## Run the FastAPI auth/progress server
 
@@ -112,13 +109,10 @@ POST /usage/consume
 
 ```text
 1. User opens the Tkinter simulator.
-2. Tkinter creates a short-lived desktop login request.
-3. Tkinter opens Streamlit with ?desktop_login=<request-id>.
-4. User logs in or creates an account in Streamlit.
-5. Streamlit approves the desktop login request.
-6. Tkinter receives approval and a desktop session token.
-7. Tkinter loads Cambridge IELTS Academic 16 progress.
-8. Tkinter enforces test/skill locks and writes completion progress.
+2. Tkinter reads the embedded desktop session from the downloaded `.exe`.
+3. Tkinter validates that session with the local auth database or hosted API.
+4. Tkinter loads Cambridge IELTS Academic 16 progress.
+5. Tkinter enforces test/skill locks and writes completion progress.
 ```
 
 ## Environment variables

@@ -7,6 +7,16 @@ import ielts_cambridge_16_app as desktop_app
 
 
 class DesktopPackagingTests(unittest.TestCase):
+    def test_main_without_embedded_session_shows_download_message(self):
+        with patch("ielts_cambridge_16_app.speaking_child_exit_code", return_value=None):
+            with patch("ielts_cambridge_16_app.embedded_session_account", return_value=None):
+                with patch("ielts_cambridge_16_app.show_download_again_message") as show_message:
+                    with patch("ielts_cambridge_16_app.Cambridge16DesktopApp") as app_class:
+                        self.assertEqual(desktop_app.main(), 0)
+
+        show_message.assert_called_once()
+        app_class.assert_not_called()
+
     def test_embedded_session_account_uses_token_without_browser_prompt(self):
         payload = {
             "session_token": "desktop-token",
