@@ -340,6 +340,40 @@ def show_download_again_message() -> None:
 
 
 class Cambridge16DesktopApp(tk.Tk):
+    UI = {
+        "bg": "#eef3f7",
+        "surface": "#ffffff",
+        "surface_alt": "#f8fbff",
+        "navy": "#102a43",
+        "navy_light": "#1f3a5f",
+        "blue": "#2563eb",
+        "blue_dark": "#1d4ed8",
+        "teal": "#0f766e",
+        "green": "#16a34a",
+        "amber": "#d97706",
+        "red": "#dc2626",
+        "border": "#d8e2eb",
+        "muted": "#62748a",
+        "text": "#172033",
+        "soft_blue": "#eaf2ff",
+        "soft_green": "#eaf8f0",
+        "soft_amber": "#fff7e6",
+        "soft_red": "#fff1f2",
+        "soft_gray": "#f0f4f8",
+    }
+    SKILL_DESCRIPTIONS = {
+        "listening": "Computer-based audio practice with locked completion.",
+        "reading": "Academic passages and question navigation.",
+        "writing": "Timed writing simulator for the selected test.",
+        "speaking": "Speaking test window with completion tracking.",
+    }
+    SKILL_INITIALS = {
+        "listening": "L",
+        "reading": "R",
+        "writing": "W",
+        "speaking": "S",
+    }
+
     def __init__(self, account: dict[str, Any]):
         super().__init__()
         self.account = account
@@ -348,47 +382,289 @@ class Cambridge16DesktopApp(tk.Tk):
         self.selected_test = tk.IntVar(value=1)
         self.status_var = tk.StringVar(value="Loading progress...")
         self.title("IELTS Cambridge 16 Desktop")
-        self.geometry("960x640")
-        self.minsize(860, 560)
-        self.configure(bg="white")
+        self.geometry("1120x800")
+        self.minsize(980, 680)
+        self.configure(bg=self.UI["bg"])
         self.protocol("WM_DELETE_WINDOW", self.destroy)
+        self._configure_styles()
         self._build_shell()
         self.refresh_progress()
 
+    def _configure_styles(self) -> None:
+        style = ttk.Style(self)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+
+        style.configure(".", font=("Segoe UI", 10), foreground=self.UI["text"])
+        style.configure("App.TFrame", background=self.UI["bg"])
+        style.configure("Surface.TFrame", background=self.UI["surface"])
+        style.configure("SurfaceAlt.TFrame", background=self.UI["surface_alt"])
+        style.configure("Footer.TFrame", background=self.UI["surface"])
+        style.configure("Hero.TFrame", background=self.UI["navy"])
+        style.configure("Muted.TLabel", background=self.UI["surface"], foreground=self.UI["muted"])
+        style.configure("HeroTitle.TLabel", background=self.UI["navy"], foreground="white", font=("Segoe UI", 24, "bold"))
+        style.configure("HeroSubtitle.TLabel", background=self.UI["navy"], foreground="#dbeafe", font=("Segoe UI", 11))
+        style.configure("SectionTitle.TLabel", background=self.UI["surface"], foreground=self.UI["text"], font=("Segoe UI", 13, "bold"))
+        style.configure("CardTitle.TLabel", background=self.UI["surface_alt"], foreground=self.UI["text"], font=("Segoe UI", 12, "bold"))
+        style.configure("CardMuted.TLabel", background=self.UI["surface_alt"], foreground=self.UI["muted"], font=("Segoe UI", 9))
+        style.configure("Status.TLabel", background=self.UI["surface"], foreground=self.UI["muted"], font=("Segoe UI", 10))
+        style.configure(
+            "Primary.TButton",
+            background=self.UI["blue"],
+            foreground="white",
+            borderwidth=0,
+            focusthickness=0,
+            focuscolor=self.UI["blue"],
+            padding=(18, 9),
+            font=("Segoe UI", 10, "bold"),
+        )
+        style.map(
+            "Primary.TButton",
+            background=[("active", self.UI["blue_dark"]), ("disabled", "#cbd5e1")],
+            foreground=[("disabled", "#f8fafc")],
+        )
+        style.configure(
+            "Secondary.TButton",
+            background=self.UI["soft_gray"],
+            foreground=self.UI["text"],
+            borderwidth=0,
+            focusthickness=0,
+            padding=(14, 8),
+            font=("Segoe UI", 10, "bold"),
+        )
+        style.map(
+            "Secondary.TButton",
+            background=[("active", "#e2e8f0"), ("disabled", "#edf2f7")],
+            foreground=[("disabled", "#94a3b8")],
+        )
+
     def _build_shell(self) -> None:
-        header = ttk.Frame(self, padding=(20, 16, 20, 10))
-        header.pack(fill="x")
-        ttk.Label(
-            header,
-            text=BOOK_LABEL,
-            font=("Segoe UI", 18, "bold"),
+        shell = ttk.Frame(self, style="App.TFrame", padding=(24, 18, 24, 18))
+        shell.pack(fill="both", expand=True)
+        shell.columnconfigure(0, weight=1)
+        shell.rowconfigure(2, weight=1)
+
+        self._build_hero(shell)
+
+        self.summary_frame = ttk.Frame(shell, style="App.TFrame")
+        self.summary_frame.grid(row=1, column=0, sticky="ew", pady=(12, 12))
+
+        self.body = ttk.Frame(shell, style="App.TFrame")
+        self.body.grid(row=2, column=0, sticky="nsew")
+        self.body.columnconfigure(0, weight=0)
+        self.body.columnconfigure(1, weight=1)
+        self.body.rowconfigure(0, weight=1)
+
+        tests_panel = tk.Frame(
+            self.body,
+            bg=self.UI["surface"],
+            highlightbackground=self.UI["border"],
+            highlightthickness=1,
+            bd=0,
+        )
+        tests_panel.grid(row=0, column=0, sticky="ns", padx=(0, 16))
+        tests_panel.columnconfigure(0, weight=1)
+        tk.Label(
+            tests_panel,
+            text="Test list",
+            bg=self.UI["surface"],
+            fg=self.UI["text"],
+            font=("Segoe UI", 13, "bold"),
+        ).pack(anchor="w", padx=18, pady=(14, 1))
+        tk.Label(
+            tests_panel,
+            text="Complete tests in order.",
+            bg=self.UI["surface"],
+            fg=self.UI["muted"],
+            font=("Segoe UI", 9),
+        ).pack(anchor="w", padx=18, pady=(0, 6))
+        self.tests_frame = tk.Frame(tests_panel, bg=self.UI["surface"])
+        self.tests_frame.pack(fill="both", expand=True, padx=14, pady=(0, 12))
+
+        skills_panel = tk.Frame(
+            self.body,
+            bg=self.UI["surface"],
+            highlightbackground=self.UI["border"],
+            highlightthickness=1,
+            bd=0,
+        )
+        skills_panel.grid(row=0, column=1, sticky="nsew")
+        skills_panel.columnconfigure(0, weight=1)
+        skills_panel.rowconfigure(0, weight=1)
+        self.skills_frame = tk.Frame(skills_panel, bg=self.UI["surface"])
+        self.skills_frame.pack(fill="both", expand=True, padx=20, pady=18)
+
+        footer = ttk.Frame(shell, style="Footer.TFrame", padding=(16, 10, 16, 10))
+        footer.grid(row=3, column=0, sticky="ew", pady=(16, 0))
+        footer.columnconfigure(0, weight=1)
+        ttk.Label(footer, textvariable=self.status_var, style="Status.TLabel").grid(row=0, column=0, sticky="w")
+        ttk.Button(footer, text="Refresh progress", style="Secondary.TButton", command=self.refresh_progress).grid(row=0, column=1, sticky="e")
+
+    def _build_hero(self, parent: ttk.Frame) -> None:
+        hero = tk.Frame(parent, bg=self.UI["navy"], highlightthickness=0, bd=0)
+        hero.grid(row=0, column=0, sticky="ew")
+        hero.columnconfigure(0, weight=1)
+        tk.Frame(hero, bg=self.UI["blue"], height=5).grid(row=0, column=0, columnspan=2, sticky="ew")
+
+        left = tk.Frame(hero, bg=self.UI["navy"], padx=24, pady=12)
+        left.grid(row=1, column=0, sticky="ew")
+        tk.Label(
+            left,
+            text="IELTS TEST simulation",
+            bg=self.UI["navy"],
+            fg="#93c5fd",
+            font=("Segoe UI", 10, "bold"),
         ).pack(anchor="w")
-        ttk.Label(
-            header,
-            text=(
-                "Only Cambridge IELTS Academic 16 is available. Complete Test 1 before Test 2, "
-                "Test 2 before Test 3, and Test 3 before Test 4. Completed skills cannot be retaken."
-            ),
-            wraplength=900,
-        ).pack(anchor="w", pady=(6, 0))
-        ttk.Label(
-            header,
-            text=f"Signed in as: {self.account.get('email', 'unknown user')}",
-        ).pack(anchor="w", pady=(6, 0))
+        tk.Label(
+            left,
+            text=BOOK_LABEL,
+            bg=self.UI["navy"],
+            fg="white",
+            font=("Segoe UI", 21, "bold"),
+        ).pack(anchor="w", pady=(2, 4))
+        tk.Label(
+            left,
+            text="Computer-based IELTS desktop practice - listening, reading, writing, and speaking in one locked sequence.",
+            bg=self.UI["navy"],
+            fg="#dbeafe",
+            font=("Segoe UI", 11),
+            wraplength=820,
+            justify="left",
+        ).pack(anchor="w")
 
-        self.body = ttk.Frame(self, padding=(20, 10, 20, 10))
-        self.body.pack(fill="both", expand=True)
+        pill_row = tk.Frame(left, bg=self.UI["navy"])
+        pill_row.pack(anchor="w", pady=(8, 0))
+        for skill in SKILLS:
+            self._make_pill(
+                pill_row,
+                SKILL_LABELS[skill],
+                "hero",
+                padx=(0, 8),
+                font=("Segoe UI", 9, "bold"),
+            )
 
-        self.tests_frame = ttk.LabelFrame(self.body, text="Tests", padding=12)
-        self.tests_frame.pack(side="left", fill="y", padx=(0, 14))
+        right = tk.Frame(hero, bg=self.UI["navy"], padx=24, pady=12)
+        right.grid(row=1, column=1, sticky="ne")
+        self.account_card = tk.Frame(
+            right,
+            bg=self.UI["navy_light"],
+            highlightbackground="#35516f",
+            highlightthickness=1,
+            bd=0,
+        )
+        self.account_card.pack(anchor="e")
+        tk.Label(
+            self.account_card,
+            text="Signed in as",
+            bg=self.UI["navy_light"],
+            fg="#bfdbfe",
+            font=("Segoe UI", 9),
+        ).pack(anchor="w", padx=14, pady=(10, 0))
+        tk.Label(
+            self.account_card,
+            text=str(self.account.get("email", "unknown user")),
+            bg=self.UI["navy_light"],
+            fg="white",
+            font=("Segoe UI", 10, "bold"),
+            wraplength=260,
+            justify="left",
+        ).pack(anchor="w", padx=14, pady=(2, 10))
 
-        self.skills_frame = ttk.LabelFrame(self.body, text="Skills", padding=12)
-        self.skills_frame.pack(side="left", fill="both", expand=True)
+    def _make_pill(
+        self,
+        parent: tk.Misc,
+        text: str,
+        variant: str,
+        *,
+        padx: tuple[int, int] | int = (0, 0),
+        pady: tuple[int, int] | int = (0, 0),
+        font: tuple[str, int] | tuple[str, int, str] = ("Segoe UI", 9, "bold"),
+    ) -> tk.Label:
+        variants = {
+            "hero": ("#dbeafe", "#1e3a8a"),
+            "available": (self.UI["soft_blue"], self.UI["blue_dark"]),
+            "completed": (self.UI["soft_green"], self.UI["green"]),
+            "locked": (self.UI["soft_gray"], self.UI["muted"]),
+            "warning": (self.UI["soft_amber"], self.UI["amber"]),
+            "danger": (self.UI["soft_red"], self.UI["red"]),
+        }
+        bg, fg = variants.get(variant, (self.UI["soft_gray"], self.UI["text"]))
+        label = tk.Label(
+            parent,
+            text=text,
+            bg=bg,
+            fg=fg,
+            font=font,
+            padx=10,
+            pady=4,
+            bd=0,
+        )
+        label.pack(side="left", padx=padx, pady=pady)
+        return label
 
-        footer = ttk.Frame(self, padding=(20, 8, 20, 16))
-        footer.pack(fill="x")
-        ttk.Label(footer, textvariable=self.status_var).pack(side="left", fill="x", expand=True)
-        ttk.Button(footer, text="Refresh", command=self.refresh_progress).pack(side="right")
+    def _clear_frame(self, frame: tk.Misc) -> None:
+        for widget in frame.winfo_children():
+            widget.destroy()
+
+    def _overall_completion(self) -> tuple[int, int]:
+        if self.progress is None:
+            return 0, len(SKILLS) * len(TESTS)
+        completed = sum(len(test["completed_skills"]) for test in self.progress["tests"])
+        total = len(self.progress["tests"]) * len(SKILLS)
+        return completed, total
+
+    def _draw_meter(
+        self,
+        parent: tk.Misc,
+        completed: int,
+        total: int,
+        *,
+        width: int = 220,
+        height: int = 8,
+        fill: str | None = None,
+        bg: str | None = None,
+    ) -> tk.Canvas:
+        bg = bg or self.UI["surface_alt"]
+        canvas = tk.Canvas(parent, width=width, height=height, bg=bg, highlightthickness=0, bd=0)
+        canvas.create_rectangle(0, 0, width, height, fill="#dbe4ee", outline="")
+        ratio = 0 if total <= 0 else min(max(completed / total, 0), 1)
+        if ratio:
+            canvas.create_rectangle(0, 0, max(2, int(width * ratio)), height, fill=fill or self.UI["blue"], outline="")
+        return canvas
+
+    def _render_summary(self) -> None:
+        self._clear_frame(self.summary_frame)
+        completed, total = self._overall_completion()
+        current_test = self.progress.get("current_test") if self.progress else None
+        cards = [
+            ("4", "Tests", "Cambridge 16 sequence"),
+            (str(total), "Skill attempts", "4 skills per test"),
+            (f"{completed}/{total}", "Completed", "Locked after submit"),
+            (f"Test {current_test}" if current_test else "Done", "Current access", "Next unlocked test" if current_test else "All tests complete"),
+        ]
+        for index, (value, label, caption) in enumerate(cards):
+            card = tk.Frame(
+                self.summary_frame,
+                bg=self.UI["surface"],
+                highlightbackground=self.UI["border"],
+                highlightthickness=1,
+                bd=0,
+                padx=14,
+                pady=8,
+            )
+            card.grid(row=0, column=index, sticky="ew", padx=(0 if index == 0 else 10, 0))
+            self.summary_frame.columnconfigure(index, weight=1)
+            row = tk.Frame(card, bg=self.UI["surface"])
+            row.pack(fill="x")
+            tk.Label(row, text=value, bg=self.UI["surface"], fg=self.UI["navy"], font=("Segoe UI", 18, "bold")).pack(side="left", anchor="w")
+            label_stack = tk.Frame(row, bg=self.UI["surface"])
+            label_stack.pack(side="left", padx=(10, 0), anchor="center")
+            tk.Label(label_stack, text=label, bg=self.UI["surface"], fg=self.UI["text"], font=("Segoe UI", 10, "bold")).pack(anchor="w")
+            tk.Label(label_stack, text=caption, bg=self.UI["surface"], fg=self.UI["muted"], font=("Segoe UI", 8)).pack(anchor="w")
+            if label == "Completed":
+                self._draw_meter(card, completed, total, width=150, height=5, bg=self.UI["surface"]).pack(anchor="w", pady=(5, 0))
 
     def refresh_progress(self) -> None:
         try:
@@ -404,6 +680,7 @@ class Cambridge16DesktopApp(tk.Tk):
             self.status_var.set(f"Test {current_test} is currently available.")
         else:
             self.status_var.set("All Cambridge 16 tests are complete.")
+        self._render_summary()
         self.render_tests()
         self.render_skills()
 
@@ -414,82 +691,224 @@ class Cambridge16DesktopApp(tk.Tk):
                 return test
         raise KeyError(test_number)
 
+    def _test_card_status(self, test: dict[str, Any]) -> tuple[str, str, str]:
+        completed_count = len(test["completed_skills"])
+        if test["is_complete"]:
+            return "Completed", "completed", "All skills finished"
+        if test["is_unlocked"]:
+            return f"Available {completed_count}/4", "available", "Ready to continue"
+        return "Locked", "locked", "Finish the previous test first"
+
     def render_tests(self) -> None:
-        for widget in self.tests_frame.winfo_children():
-            widget.destroy()
+        self._clear_frame(self.tests_frame)
         if self.progress is None:
             return
 
         for test in self.progress["tests"]:
             test_number = int(test["test_number"])
             completed_count = len(test["completed_skills"])
-            if test["is_complete"]:
-                label = f"Test {test_number} - Completed"
-                state = "disabled"
-            elif test["is_unlocked"]:
-                label = f"Test {test_number} - Available ({completed_count}/4)"
-                state = "normal"
-            else:
-                label = f"Test {test_number} - Locked"
-                state = "disabled"
+            selected = test_number == int(self.selected_test.get())
+            status_text, status_variant, caption = self._test_card_status(test)
+            state = "disabled" if test["is_complete"] or not test["is_unlocked"] else "normal"
+            card_bg = self.UI["soft_blue"] if selected and state == "normal" else self.UI["surface_alt"]
+            border = self.UI["blue"] if selected and state == "normal" else self.UI["border"]
 
-            button = ttk.Radiobutton(
+            card = tk.Frame(
                 self.tests_frame,
-                text=label,
+                bg=card_bg,
+                highlightbackground=border,
+                highlightthickness=1,
+                bd=0,
+                padx=12,
+                pady=6,
+            )
+            card.pack(fill="x", pady=4)
+
+            top = tk.Frame(card, bg=card_bg)
+            top.pack(fill="x")
+            radio = tk.Radiobutton(
+                top,
+                text=f"Test {test_number}",
                 value=test_number,
                 variable=self.selected_test,
                 command=self.render_skills,
                 state=state,
+                indicatoron=False,
+                bd=0,
+                relief="flat",
+                selectcolor=card_bg,
+                bg=card_bg,
+                activebackground=card_bg,
+                fg=self.UI["text"],
+                activeforeground=self.UI["text"],
+                disabledforeground=self.UI["muted"],
+                font=("Segoe UI", 11, "bold"),
+                padx=0,
+                pady=0,
             )
-            button.pack(anchor="w", pady=8)
+            radio.pack(side="left", anchor="w")
+            self._make_pill(top, status_text, status_variant, padx=(8, 0))
+
+            tk.Label(
+                card,
+                text=caption,
+                bg=card_bg,
+                fg=self.UI["muted"],
+                font=("Segoe UI", 8),
+            ).pack(anchor="w", pady=(3, 4))
+            self._draw_meter(card, completed_count, len(SKILLS), width=210, height=5, bg=card_bg, fill=self.UI["green"]).pack(anchor="w")
 
     def render_skills(self) -> None:
-        for widget in self.skills_frame.winfo_children():
-            widget.destroy()
+        self._clear_frame(self.skills_frame)
         if self.progress is None:
             return
 
         test_number = int(self.selected_test.get())
         test = self._test_status(test_number)
-        ttk.Label(
-            self.skills_frame,
+        completed_count = len(test["completed_skills"])
+        status_text, status_variant, _caption = self._test_card_status(test)
+
+        header = tk.Frame(self.skills_frame, bg=self.UI["surface"])
+        header.pack(fill="x", pady=(0, 10))
+        title_block = tk.Frame(header, bg=self.UI["surface"])
+        title_block.pack(side="left", fill="x", expand=True)
+        tk.Label(
+            title_block,
             text=f"Test {test_number}",
-            font=("Segoe UI", 16, "bold"),
-        ).pack(anchor="w", pady=(0, 10))
+            bg=self.UI["surface"],
+            fg=self.UI["text"],
+            font=("Segoe UI", 18, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            title_block,
+            text="Choose an available skill. Once it is submitted or finished, it locks permanently.",
+            bg=self.UI["surface"],
+            fg=self.UI["muted"],
+            font=("Segoe UI", 10),
+            wraplength=640,
+            justify="left",
+        ).pack(anchor="w", pady=(4, 0))
+
+        status_box = tk.Frame(header, bg=self.UI["surface"])
+        status_box.pack(side="right", anchor="ne")
+        self._make_pill(status_box, status_text, status_variant)
+        self._draw_meter(status_box, completed_count, len(SKILLS), width=170, height=7, bg=self.UI["surface"], fill=self.UI["green"]).pack(anchor="e", pady=(10, 0))
 
         if test["is_complete"]:
-            ttk.Label(
-                self.skills_frame,
-                text="This test is complete. It cannot be retaken.",
-            ).pack(anchor="w", pady=(0, 12))
+            notice = self._notice_card("This test is complete.", "Completed skills cannot be retaken.", "completed")
+            notice.pack(fill="x", pady=(0, 10))
         elif not test["is_unlocked"]:
-            ttk.Label(
-                self.skills_frame,
-                text=f"Test {test_number} is locked. Finish all four skills in Test {test_number - 1} first.",
-            ).pack(anchor="w", pady=(0, 12))
+            notice = self._notice_card(
+                f"Test {test_number} is locked.",
+                f"Finish all four skills in Test {test_number - 1} first.",
+                "locked",
+            )
+            notice.pack(fill="x", pady=(0, 10))
             return
         else:
-            ttk.Label(
-                self.skills_frame,
-                text="Choose any available skill. Once a skill is completed, it locks permanently.",
-                wraplength=620,
-            ).pack(anchor="w", pady=(0, 12))
-
-        for skill in SKILLS:
-            completed = skill in test["completed_skills"]
-            row = ttk.Frame(self.skills_frame, padding=(0, 6, 0, 6))
-            row.pack(fill="x")
-            label_text = f"{SKILL_LABELS[skill]}"
-            status_text = "Completed - cannot redo" if completed else "Available"
-            ttk.Label(row, text=label_text, width=16, font=("Segoe UI", 11, "bold")).pack(side="left")
-            ttk.Label(row, text=status_text).pack(side="left", padx=(0, 12))
-            start_button = ttk.Button(
-                row,
-                text=f"Start {SKILL_LABELS[skill]}",
-                command=lambda s=skill, t=test_number: self.start_skill(t, s),
-                state="disabled" if completed or not test["is_unlocked"] or test["is_complete"] else "normal",
+            notice = self._notice_card(
+                "Current available test",
+                "Start with any available skill, then return here after submission to continue the sequence.",
+                "available",
             )
-            start_button.pack(side="right")
+            notice.pack(fill="x", pady=(0, 10))
+
+        skills_grid = tk.Frame(self.skills_frame, bg=self.UI["surface"])
+        skills_grid.pack(fill="both", expand=True)
+        skills_grid.columnconfigure(0, weight=1)
+
+        for index, skill in enumerate(SKILLS):
+            completed = skill in test["completed_skills"]
+            locked = not test["is_unlocked"] or test["is_complete"]
+            self._build_skill_card(skills_grid, test_number, skill, completed, locked, index, 0)
+
+    def _notice_card(self, title: str, text: str, variant: str) -> tk.Frame:
+        colors = {
+            "available": (self.UI["soft_blue"], self.UI["blue_dark"]),
+            "completed": (self.UI["soft_green"], self.UI["green"]),
+            "locked": (self.UI["soft_gray"], self.UI["muted"]),
+        }
+        bg, fg = colors.get(variant, (self.UI["surface_alt"], self.UI["text"]))
+        card = tk.Frame(self.skills_frame, bg=bg, highlightbackground=self.UI["border"], highlightthickness=1, bd=0, padx=12, pady=8)
+        tk.Label(card, text=title, bg=bg, fg=fg, font=("Segoe UI", 10, "bold")).pack(side="left")
+        tk.Label(
+            card,
+            text=f"  {text}",
+            bg=bg,
+            fg=self.UI["text"],
+            font=("Segoe UI", 9),
+            wraplength=720,
+            justify="left",
+        ).pack(side="left", fill="x", expand=True)
+        return card
+
+    def _build_skill_card(
+        self,
+        parent: tk.Misc,
+        test_number: int,
+        skill: str,
+        completed: bool,
+        locked: bool,
+        row: int,
+        col: int,
+    ) -> None:
+        state = "disabled" if completed or locked else "normal"
+        status_text = "Completed" if completed else ("Locked" if locked else "Available")
+        status_variant = "completed" if completed else ("locked" if locked else "available")
+        card_bg = self.UI["surface_alt"]
+        card = tk.Frame(
+            parent,
+            bg=card_bg,
+            highlightbackground=self.UI["border"],
+            highlightthickness=1,
+            bd=0,
+            padx=14,
+            pady=8,
+        )
+        card.grid(row=row, column=col, sticky="ew", padx=0, pady=(0, 8))
+        badge = tk.Label(
+            card,
+            text=self.SKILL_INITIALS[skill],
+            bg=self.UI["soft_blue"] if not completed else self.UI["soft_green"],
+            fg=self.UI["blue_dark"] if not completed else self.UI["green"],
+            font=("Segoe UI", 13, "bold"),
+            width=3,
+            height=1,
+        )
+        badge.pack(side="left", padx=(0, 12), anchor="n")
+
+
+        action_area = tk.Frame(card, bg=card_bg)
+        action_area.pack(side="right", anchor="center", padx=(12, 0))
+        self._make_pill(action_area, status_text, status_variant)
+        button_text = "Done" if completed else ("Locked" if locked else "Start")
+        start_button = ttk.Button(
+            action_area,
+            text=button_text,
+            style="Primary.TButton",
+            command=lambda s=skill, t=test_number: self.start_skill(t, s),
+            state=state,
+        )
+        start_button.pack(side="right", padx=(8, 0))
+
+        title_area = tk.Frame(card, bg=card_bg)
+        title_area.pack(side="left", fill="both", expand=True)
+        tk.Label(
+            title_area,
+            text=SKILL_LABELS[skill],
+            bg=card_bg,
+            fg=self.UI["text"],
+            font=("Segoe UI", 13, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            title_area,
+            text=self.SKILL_DESCRIPTIONS[skill],
+            bg=card_bg,
+            fg=self.UI["muted"],
+            font=("Segoe UI", 9),
+            wraplength=540,
+            justify="left",
+        ).pack(anchor="w", pady=(2, 0))
 
     def start_skill(self, test_number: int, skill: str) -> None:
         test = self._test_status(test_number)
@@ -552,6 +971,7 @@ class Cambridge16DesktopApp(tk.Tk):
             return
 
         self.status_var.set(f"Completed Test {test_number} {SKILL_LABELS[skill]}.")
+        self._render_summary()
         self.render_tests()
         self.render_skills()
         refreshed_test = self._test_status(test_number)
@@ -566,7 +986,6 @@ class Cambridge16DesktopApp(tk.Tk):
         else:
             remaining = ", ".join(SKILL_LABELS[s] for s in refreshed_test["remaining_skills"])
             messagebox.showinfo("Skill complete", f"Skill completed. Remaining skills: {remaining}.")
-
 
 def main() -> int:
     child_exit_code = speaking_child_exit_code(sys.argv)
