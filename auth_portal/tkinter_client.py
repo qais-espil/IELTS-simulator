@@ -80,8 +80,8 @@ def launch_allowed(account: dict[str, Any]) -> bool:
 def quota_label(account: dict[str, Any]) -> str:
     remaining = account.get("uses_remaining")
     if remaining is None:
-        return "Unlimited access"
-    return f"{remaining} free uses remaining"
+        return "Seat access active"
+    return f"{remaining} uses remaining"
 
 
 class BrowserLoginDialog(tk.Toplevel):
@@ -325,12 +325,5 @@ def require_desktop_access(
     if not account.get("launch_granted") and not launch_allowed(account):
         _show_upgrade_prompt(str(account.get("reason", "Access is blocked.")))
         return None
-
-    if account.get("launch_granted") and account.get("uses_remaining") == 0:
-        messagebox.showinfo(
-            "Free limit reached",
-            "This launch is allowed, but you have used all 20 free launches. "
-            "The next launch will require an upgrade.",
-        )
 
     return account

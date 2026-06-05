@@ -137,5 +137,38 @@ class AuthApiClient:
             raise AuthError("Auth server returned an invalid usage payload.")
         return account
 
+
+
+    def get_progress(self, token: str) -> dict[str, Any]:
+        response = self._request("GET", "/progress", token=token)
+        progress = response.get("progress", response)
+        if not isinstance(progress, dict):
+            raise AuthError("Auth server returned an invalid progress payload.")
+        return progress
+
+    def record_skill_completion(
+        self,
+        token: str,
+        book_number: int,
+        test_number: int,
+        skill: str,
+        metadata: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        response = self._request(
+            "POST",
+            "/progress/complete-skill",
+            {
+                "book_number": book_number,
+                "test_number": test_number,
+                "skill": skill,
+                "metadata": metadata or {},
+            },
+            token=token,
+        )
+        progress = response.get("progress", response)
+        if not isinstance(progress, dict):
+            raise AuthError("Auth server returned an invalid progress payload.")
+        return progress
+
     def logout(self, token: str) -> None:
         self._request("POST", "/auth/logout", token=token)

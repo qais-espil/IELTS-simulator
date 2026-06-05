@@ -1,6 +1,8 @@
 import ctypes
 import os
+import sys
 import tkinter as tk
+from pathlib import Path
 from tkinter import messagebox, ttk
 
 from PIL import Image, ImageTk
@@ -11,15 +13,18 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 NOTE_YELLOW = "#fff9c4"
 HL_YELLOW = "#fff59d"
 
-AUDIO_FILES = {
-    1: r"C:\Users\anasa\Downloads\Telegram Desktop\cambridge_ielts_16_audios_tests_12\Test 1 Part 1.mp3",
-    2: r"C:\Users\anasa\Downloads\Telegram Desktop\cambridge_ielts_16_audios_tests_12\Test 1 Part 2.mp3",
-    3: r"C:\Users\anasa\Downloads\Telegram Desktop\cambridge_ielts_16_audios_tests_12\Test 1 Part 3.mp3",
-    4: r"C:\Users\anasa\Downloads\Telegram Desktop\cambridge_ielts_16_audios_tests_12\Test 1 Part 4.mp3"
-}
+_LISTENING_DIR = Path(__file__).resolve().parent / "IELTS_Cambridge_16" / "listening"
+if str(_LISTENING_DIR) not in sys.path:
+    sys.path.insert(0, str(_LISTENING_DIR))
+
+from listening_audio import build_audio_files  # noqa: E402
+from listening_images import resolve_map_image  # noqa: E402
+
+TEST_NUMBER = 1
+AUDIO_FILES = build_audio_files(TEST_NUMBER)
 
 IMAGE_FILES = {
-    "map_15_20": os.path.join(BASE_DIR, "cambridge-ielts-16-academic-listening-test-1-15-20.jpg"),
+    "map_15_20": resolve_map_image(TEST_NUMBER),
 }
 
 ANSWER_KEY = {
@@ -291,8 +296,8 @@ class ListeningApp(tk.Tk):
         self.configure(bg="#f3f4f6")
 
         self.current_part = 1
-        self.answers = {q: tk.StringVar(value="") for q in range(1, 41)}
-        self.flags = {q: tk.BooleanVar(value=False) for q in range(1, 41)}
+        self.answers = {q: tk.StringVar(master=self, value="") for q in range(1, 41)}
+        self.flags = {q: tk.BooleanVar(master=self, value=False) for q in range(1, 41)}
         for q in range(1, 41):
             self.answers[q].trace_add("write", lambda *_args: self._refresh_nav())
             self.flags[q].trace_add("write", lambda *_args: self._refresh_nav())
@@ -305,6 +310,8 @@ class ListeningApp(tk.Tk):
         self.started_audio_parts = set()
         self.audio_part = None
         self.audio_monitor_job = None
+        self.startup_audio_job = None
+        self.timer_job = None
         self.note_counter = 0
         self.notes_by_part = {part: {} for part in PARTS}
         self.current_note_tag = None
@@ -318,7 +325,7 @@ class ListeningApp(tk.Tk):
         self._build_body()
         self._build_bottombar()
         self._show_part(1, play_audio=False)
-        self.after(500, lambda: self._play_part_audio(1))
+        self.startup_audio_job = self.after(500, self._start_initial_audio)
         self._tick()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
@@ -638,7 +645,7 @@ class ListeningApp(tk.Tk):
         if image_path and os.path.exists(image_path):
             image = Image.open(image_path)
             image.thumbnail((430, 500), Image.LANCZOS)
-            photo = ImageTk.PhotoImage(image)
+            photo = ImageTk.PhotoImage(image, master=self)
             self.image_refs.append(photo)
             tk.Label(left, image=photo, bg="#ffffff").pack(anchor="w")
         else:
@@ -769,7 +776,7 @@ class ListeningApp(tk.Tk):
                 font=("Segoe UI", 10, "bold"),
                 relief="flat",
             ).pack(side="left", padx=(0, 10))
-            var = tk.BooleanVar(value=letter in saved_letters)
+            var = tk.BooleanVar(master=self, value=letter in saved_letters)
             vars_by_letter[letter] = var
             ttk.Checkbutton(row, text=opt_text, variable=var, command=lambda l=letter: on_toggle(l)).pack(side="left", anchor="w")
 
@@ -1001,12 +1008,17 @@ class ListeningApp(tk.Tk):
             return
         data["text"] = self.notes_txt.get("1.0", "end").rstrip("\n")
 
+    def _start_initial_audio(self):
+        self.startup_audio_job = None
+        self._play_part_audio(1)
+
     def _tick(self):
+        self.timer_job = None
         minutes, seconds = divmod(self.remaining_seconds, 60)
         self.timer_label.config(text=f"{minutes:02d}:{seconds:02d}")
         if self.remaining_seconds > 0:
             self.remaining_seconds -= 1
-            self.after(1000, self._tick)
+            self.timer_job = self.after(1000, self._tick)
 
     def _play_part_audio(self, part):
         if part in self.started_audio_parts:
@@ -1122,9 +1134,14 @@ class ListeningApp(tk.Tk):
         return "Below 5.0"
 
     def _on_close(self):
-        if self.audio_monitor_job:
-            self.after_cancel(self.audio_monitor_job)
-            self.audio_monitor_job = None
+        for job_name in ("startup_audio_job", "timer_job", "audio_monitor_job"):
+            job = getattr(self, job_name, None)
+            if job:
+                try:
+                    self.after_cancel(job)
+                except tk.TclError:
+                    pass
+                setattr(self, job_name, None)
         self.audio.close()
         self.destroy()
 

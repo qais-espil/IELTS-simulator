@@ -10,7 +10,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from auth_portal.auth_service import (
+from auth_portal.auth_service import (  # noqa: E402
     AccessDenied,
     AuthError,
     authenticate_user,
@@ -18,14 +18,20 @@ from auth_portal.auth_service import (
     complete_desktop_login_request,
     create_user,
     get_db_path,
-    record_user_use,
+    get_seat_status,
+    get_user_progress,
 )
+from auth_portal.download_package import build_desktop_package_zip  # noqa: E402
 
 
 WEBSITE_URL = os.environ.get("IELTS_WEBSITE_URL", "").strip()
 UPGRADE_URL = os.environ.get("IELTS_UPGRADE_URL", "").strip()
 SHOW_DB_PATH = os.environ.get("IELTS_SHOW_AUTH_DB_PATH", "").strip().lower() in {"1", "true", "yes"}
-ENABLE_USAGE_TEST = os.environ.get("IELTS_ENABLE_PORTAL_USAGE_TEST", "").strip().lower() in {"1", "true", "yes"}
+
+
+@st.cache_data(show_spinner=False)
+def desktop_package_bytes() -> bytes:
+    return build_desktop_package_zip()
 
 
 def desktop_login_request_id() -> str:
@@ -48,7 +54,7 @@ def complete_desktop_request(request_id: str, user_id: int) -> bool:
     if not request_id:
         return False
     if st.session_state.get("completed_desktop_login_request") == request_id:
-        st.success("Desktop app authorized. You can return to the IELTS simulator.")
+        st.success("Desktop app authorized. You can return to the IELTS Tkinter app.")
         return True
 
     try:
@@ -61,8 +67,66 @@ def complete_desktop_request(request_id: str, user_id: int) -> bool:
         return False
 
     st.session_state.completed_desktop_login_request = request_id
-    st.success("Desktop app authorized. You can return to the IELTS simulator.")
+    st.success("Desktop app authorized. You can return to the IELTS Tkinter app.")
     return True
+
+
+def show_seat_status() -> dict[str, int | bool]:
+    status = get_seat_status()
+    col_available, col_used, col_capacity = st.columns(3)
+    col_available.metric("Available seats", f"{status['available']} / {status['capacity']}")
+    col_used.metric("Used seats", str(status["used"]))
+    col_capacity.metric("Capacity", str(status["capacity"]))
+    return status
+
+
+def show_progress(user_id: int) -> None:
+    st.subheader("Cambridge IELTS Academic 16 progress")
+    try:
+        progress = get_user_progress(user_id)
+    except (AuthError, AccessDenied) as exc:
+        st.warning(str(exc))
+        return
+
+    if progress["all_complete"]:
+        st.success("All four Cambridge 16 tests are complete.")
+    else:
+        st.info(f"Current unlocked test: Test {progress['current_test']}")
+
+    for test in progress["tests"]:
+        test_number = int(test["test_number"])
+        if test["is_complete"]:
+            status_text = "Completed"
+        elif test["is_unlocked"]:
+            status_text = "Available"
+        else:
+            status_text = "Locked"
+        completed = ", ".join(skill.title() for skill in test["completed_skills"]) or "None"
+        remaining = ", ".join(skill.title() for skill in test["remaining_skills"]) or "None"
+        st.write(
+            f"**Test {test_number}: {status_text}.** "
+            f"Completed: {completed}. Remaining: {remaining}."
+        )
+
+
+def show_download_section() -> None:
+    st.subheader("Download the Tkinter application")
+    st.write(
+        "Download the desktop package after signing in. When the app opens, it will send you "
+        "back to this Streamlit portal to authorize the desktop login."
+    )
+    if not os.environ.get("IELTS_AUTH_API_URL", "").strip():
+        st.warning(
+            "For a deployed Streamlit site, configure IELTS_AUTH_API_URL so downloaded desktop apps "
+            "can talk to the same hosted auth/progress database. Local development can share SQLite."
+        )
+    st.download_button(
+        "Download IELTS Cambridge 16 Tkinter app",
+        data=desktop_package_bytes(),
+        file_name="ielts_cambridge_16_tkinter_app.zip",
+        mime="application/zip",
+        type="primary",
+    )
 
 
 def show_account(user_id: int, request_id: str = "") -> None:
@@ -84,46 +148,16 @@ def show_account(user_id: int, request_id: str = "") -> None:
     if request_id:
         complete_desktop_request(request_id, user_id)
 
-    col_plan, col_uses, col_remaining = st.columns(3)
-    col_plan.metric("Plan", str(account["plan"]).title())
-    col_uses.metric("Uses", str(account["uses_consumed"]))
-    col_remaining.metric(
-        "Remaining",
-        "Unlimited" if account["uses_remaining"] is None else str(account["uses_remaining"]),
-    )
+    show_seat_status()
 
     if WEBSITE_URL:
         st.link_button("Continue to website", WEBSITE_URL)
 
     st.divider()
-
-    if account["upgrade_required"]:
-        st.error("You have used all 20 free launches. Upgrade is required to continue.")
-        if UPGRADE_URL:
-            st.link_button("Upgrade", UPGRADE_URL)
-        else:
-            st.button("Upgrade", disabled=True)
-    elif ENABLE_USAGE_TEST:
-        st.caption("Development-only quota test")
-        if st.button("Record one app use"):
-            try:
-                updated_permissions = record_user_use(
-                    user_id,
-                    metadata={"source": "streamlit_portal_usage_test"},
-                )
-            except AccessDenied as exc:
-                st.error(str(exc))
-            except AuthError as exc:
-                st.warning(str(exc))
-            else:
-                remaining = updated_permissions["uses_remaining"]
-                if remaining is None:
-                    st.success("Use recorded. Account has unlimited access.")
-                elif remaining > 0:
-                    st.success(f"Use recorded. {remaining} free uses remaining.")
-                else:
-                    st.warning("Use recorded. Free limit reached; upgrade is now required.")
-                st.rerun()
+    show_download_section()
+    st.divider()
+    show_progress(user_id)
+    st.divider()
 
     if st.button("Log out"):
         clear_session()
@@ -132,7 +166,14 @@ def show_account(user_id: int, request_id: str = "") -> None:
 
 def show_login(request_id: str = "") -> None:
     if request_id:
-        st.info("Log in here to authorize the IELTS desktop app.")
+        st.info("Log in here to authorize the IELTS Tkinter desktop app.")
+    else:
+        st.info("Create an account or log in before downloading the Tkinter app.")
+
+    seat_status = show_seat_status()
+    seats_full = bool(seat_status["is_full"])
+    if seats_full:
+        st.error("All 20 seats are currently taken. New account creation is closed.")
 
     login_tab, signup_tab = st.tabs(("Log in", "Create account"))
 
@@ -164,7 +205,11 @@ def show_login(request_id: str = "") -> None:
                 type="password",
                 key="signup_confirm_password",
             )
-            submitted = st.form_submit_button("Create account", type="primary")
+            submitted = st.form_submit_button(
+                "Create account",
+                type="primary",
+                disabled=seats_full,
+            )
 
         if submitted:
             if password != confirm_password:
@@ -185,10 +230,11 @@ def show_login(request_id: str = "") -> None:
 def main() -> None:
     st.set_page_config(
         page_title="IELTS Simulator Access",
-        page_icon="IELTS",
+        page_icon="📘",
         layout="centered",
     )
     st.title("IELTS Simulator Access")
+    st.caption("Account portal, seat status, desktop download, and desktop-login authorization.")
     if SHOW_DB_PATH:
         st.caption(f"Auth database: {get_db_path()}")
 

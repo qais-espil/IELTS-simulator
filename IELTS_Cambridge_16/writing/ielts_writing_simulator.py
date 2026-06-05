@@ -431,7 +431,7 @@ class IELTSWritingSimulator:
             max_height = 720
 
             img.thumbnail((max_width, max_height), resample_filter)
-            self.loaded_photo = ImageTk.PhotoImage(img)
+            self.loaded_photo = ImageTk.PhotoImage(img, master=self.root)
             self.image_label.configure(image=self.loaded_photo)
             self.left_canvas.configure(scrollregion=self.left_canvas.bbox("all"))
         except Exception:

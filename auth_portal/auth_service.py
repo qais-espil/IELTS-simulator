@@ -14,7 +14,11 @@ from pathlib import Path
 from typing import Any
 
 
-FREE_USE_LIMIT = 20
+FREE_USE_LIMIT = 20  # Legacy launch counter value; seat capacity is enforced by SEAT_LIMIT.
+SEAT_LIMIT = 20
+CAMBRIDGE_BOOK_NUMBER = 16
+TEST_NUMBERS = (1, 2, 3, 4)
+SKILLS = ("listening", "reading", "writing", "speaking")
 SESSION_TTL_HOURS = 24
 DESKTOP_LOGIN_REQUEST_TTL_MINUTES = 10
 PASSWORD_ITERATIONS = 260_000
@@ -34,7 +38,7 @@ class AuthError(Exception):
 
 
 class AccessDenied(AuthError):
-    """Raised when a valid user has exhausted their entitlement."""
+    """Raised when a valid user is blocked by seat, status, or progress rules."""
 
 
 @dataclass(frozen=True)
@@ -223,12 +227,26 @@ def init_database(db_path: Path | None = None) -> None:
                 FOREIGN KEY (user_id) REFERENCES users(id)
             );
 
+            CREATE TABLE IF NOT EXISTS skill_completions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                book_number INTEGER NOT NULL,
+                test_number INTEGER NOT NULL,
+                skill TEXT NOT NULL,
+                metadata TEXT NOT NULL DEFAULT '{}',
+                completed_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id),
+                UNIQUE (user_id, book_number, test_number, skill)
+            );
+
             CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
             CREATE INDEX IF NOT EXISTS idx_usage_events_user_id ON usage_events(user_id);
             CREATE INDEX IF NOT EXISTS idx_desktop_login_requests_user_id
                 ON desktop_login_requests(user_id);
             CREATE INDEX IF NOT EXISTS idx_desktop_login_requests_expires_at
                 ON desktop_login_requests(expires_at);
+            CREATE INDEX IF NOT EXISTS idx_skill_completions_user_book_test
+                ON skill_completions(user_id, book_number, test_number);
             """
         )
 
@@ -291,6 +309,24 @@ def get_user_by_id(user_id: int, db_path: Path | None = None) -> User | None:
     return _row_to_user(row) if row else None
 
 
+def get_seat_status(db_path: Path | None = None) -> dict[str, Any]:
+    """Return the account-seat status for the Streamlit signup page.
+
+    A seat is one registered account. The app capacity is intentionally capped at
+    20 accounts until the limit is changed here or moved to a plan/admin system.
+    """
+    init_database(db_path)
+    with db_connection(db_path) as conn:
+        used = int(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0])
+    available = max(SEAT_LIMIT - used, 0)
+    return {
+        "capacity": SEAT_LIMIT,
+        "used": used,
+        "available": available,
+        "is_full": available <= 0,
+    }
+
+
 def create_user(
     email: str,
     password: str,
@@ -299,10 +335,18 @@ def create_user(
 ) -> User:
     init_database(db_path)
     normalized = normalize_email(email)
+    password_hash = hash_password(password)
     now = _to_iso(_utc_now())
 
     try:
         with db_connection(db_path) as conn:
+            # Acquire the write lock before counting seats so two signups cannot
+            # both see the final available seat at the same time.
+            conn.execute("BEGIN IMMEDIATE")
+            seats_used = int(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0])
+            if seats_used >= SEAT_LIMIT:
+                raise AccessDenied("No seats are available. Account capacity is full.")
+
             cursor = conn.execute(
                 """
                 INSERT INTO users (
@@ -317,7 +361,7 @@ def create_user(
                 """,
                 (
                     normalized,
-                    hash_password(password),
+                    password_hash,
                     full_name.strip(),
                     FREE_USE_LIMIT,
                     now,
@@ -332,7 +376,6 @@ def create_user(
     if user is None:
         raise AuthError("Could not create account.")
     return user
-
 
 def authenticate_user(
     email: str,
@@ -357,6 +400,26 @@ def authenticate_user(
     return user
 
 
+def _create_session_for_user_in_conn(
+    conn: sqlite3.Connection,
+    user: User,
+    *,
+    ttl_hours: int = SESSION_TTL_HOURS,
+    now: datetime | None = None,
+) -> Session:
+    token = secrets.token_urlsafe(32)
+    created_at = now or _utc_now()
+    expires_at = created_at + timedelta(hours=ttl_hours)
+    conn.execute(
+        """
+        INSERT INTO sessions (token, user_id, expires_at, created_at)
+        VALUES (?, ?, ?, ?)
+        """,
+        (token, user.id, _to_iso(expires_at), _to_iso(created_at)),
+    )
+    return Session(token=token, user=user, expires_at=expires_at)
+
+
 def create_session(
     user_id: int,
     db_path: Path | None = None,
@@ -369,20 +432,8 @@ def create_session(
     if not user.is_active:
         raise AccessDenied("This account is inactive.")
 
-    token = secrets.token_urlsafe(32)
-    now = _utc_now()
-    expires_at = now + timedelta(hours=ttl_hours)
     with db_connection(db_path) as conn:
-        conn.execute(
-            """
-            INSERT INTO sessions (token, user_id, expires_at, created_at)
-            VALUES (?, ?, ?, ?)
-            """,
-            (token, user.id, _to_iso(expires_at), _to_iso(now)),
-        )
-
-    return Session(token=token, user=user, expires_at=expires_at)
-
+        return _create_session_for_user_in_conn(conn, user, ttl_hours=ttl_hours)
 
 def login(
     email: str,
@@ -444,16 +495,18 @@ def set_user_plan(email: str, plan: str, db_path: Path | None = None) -> User:
 
 
 def get_permissions(user: User) -> dict[str, Any]:
-    is_paid = _is_paid_plan(user.plan)
-    remaining_uses = None if is_paid else max(user.use_limit - user.use_count, 0)
-    can_use_app = user.is_active and (is_paid or remaining_uses > 0)
+    """Return access permissions.
+
+    Access is now seat-based: once an account exists and is active, the user can
+    open the desktop app. The old free-use quota fields are kept in the payload
+    for backward compatibility, but they no longer block launches.
+    """
+    can_use_app = bool(user.is_active)
 
     if not user.is_active:
         reason = "Account is inactive."
-    elif can_use_app:
-        reason = "Full permissions granted."
     else:
-        reason = "Free use limit reached. Upgrade is required."
+        reason = "Seat active. Full permissions granted."
 
     return {
         "can_use_app": can_use_app,
@@ -461,16 +514,17 @@ def get_permissions(user: User) -> dict[str, Any]:
         "permission_scopes": list(PERMISSION_SCOPES) if can_use_app else [],
         "plan": user.plan,
         "uses_consumed": user.use_count,
-        "use_limit": None if is_paid else user.use_limit,
-        "uses_remaining": remaining_uses,
-        "upgrade_required": user.is_active and not can_use_app,
+        "use_limit": None,
+        "uses_remaining": None,
+        "upgrade_required": False,
         "reason": reason,
+        "seat_limit": SEAT_LIMIT,
     }
-
 
 def account_payload_for_user(user: User) -> dict[str, Any]:
     permissions = get_permissions(user)
     return {
+        "user_id": user.id,
         "email": user.email,
         "full_name": user.full_name,
         "role": user.role,
@@ -508,22 +562,23 @@ def _record_use_for_user(
     now_iso: str,
     session_token: str | None = None,
 ) -> dict[str, Any]:
-    is_paid = _is_paid_plan(user.plan)
+    """Record a launch/use event without consuming a limited quota.
 
-    if not is_paid:
-        cursor = conn.execute(
-            """
-            UPDATE users
-            SET use_count = use_count + 1,
-                updated_at = ?
-            WHERE id = ?
-              AND is_active = 1
-              AND use_count < use_limit
-            """,
-            (now_iso, user.id),
-        )
-        if cursor.rowcount != 1:
-            raise AccessDenied("Free use limit reached. Upgrade is required.")
+    The application capacity is enforced at signup by seats. This counter is now
+    analytics/audit data only and does not block an active account.
+    """
+    cursor = conn.execute(
+        """
+        UPDATE users
+        SET use_count = use_count + 1,
+            updated_at = ?
+        WHERE id = ?
+          AND is_active = 1
+        """,
+        (now_iso, user.id),
+    )
+    if cursor.rowcount != 1:
+        raise AccessDenied("This account is inactive.")
 
     conn.execute(
         """
@@ -542,17 +597,15 @@ def _record_use_for_user(
     refreshed_user = _row_to_user(refreshed_row)
     return get_permissions(refreshed_user)
 
-
 def record_use(
     token: str,
     action: str = "ielts_app_launch",
     metadata: dict[str, Any] | None = None,
     db_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Consume one free launch atomically and write a usage event.
+    """Record one app-use event for analytics/auditing.
 
-    The free-plan quota check and increment happen in the same UPDATE statement.
-    This avoids a race where two desktop launches could both pass the limit check.
+    Account capacity is enforced by seats during signup, not by launch count.
     """
     init_database(db_path)
     cleaned = _clean_token(token)
@@ -774,6 +827,9 @@ def consume_desktop_login_request(
             account.update(updated_permissions)
 
         account["launch_granted"] = True
+        desktop_session = _create_session_for_user_in_conn(conn, user, now=now)
+        account["session_token"] = desktop_session.token
+        account["expires_at"] = _to_iso(desktop_session.expires_at)
         conn.execute(
             """
             UPDATE desktop_login_requests
@@ -787,3 +843,161 @@ def consume_desktop_login_request(
             "status": "approved",
             "account": account,
         }
+
+# ---------------------------------------------------------------------------
+# Cambridge 16 progress tracking
+# ---------------------------------------------------------------------------
+
+
+def _validate_exam_parts(book_number: int, test_number: int, skill: str | None = None) -> str | None:
+    if int(book_number) != CAMBRIDGE_BOOK_NUMBER:
+        raise AuthError("Only Cambridge IELTS Academic 16 is available.")
+    if int(test_number) not in TEST_NUMBERS:
+        raise AuthError("Test number must be 1, 2, 3, or 4.")
+    if skill is None:
+        return None
+    normalized_skill = skill.strip().lower()
+    if normalized_skill not in SKILLS:
+        raise AuthError("Skill must be listening, reading, writing, or speaking.")
+    return normalized_skill
+
+
+def _completed_skill_map(conn: sqlite3.Connection, user_id: int) -> dict[int, set[str]]:
+    rows = conn.execute(
+        """
+        SELECT test_number, skill
+        FROM skill_completions
+        WHERE user_id = ?
+          AND book_number = ?
+        """,
+        (user_id, CAMBRIDGE_BOOK_NUMBER),
+    ).fetchall()
+    completed = {test_number: set() for test_number in TEST_NUMBERS}
+    for row in rows:
+        test_number = int(row["test_number"])
+        skill = str(row["skill"]).lower()
+        if test_number in completed and skill in SKILLS:
+            completed[test_number].add(skill)
+    return completed
+
+
+def get_user_progress(user_id: int, db_path: Path | None = None) -> dict[str, Any]:
+    init_database(db_path)
+    user = get_user_by_id(user_id, db_path)
+    if user is None:
+        raise AuthError("User was not found.")
+    if not user.is_active:
+        raise AccessDenied("This account is inactive.")
+
+    with db_connection(db_path) as conn:
+        completed = _completed_skill_map(conn, user.id)
+
+    tests: list[dict[str, Any]] = []
+    current_test: int | None = None
+    for test_number in TEST_NUMBERS:
+        previous_complete = test_number == 1 or len(completed[test_number - 1]) == len(SKILLS)
+        completed_skills = [skill for skill in SKILLS if skill in completed[test_number]]
+        remaining_skills = [skill for skill in SKILLS if skill not in completed[test_number]]
+        is_complete = len(completed_skills) == len(SKILLS)
+        is_unlocked = bool(previous_complete)
+        if is_unlocked and not is_complete and current_test is None:
+            current_test = test_number
+        tests.append(
+            {
+                "test_number": test_number,
+                "is_unlocked": is_unlocked,
+                "is_complete": is_complete,
+                "completed_skills": completed_skills,
+                "remaining_skills": remaining_skills,
+            }
+        )
+
+    return {
+        "book_number": CAMBRIDGE_BOOK_NUMBER,
+        "book_label": "Cambridge IELTS Academic 16",
+        "skills": list(SKILLS),
+        "tests": tests,
+        "current_test": current_test,
+        "all_complete": current_test is None,
+    }
+
+
+def get_skill_start_status(
+    user_id: int,
+    book_number: int,
+    test_number: int,
+    skill: str,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    normalized_skill = _validate_exam_parts(book_number, test_number, skill)
+    progress = get_user_progress(user_id, db_path)
+    test_status = next(
+        item for item in progress["tests"] if int(item["test_number"]) == int(test_number)
+    )
+
+    if not test_status["is_unlocked"]:
+        previous_test = int(test_number) - 1
+        return {
+            "allowed": False,
+            "reason": f"Test {test_number} is locked. Finish all four skills in Test {previous_test} first.",
+            "progress": progress,
+        }
+    if normalized_skill in test_status["completed_skills"]:
+        return {
+            "allowed": False,
+            "reason": f"{normalized_skill.title()} for Test {test_number} has already been completed and cannot be retaken.",
+            "progress": progress,
+        }
+    return {
+        "allowed": True,
+        "reason": "Skill can be started.",
+        "progress": progress,
+    }
+
+
+def record_skill_completion(
+    user_id: int,
+    book_number: int,
+    test_number: int,
+    skill: str,
+    metadata: dict[str, Any] | None = None,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    normalized_skill = _validate_exam_parts(book_number, test_number, skill)
+    status = get_skill_start_status(user_id, book_number, test_number, normalized_skill, db_path)
+    if not status["allowed"]:
+        raise AccessDenied(str(status["reason"]))
+
+    now_iso = _to_iso(_utc_now())
+    metadata_json = json.dumps(metadata or {}, sort_keys=True)
+    init_database(db_path)
+    try:
+        with db_connection(db_path) as conn:
+            conn.execute(
+                """
+                INSERT INTO skill_completions (
+                    user_id,
+                    book_number,
+                    test_number,
+                    skill,
+                    metadata,
+                    completed_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    int(user_id),
+                    int(book_number),
+                    int(test_number),
+                    normalized_skill,
+                    metadata_json,
+                    now_iso,
+                ),
+            )
+    except sqlite3.IntegrityError as exc:
+        raise AccessDenied(
+            f"{normalized_skill.title()} for Test {test_number} has already been completed and cannot be retaken."
+        ) from exc
+
+    return get_user_progress(user_id, db_path)
+

@@ -14,9 +14,12 @@ try:
         consume_desktop_login_request,
         create_desktop_login_request,
         create_user,
+        get_user_progress,
         login,
+        record_skill_completion,
         record_use,
         revoke_session,
+        validate_session,
     )
 except ImportError:  # pragma: no cover - supports uvicorn api_server:app from auth_portal
     from auth_service import (
@@ -27,9 +30,12 @@ except ImportError:  # pragma: no cover - supports uvicorn api_server:app from a
         consume_desktop_login_request,
         create_desktop_login_request,
         create_user,
+        get_user_progress,
         login,
+        record_skill_completion,
         record_use,
         revoke_session,
+        validate_session,
     )
 
 
@@ -53,6 +59,13 @@ class UsageRequest(BaseModel):
 class DesktopLoginConsumeRequest(UsageRequest):
     request_id: str
     consume_use: bool = True
+
+
+class SkillCompletionRequest(BaseModel):
+    book_number: int = 16
+    test_number: int
+    skill: str
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 def _http_error(exc: Exception) -> HTTPException:
@@ -147,3 +160,31 @@ def usage_consume_route(request: UsageRequest, token: str = Depends(bearer_token
         return {"account": authorize_session(token)}
     except (AuthError, AccessDenied) as exc:
         raise _http_error(exc) from exc
+
+@app.get("/progress")
+def progress_route(token: str = Depends(bearer_token)) -> dict[str, Any]:
+    try:
+        session = validate_session(token)
+        return {"progress": get_user_progress(session.user.id)}
+    except (AuthError, AccessDenied) as exc:
+        raise _http_error(exc) from exc
+
+
+@app.post("/progress/complete-skill")
+def complete_skill_route(
+    request: SkillCompletionRequest,
+    token: str = Depends(bearer_token),
+) -> dict[str, Any]:
+    try:
+        session = validate_session(token)
+        progress = record_skill_completion(
+            session.user.id,
+            request.book_number,
+            request.test_number,
+            request.skill,
+            metadata=request.metadata,
+        )
+        return {"progress": progress}
+    except (AuthError, AccessDenied) as exc:
+        raise _http_error(exc) from exc
+

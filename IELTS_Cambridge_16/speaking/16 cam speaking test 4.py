@@ -570,6 +570,13 @@ def next_question():
         # ---- all finished -------------------------------------------------
         speak("Now we finish the IELTS test.")
         generate_final_summary()
+        completion_marker = os.getenv("IELTS_SKILL_COMPLETION_MARKER", "").strip()
+        if completion_marker:
+            try:
+                with open(completion_marker, "w", encoding="utf-8") as marker_file:
+                    marker_file.write("completed\n")
+            except OSError:
+                pass
         root.after(500, root.destroy)
         return
 

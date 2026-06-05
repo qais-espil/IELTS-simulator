@@ -18,7 +18,7 @@ else:
 
 @unittest.skipIf(TestClient is None, f"FastAPI test dependency is missing: {MISSING_DEPENDENCY}")
 class ApiServerTests(unittest.TestCase):
-    def test_signup_desktop_browser_login_and_usage_flow(self):
+    def test_signup_desktop_browser_login_and_progress_flow(self):
         with TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "auth.sqlite"
             with patch.dict("os.environ", {"IELTS_AUTH_DB_PATH": str(db_path)}):
@@ -54,14 +54,27 @@ class ApiServerTests(unittest.TestCase):
                         "request_id": request_id,
                         "action": "api_test_launch",
                         "metadata": {"source": "test"},
+                        "consume_use": False,
                     },
                 )
                 self.assertEqual(approved.status_code, 200)
                 account = approved.json()["account"]
                 self.assertEqual(account["email"], "api@example.com")
                 self.assertTrue(account["launch_granted"])
-                self.assertEqual(account["uses_consumed"], 1)
-                self.assertEqual(account["uses_remaining"], 19)
+                token = account["session_token"]
+
+                progress = client.get("/progress", headers={"Authorization": f"Bearer {token}"})
+                self.assertEqual(progress.status_code, 200)
+                self.assertEqual(progress.json()["progress"]["current_test"], 1)
+
+                complete = client.post(
+                    "/progress/complete-skill",
+                    headers={"Authorization": f"Bearer {token}"},
+                    json={"book_number": 16, "test_number": 1, "skill": "listening"},
+                )
+                self.assertEqual(complete.status_code, 200)
+                test_one = complete.json()["progress"]["tests"][0]
+                self.assertIn("listening", test_one["completed_skills"])
 
                 second_consume = client.post(
                     "/desktop-login/consume",

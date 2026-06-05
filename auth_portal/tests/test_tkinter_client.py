@@ -15,9 +15,9 @@ class TkinterClientTests(unittest.TestCase):
         self.assertFalse(launch_allowed({"can_use_app": False, "upgrade_required": False}))
         self.assertFalse(launch_allowed({"can_use_app": True, "upgrade_required": True}))
 
-    def test_quota_label_formats_free_and_paid_plans(self):
-        self.assertEqual(quota_label({"uses_remaining": 3}), "3 free uses remaining")
-        self.assertEqual(quota_label({"uses_remaining": None}), "Unlimited access")
+    def test_quota_label_formats_seat_access(self):
+        self.assertEqual(quota_label({"uses_remaining": None}), "Seat access active")
+        self.assertEqual(quota_label({"uses_remaining": 3}), "3 uses remaining")
 
     def test_desktop_login_url_adds_request_query_param(self):
         url = _desktop_login_url("request id/123")
@@ -30,21 +30,23 @@ class TkinterClientTests(unittest.TestCase):
         prompt_result = {
             "launch_granted": True,
             "email": "test@example.com",
-            "uses_consumed": 1,
-            "uses_remaining": 19,
+            "user_id": 1,
+            "session_token": "desktop-session",
+            "uses_consumed": 0,
+            "uses_remaining": None,
         }
 
         with patch("auth_portal.tkinter_client.prompt_for_session", return_value=prompt_result):
             account = require_desktop_access(
                 app_name="Test IELTS",
                 action="test_launch",
+                consume_use=False,
             )
 
         self.assertIsNotNone(account)
         self.assertTrue(account["launch_granted"])
         self.assertEqual(account["email"], "test@example.com")
-        self.assertEqual(account["uses_consumed"], 1)
-        self.assertEqual(account["uses_remaining"], 19)
+        self.assertEqual(account["user_id"], 1)
 
 
 if __name__ == "__main__":
