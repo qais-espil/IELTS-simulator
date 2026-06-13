@@ -431,7 +431,7 @@ class IELTSWritingSimulator:
             max_height = 720
 
             img.thumbnail((max_width, max_height), resample_filter)
-            self.loaded_photo = ImageTk.PhotoImage(img)
+            self.loaded_photo = ImageTk.PhotoImage(img, master=self.root)
             self.image_label.configure(image=self.loaded_photo)
             self.left_canvas.configure(scrollregion=self.left_canvas.bbox("all"))
         except Exception:
@@ -634,4 +634,14 @@ class IELTSWritingSimulator:
 
 
 if __name__ == "__main__":
+
+    from pathlib import Path as _IELTSAuthPath
+    import sys as _ielts_auth_sys
+    for _ielts_auth_parent in (_IELTSAuthPath(__file__).resolve().parent, *_IELTSAuthPath(__file__).resolve().parents):
+        if (_ielts_auth_parent / "auth_portal").is_dir():
+            _ielts_auth_sys.path.insert(0, str(_ielts_auth_parent))
+            break
+    from auth_portal.entrypoint_gate import guard_entrypoint as _ielts_guard_entrypoint
+    if _ielts_guard_entrypoint(entrypoint=__file__) is None:
+        raise SystemExit
     IELTSWritingSimulator(default_book="Cambridge_16").run()

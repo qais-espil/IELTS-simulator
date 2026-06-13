@@ -1,50 +1,47 @@
-# Ignore everything by default
-*
-# Ignore everything by default
-*
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Allow traversing into un-ignored directories
-!*/
-# Allow traversing into un-ignored directories
-!*/
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
 
-# Allow code files and project metadata (repo root)
-!*.jpg
-!*.py
-!README.md
-!requirements.txt
-# Allow code files and project metadata (repo root)
-!*.py
-!README.md
-!requirements.txt
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
 
-# Allow the .gitignore file itself
-!.gitignore
-# Allow the .gitignore file itself
-!.gitignore
+# Auth runtime files
+/auth_portal/data/
+/auth_portal/*.log
+/auth_portal/**/*.log
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
 
-# Cambridge IELTS 16 (all skills)
-!IELTS_Cambridge_16/
-!IELTS_Cambridge_16/**
+# Generated local desktop session files
+*desktop_session.json
 
-# Cambridge IELTS 17 (all skills)
-!IELTS_Cambridge_17/
-!IELTS_Cambridge_17/**
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
 
-# Writing test packs (Cambridge 16–19)
-!IELTS_Cambridge_16_17_Writing_image_fixed_updated/
-!IELTS_Cambridge_16_17_Writing_image_fixed_updated/**
-!IELTS_Cambridge_18_Writing_image_fixed/
-!IELTS_Cambridge_18_Writing_image_fixed/**
-!IELTS_Cambridge_19_Writing/
-!IELTS_Cambridge_19_Writing/**
-# Writing test packs (Cambridge 16–19)
-!IELTS_Cambridge_16_17_Writing_image_fixed_updated/
-!IELTS_Cambridge_16_17_Writing_image_fixed_updated/**
-!IELTS_Cambridge_18_Writing_image_fixed/
-!IELTS_Cambridge_18_Writing_image_fixed/**
-!IELTS_Cambridge_19_Writing/
-!IELTS_Cambridge_19_Writing/**
+# Build/package output
+dist/
+build/
+*.egg-info/
+/auth_portal/downloads/*.exe
 
-# Allow the .env file
-!.env
+# Local archives and compressed assets
+compressed/
+answers/

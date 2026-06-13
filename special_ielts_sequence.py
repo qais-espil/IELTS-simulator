@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
+from auth_portal.tkinter_client import require_desktop_access
+
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -158,6 +160,24 @@ def run_writing(test: dict[str, object]) -> None:
 
 
 def main() -> None:
+    access = require_desktop_access(
+        app_name="IELTS Simulator",
+        action="special_ielts_sequence",
+        metadata={
+            "entrypoint": "special_ielts_sequence.py",
+            "tests": [str(test["label"]) for test in TEST_SEQUENCE],
+        },
+    )
+    if access is None:
+        print("Access not granted. IELTS sequence was not started.", flush=True)
+        return
+
+    print(
+        f"Access granted for {access.get('email', 'signed-in user')} "
+        f"({access.get('reason', 'Full permissions granted.')})",
+        flush=True,
+    )
+
     runners = {
         "listening": run_listening,
         "reading": run_reading,

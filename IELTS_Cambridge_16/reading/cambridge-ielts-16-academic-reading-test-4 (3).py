@@ -5045,7 +5045,7 @@ class IELTSReadingApp(tk.Tk):
                     ratio = max_width / float(img.width)
                     new_size = (int(img.width * ratio), max(1, int(img.height * ratio)))
                     img = img.resize(new_size, Image.LANCZOS)
-                self.diagram_photos[cache_key] = ImageTk.PhotoImage(img)
+                self.diagram_photos[cache_key] = ImageTk.PhotoImage(img, master=self)
             else:
                 photo = tk.PhotoImage(data=data)
                 if max_width and photo.width() > max_width:
@@ -5158,7 +5158,7 @@ class IELTSReadingApp(tk.Tk):
         self._q_header_row(q, text)
         box = tk.Frame(self.inner, bg=PANEL_BG)
         box.pack(fill="x", padx=44, pady=(0, 5))
-        var = tk.StringVar(value=self.answers[self.part].get(q, ""))
+        var = tk.StringVar(master=self, value=self.answers[self.part].get(q, ""))
         for opt in options:
             ttk.Radiobutton(
                 box,
@@ -5172,7 +5172,7 @@ class IELTSReadingApp(tk.Tk):
         self._q_header_row(q, text)
         box = tk.Frame(self.inner, bg=PANEL_BG)
         box.pack(fill="x", padx=44, pady=(0, 5))
-        var = tk.StringVar(value=self.answers[self.part].get(q, ""))
+        var = tk.StringVar(master=self, value=self.answers[self.part].get(q, ""))
         cb = ttk.Combobox(box, values=choices, textvariable=var, width=width, state="readonly")
         cb.pack(anchor="w")
         cb.bind("<<ComboboxSelected>>", lambda e, qq=q, v=var: self._save_ans(qq, v.get()))
@@ -5563,7 +5563,7 @@ class IELTSReadingApp(tk.Tk):
                 font=("Segoe UI", 10, "bold"),
                 relief="flat",
             ).pack(side="left", padx=(0, 10))
-            var = tk.BooleanVar(value=letter in saved_letters)
+            var = tk.BooleanVar(master=self, value=letter in saved_letters)
             vars_by_letter[letter] = var
             chk = ttk.Checkbutton(
                 row,
@@ -5580,7 +5580,7 @@ class IELTSReadingApp(tk.Tk):
         self._q_header_row(q, text)
         box = tk.Frame(self.inner, bg=PANEL_BG)
         box.pack(fill="x", padx=44, pady=(0, 5))
-        var = tk.StringVar(value=self.answers[self.part].get(q, ""))
+        var = tk.StringVar(master=self, value=self.answers[self.part].get(q, ""))
         letters = ["A", "B", "C", "D"]
         for letter, opt in zip(letters, options):
             ttk.Radiobutton(
@@ -5840,6 +5840,54 @@ class IELTSReadingApp(tk.Tk):
             return any(user == self._normalise_answer(option) for option in correct_answer)
         return user == self._normalise_answer(correct_answer)
 
+    def _correct_text(self, correct_answer):
+        if isinstance(correct_answer, (list, tuple, set)):
+            return " / ".join(str(item) for item in correct_answer)
+        return str(correct_answer)
+
+    def _all_answers_flat(self):
+        flat = {}
+        for part_answers in self.answers.values():
+            flat.update(part_answers)
+        return flat
+
+    def _score_answers(self):
+        flat = self._all_answers_flat()
+        correct = 0
+        checked = 0
+        details = []
+        grouped_questions = set()
+
+        for qnums, correct_letters in ORDERLESS_ANSWER_GROUPS.items():
+            grouped_questions.update(qnums)
+            user_items = [(q, str(flat.get(q, "")).strip()) for q in qnums]
+            user_letters = [value.upper() for _q, value in user_items if value]
+            checked += len(user_letters)
+            correct_set = set(str(letter).strip().upper() for letter in correct_letters)
+            group_ok = len(user_letters) == len(qnums) and set(user_letters) == correct_set
+            if group_ok:
+                correct += len(qnums)
+            else:
+                correct_group = " / ".join(str(letter) for letter in correct_letters)
+                for q, value in user_items:
+                    details.append(f"{q}. Your answer: {value or '-'} | Correct group answer: {correct_group}")
+
+        for q, correct_answer in ANSWER_KEY.items():
+            if q in grouped_questions:
+                continue
+            user_ans = flat.get(q, "")
+            if str(user_ans).strip():
+                checked += 1
+                if self._answer_matches(user_ans, correct_answer):
+                    correct += 1
+                else:
+                    details.append(f"{q}. Your answer: {user_ans} | Correct: {self._correct_text(correct_answer)}")
+            else:
+                details.append(f"{q}. Your answer: - | Correct: {self._correct_text(correct_answer)}")
+
+        details.sort(key=lambda item: int(item.split(".", 1)[0]))
+        return correct, checked, details
+
     def _submit(self):
         self._store_open_notes_if_any()
         total_ans = sum(1 for part_answers in self.answers.values() for v in part_answers.values() if str(v).strip())
@@ -5849,33 +5897,14 @@ class IELTSReadingApp(tk.Tk):
 
         msg = f"Submission received.\n\nAnswered: {total_ans}/40"
         if ANSWER_KEY:
-            correct = 0
-            checked = 0
-            grouped_questions = set()
-
-            for qnums, correct_letters in ORDERLESS_ANSWER_GROUPS.items():
-                grouped_questions.update(qnums)
-                user_letters = []
-                for part_answers in self.answers.values():
-                    for q in qnums:
-                        val = str(part_answers.get(q, "")).strip()
-                        if val:
-                            user_letters.append(val.upper())
-                checked += len(user_letters)
-                if len(user_letters) == len(qnums) and set(user_letters) == set(correct_letters):
-                    correct += len(qnums)
-
-            for part_answers in self.answers.values():
-                for q, user_ans in part_answers.items():
-                    if q in grouped_questions:
-                        continue
-                    if q in ANSWER_KEY and str(user_ans).strip():
-                        checked += 1
-                        if self._answer_matches(user_ans, ANSWER_KEY[q]):
-                            correct += 1
+            correct, checked, details = self._score_answers()
             msg += f"\nCorrect: {correct}/{len(ANSWER_KEY)}"
             if checked < len(ANSWER_KEY):
                 msg += f"\nChecked answered questions: {checked}"
+            if details:
+                msg += "\n\nReview:\n" + "\n".join(details[:18])
+                if len(details) > 18:
+                    msg += f"\n...and {len(details) - 18} more."
         else:
             msg += "\n\nNo answer key is embedded, so this app only counts answered questions."
 
@@ -5904,5 +5933,15 @@ class IELTSReadingApp(tk.Tk):
 
 
 if __name__ == "__main__":
+
+    from pathlib import Path as _IELTSAuthPath
+    import sys as _ielts_auth_sys
+    for _ielts_auth_parent in (_IELTSAuthPath(__file__).resolve().parent, *_IELTSAuthPath(__file__).resolve().parents):
+        if (_ielts_auth_parent / "auth_portal").is_dir():
+            _ielts_auth_sys.path.insert(0, str(_ielts_auth_parent))
+            break
+    from auth_portal.entrypoint_gate import guard_entrypoint as _ielts_guard_entrypoint
+    if _ielts_guard_entrypoint(entrypoint=__file__) is None:
+        raise SystemExit
     app = IELTSReadingApp()
     app.mainloop()
