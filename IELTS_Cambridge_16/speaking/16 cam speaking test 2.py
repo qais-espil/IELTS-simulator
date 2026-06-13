@@ -28,6 +28,7 @@ if _ielts_guard_entrypoint(entrypoint=__file__) is None:
 from elevenlabs import ElevenLabs               # ElevenLabs API (placeholder)
 import ollama                                   # Ollama client (placeholder)
 from langchain_core.prompts import ChatPromptTemplate
+from speaking_feedback_table import save_feedback_reports
 # ----------------------------------------------------------------------
 # 2️⃣  API credentials & clients
 # ----------------------------------------------------------------------
@@ -284,6 +285,16 @@ part3_language_prompt = ChatPromptTemplate.from_template(
     )
 )
 
+proofread_answer_prompt = ChatPromptTemplate.from_template(
+    (
+        "Proofread the IELTS speaking answer below. Keep the candidate's original "
+        "meaning and first-person voice. Fix grammar, word choice, punctuation, "
+        "and sentence flow. Return only the corrected answer, with no labels or notes.\n\n"
+        "Candidate Transcript:\n"
+        "{candidate_transcript}\n"
+    )
+)
+
 # ----------------------------------------------------------------------
 # 7️⃣  LLM wrapper (adds a tiny system prompt)
 # ----------------------------------------------------------------------
@@ -299,6 +310,16 @@ def get_feedback(prompt_template: ChatPromptTemplate, transcript: str) -> str:
     except Exception as exc:  # pragma: no cover
         return f"[Error contacting Ollama]: {exc}"
 
+
+def proofread_answer(transcript: str) -> str:
+    """Return a corrected version of one transcribed answer."""
+    if not transcript.strip():
+        return ""
+    proofread = get_feedback(proofread_answer_prompt, transcript).strip()
+    if proofread.startswith("[Error"):
+        return ""
+    return proofread
+
 # ----------------------------------------------------------------------
 # 8️⃣  TTS, timers & audio recording (silence‑detection)
 # ----------------------------------------------------------------------
@@ -311,6 +332,10 @@ silence_threshold = 0.001  # RMS below this is considered quiet
 silence_duration = 5.0    # seconds of continuous quiet → auto‑skip
 silence_start_time = None
 current_wav_path = None
+current_answer_index = None
+processing_lock = threading.Lock()
+processing_started: set[int] = set()
+processing_threads: list[threading.Thread] = []
 
 
 def speak(text: str) -> float:
@@ -322,12 +347,13 @@ def speak(text: str) -> float:
     return time.time() - start
 
 
-def start_recording(filename: str) -> None:
+def start_recording(filename: str, answer_index: int | None = None) -> None:
     """Begin recording audio (silence detection enabled)."""
-    global recording, recorded_chunks, stream, current_wav_path, silence_start_time
+    global recording, recorded_chunks, stream, current_wav_path, current_answer_index, silence_start_time
     recording = True
     recorded_chunks = []
     current_wav_path = filename
+    current_answer_index = answer_index
     silence_start_time = None
 
     stream = sd.InputStream(samplerate=fs, channels=1, callback=audio_callback)
@@ -377,9 +403,7 @@ def audio_callback(indata, frames, time_info, status) -> None:
     elif time.time() - silence_start_time >= silence_duration:
         # ---- 5 seconds of silence → treat as “skip” ----------------
         def trigger_skip():
-            stop_recording()
-            launch_feedback_for_current_answer()
-            proceed_to_next()
+            finish_current_answer_and_continue()
 
         # cancel any normal countdown first
         if timer_after_id:
@@ -479,17 +503,12 @@ def start_part2_speaking(question: str, answer_index: int):
     speak(f"Now speak on this topic for {duration} seconds.")
 
     wav_path = os.path.join(ANSWERS_FOLDER, f"answer_{answer_index}.wav")
-    start_recording(wav_path)
+    start_recording(wav_path, answer_index)
 
-    # When the speaking timer ends, stop recording, process the answer, go on.
     countdown(
         duration,
         mode="Speaking",
-        callback=lambda: (
-            stop_recording(),
-            threading.Thread(target=process_answer, args=(wav_path, answer_index), daemon=True).start(),
-            proceed_to_next(),
-        ),
+        callback=finish_current_answer_and_continue,
     )
 
 
@@ -518,14 +537,24 @@ def clean_for_tts(raw: str) -> str:
 
 def launch_feedback_for_current_answer():
     """Spawn a background thread that runs transcription + LLM feedback."""
-    if current_wav_path is None:
+    global current_wav_path, current_answer_index
+
+    wav_path = current_wav_path
+    answer_index = current_answer_index
+    current_wav_path = None
+    current_answer_index = None
+
+    if wav_path is None or answer_index is None:
         return
-    # The index of the answer we have just recorded is ``i‑1`` because
-    # ``i`` already points to the *next* question.
-    answer_index = i - 1
-    threading.Thread(
-        target=process_answer, args=(current_wav_path, answer_index), daemon=True
-    ).start()
+
+    with processing_lock:
+        if answer_index in processing_started:
+            return
+        processing_started.add(answer_index)
+
+    thread = threading.Thread(target=process_answer, args=(wav_path, answer_index), daemon=True)
+    processing_threads.append(thread)
+    thread.start()
 
 
 def process_answer(wav_path: str, answer_index: int) -> None:
@@ -546,12 +575,15 @@ def process_answer(wav_path: str, answer_index: int) -> None:
     else:
         content_fb = language_fb = "No feedback (unknown part)."
 
+    proofread_text = proofread_answer(transcript)
+
     entry = {
         "index": answer_index,
         "question": questions[answer_index],
         "part": part,
         "wav_path": wav_path,
         "transcript": transcript,
+        "proofread_text": proofread_text,
         "feedback_raw": f"{content_fb}\n\n{language_fb}",
         "feedback_clean": clean_for_tts(f"{content_fb}\n\n{language_fb}"),
     }
@@ -564,13 +596,26 @@ def process_answer(wav_path: str, answer_index: int) -> None:
 i = 0  # current question index (global)
 
 
+def finish_current_answer_and_continue():
+    """Stop the active recording, process it once, and move to the next question."""
+    if not recording and current_wav_path is None:
+        return
+
+    stop_recording()
+    launch_feedback_for_current_answer()
+    next_question()
+
+
 def next_question():
-    """Advance to the next question, set up TTS/recording or the Part 2 flow."""
+    """Advance to the next question, set up TTS/recording or the Part 2 flow."""
     global i
 
     if i >= len(questions):
         # ---- all finished -------------------------------------------------
         speak("Now we finish the IELTS test.")
+        for thread in list(processing_threads):
+            if thread.is_alive():
+                thread.join()
         generate_final_summary()
         completion_marker = os.getenv("IELTS_SKILL_COMPLETION_MARKER", "").strip()
         if completion_marker:
@@ -582,7 +627,8 @@ def next_question():
         root.after(500, root.destroy)
         return
 
-    q = questions[i]
+    answer_index = i
+    q = questions[answer_index]
     part = QA_DICT[q]["part"]
 
     # ----- show part intro once -------------------------------------------------
@@ -597,45 +643,50 @@ def next_question():
 
     label.config(text=f"{part}: {q}")
 
-    # ----- Part 2 has a special workflow ----------------------------------------
+    # ----- Part 2 has a special workflow ----------------------------------------
     if part == "Part 2":
-        schedule_part2_preparation(q, i)
+        schedule_part2_preparation(q, answer_index)
         i += 1
         return
 
     # ----- Normal parts (1 & 3) ------------------------------------------------
-    def tts_and_record():
-        tts_dur = speak(q)
+    def tts_and_record(question: str, idx: int, allowed_seconds: int):
+        tts_dur = speak(question)
         print(f"[TTS] Question took {tts_dur:.2f}s")
-        wav_file = os.path.join(ANSWERS_FOLDER, f"answer_{i}.wav")
-        start_recording(wav_file)
+        wav_file = os.path.join(ANSWERS_FOLDER, f"answer_{idx}.wav")
+        start_recording(wav_file, idx)
 
-        # When the speaking timer expires:
         countdown(
-            max_seconds,
+            allowed_seconds,
             mode="Speaking",
-            callback=lambda: (
-                stop_recording(),
-                threading.Thread(target=process_answer, args=(wav_file, i), daemon=True).start(),
-                proceed_to_next(),
-            ),
+            callback=finish_current_answer_and_continue,
         )
 
-    threading.Thread(target=tts_and_record, daemon=True).start()
+    threading.Thread(
+        target=tts_and_record,
+        args=(q, answer_index, max_seconds),
+        daemon=True,
+    ).start()
     i += 1
 
 
 def proceed_to_next():
-    """Called by the “Skip / Next” button – stops recording and moves on."""
-    if recording:
-        stop_recording()
-    launch_feedback_for_current_answer()
+    """Called by the Skip / Next button - stops recording and moves on."""
+    global timer_after_id
+
+    if recording or current_wav_path is not None:
+        finish_current_answer_and_continue()
+        return
+
+    if timer_after_id:
+        try:
+            root.after_cancel(timer_after_id)
+        except tk.TclError:
+            pass
+        timer_after_id = None
     next_question()
 
 
-# ----------------------------------------------------------------------
-# 1️⃣3️⃣  FINAL‑SUMMARY PROMPT & helper (full, not truncated)
-# ----------------------------------------------------------------------
 FINAL_SUMMARY_PROMPT = """
 You are an IELTS examiner. Using the **already‑generated part‑wise feedback**
 (for Parts 1, 2 and 3) write a concise overall report that ONLY covers the
@@ -757,25 +808,10 @@ def _save_all_feedback_to_txt(final_report: str) -> None:
     <final_report>
     ────────────────────────────────────────
     """
-    feedback_path = os.path.join(ANSWERS_FOLDER, "feedback.txt")
-
-    with open(feedback_path, "w", encoding="utf-8") as fp:
-        # ---- per‑answer blocks -------------------------------------------
-        for entry in answers_log:
-            fp.write("─" * 40 + "\n")
-            fp.write(f"ANSWER {entry['index']} – {entry['part']}\n")
-            fp.write(f"Question: {entry['question']}\n")
-            fp.write(f"Transcript: {entry['transcript']}\n")
-            fp.write("Feedback:\n")
-            fp.write(entry["feedback_raw"].strip() + "\n\n")
-
-        # ---- final report ------------------------------------------------
-        fp.write("─" * 40 + "\n")
-        fp.write("FINAL OVERALL REPORT\n")
-        fp.write(final_report.strip() + "\n")
-        fp.write("─" * 40 + "\n")
-
-    print(f"[✅] All feedback saved to → {feedback_path}")
+    reports = save_feedback_reports(ANSWERS_FOLDER, answers_log, final_report)
+    print(f"[OK] Feedback saved to -> {reports['feedback_txt']}")
+    print(f"[OK] Feedback table CSV -> {reports['feedback_csv']}")
+    print(f"[OK] Feedback table HTML -> {reports['feedback_html']}")
 
 
 def generate_final_summary():

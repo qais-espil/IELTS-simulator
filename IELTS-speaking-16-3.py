@@ -79,6 +79,7 @@ if _ielts_guard_entrypoint(entrypoint=__file__) is None:
 from elevenlabs import ElevenLabs               # ElevenLabs API (placeholder)
 import ollama                                   # Ollama client (placeholder)
 from langchain_core.prompts import ChatPromptTemplate
+from speaking_feedback_table import save_feedback_reports
 # ----------------------------------------------------------------------
 # 2) API credentials & clients
 # ----------------------------------------------------------------------
@@ -380,6 +381,16 @@ part3_language_prompt = ChatPromptTemplate.from_template(
     )
 )
 
+proofread_answer_prompt = ChatPromptTemplate.from_template(
+    (
+        "Proofread the IELTS speaking answer below. Keep the candidate's original "
+        "meaning and first-person voice. Fix grammar, word choice, punctuation, "
+        "and sentence flow. Return only the corrected answer, with no labels or notes.\n\n"
+        "Candidate Transcript:\n"
+        "{candidate_transcript}\n"
+    )
+)
+
 # ----------------------------------------------------------------------
 # 7️⃣  LLM wrapper (adds a tiny system prompt)
 # ----------------------------------------------------------------------
@@ -394,6 +405,16 @@ def get_feedback(prompt_template: ChatPromptTemplate, transcript: str) -> str:
         return resp["message"]["content"]
     except Exception as exc:  # pragma: no cover
         return f"[Error contacting Ollama]: {exc}"
+
+
+def proofread_answer(transcript: str) -> str:
+    """Return a corrected version of one transcribed answer."""
+    if not transcript.strip():
+        return ""
+    proofread = get_feedback(proofread_answer_prompt, transcript).strip()
+    if proofread.startswith("[Error"):
+        return ""
+    return proofread
 
 # ----------------------------------------------------------------------
 # 8️⃣  TTS, timers & audio recording (silence‑detection)
@@ -949,12 +970,15 @@ def process_answer(wav_path: str, answer_index: int) -> None:
         else:
             content_fb = language_fb = "No feedback (unknown part)."
 
+    proofread_text = proofread_answer(transcript)
+
     entry = {
         "index": answer_index,
         "question": question,
         "part": part,
         "wav_path": wav_path,
         "transcript": transcript,
+        "proofread_text": proofread_text,
         "transcription_seconds": transcription_seconds,
         "pronunciation_report": pronunciation_report,
         "feedback_raw": f"{content_fb}\n\n{language_fb}",
@@ -1229,42 +1253,10 @@ def _save_all_feedback_to_txt(final_report: str) -> None:
     <final_report>
     ────────────────────────────────────────
     """
-    feedback_path = os.path.join(ANSWERS_FOLDER, "feedback.txt")
-
-    with open(feedback_path, "w", encoding="utf-8") as fp:
-        # ---- per‑answer blocks -------------------------------------------
-        for entry in answers_log:
-            fp.write("-" * 40 + "\n")
-            fp.write(f"ANSWER {entry['index']} - {entry['part']}\n")
-            fp.write(f"Question: {entry['question']}\n")
-            fp.write(f"Audio: {entry.get('wav_path', '')}\n")
-            fp.write(f"Transcript: {entry['transcript']}\n")
-            if entry.get("transcription_seconds") is not None:
-                fp.write(f"ElevenLabs transcription time: {entry['transcription_seconds']:.2f} seconds\n")
-
-            pron = entry.get("pronunciation_report") or {}
-            if pron:
-                fp.write("Pronunciation report:\n")
-                fp.write(f"  Status: {'OK' if pron.get('ok') else 'FAILED/SKIPPED'}\n")
-                if pron.get("response_seconds") is not None:
-                    fp.write(f"  Colab response time: {pron.get('response_seconds')} seconds\n")
-                if pron.get("zip_path"):
-                    fp.write(f"  ZIP: {pron.get('zip_path')}\n")
-                if pron.get("extract_dir"):
-                    fp.write(f"  Extracted folder: {pron.get('extract_dir')}\n")
-                if pron.get("error"):
-                    fp.write(f"  Error: {pron.get('error')}\n")
-
-            fp.write("Feedback:\n")
-            fp.write(entry["feedback_raw"].strip() + "\n\n")
-
-        # ---- final report ------------------------------------------------
-        fp.write("-" * 40 + "\n")
-        fp.write("FINAL OVERALL REPORT\n")
-        fp.write(final_report.strip() + "\n")
-        fp.write("-" * 40 + "\n")
-
-    safe_print(f"[OK] All feedback saved to -> {feedback_path}")
+    reports = save_feedback_reports(ANSWERS_FOLDER, answers_log, final_report)
+    safe_print(f"[OK] Feedback saved to -> {reports['feedback_txt']}")
+    safe_print(f"[OK] Feedback table CSV -> {reports['feedback_csv']}")
+    safe_print(f"[OK] Feedback table HTML -> {reports['feedback_html']}")
 
 
 def generate_final_summary():
