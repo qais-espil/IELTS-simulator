@@ -1,0 +1,740 @@
+URL: https://engnovate.com/ielts-reading-tests/cambridge-ielts-19-academic-reading-test-4/
+TITLE: Cambridge IELTS 19 Academic Reading Test 4
+
+PASSAGES
+================================================================================
+Part 1: Part 1
+--------------------------------------------------------------------------------
+
+
+Part 2: Part 2
+--------------------------------------------------------------------------------
+
+
+Part 3: Part 3
+--------------------------------------------------------------------------------
+
+
+QUESTION BLOCKS
+================================================================================
+Part 1 | Questions 1-13 | Type: unknown
+--------------------------------------------------------------------------------
+questions 1-13
+Part 2
+Practice Skimming (1x)
+-
++
+Read the text and answer
+
+Part 2 | Questions 14-26 | Type: unknown
+--------------------------------------------------------------------------------
+questions 14-26
+Part 3
+Practice Skimming (1x)
+-
++
+Read the text and answer
+
+Part 3 | Questions 27-40 | Type: unknown
+--------------------------------------------------------------------------------
+questions 27-40
+The impact of climate change on butterflies in Britain
+According to conservationists, populations of around two thirds of butterfly species have declined in Britain over the past 40 years. If this trend continues, it might have unpredictable knock-on effects for other species in the ecosystem. Butterfly eggs develop into caterpillars and these insects, which are the second stage in a new butterfly’s lifecycle, consume vast quantities of plant material, and in turn act as prey for birds as well as bats and other small mammals. Only by arming themselves with an understanding of why butterfly numbers are down can conservationists hope to halt or reverse the decline.
+Butterflies prefer outdoor conditions to be ‘just right’, which means neither too hot nor too cold. Under the conditions of climate change, the temperature at any given time in summer is generally getting warmer, leaving butterflies with the challenge of how to deal with this. One of the main ways in which species are ensuring conditions suit them is by changing the time of year at which they are active and reproduce. Scientists refer to the timing of such lifecycle events as ‘phenology’, so when an animal or plant starts to do something earlier in the year than it usually does, it is said to be ‘advancing its phenology’.
+These advances have been observed already in a wide range of butterflies – indeed, most species are advancing their phenology to some extent. In Britain, as the average spring temperature has increased by roughly 0.5°C over the past 20 years, species have advanced by between three days and a week on average, to keep in line with cooler temperatures. Is this a sign that butterflies are well equipped to cope with climate change, and readily adjust to new temperatures? Or are these populations under stress, being dragged along unwillingly by unnaturally fast changes? The answer is still unknown, but a new study is seeking to answer these questions.
+First, the researchers pulled together data from millions of records that had been submitted by butterfly enthusiasts-people who spend their free time observing the activities of different species. This provided information on 130 species of butterflies in Great Britain every year for a 20-year period. They then estimated the abundance and distribution of each species across this time, along with how far north in the country they had moved. The data also, crucially, allowed researchers to estimate subtle changes in what time of the year each species was changing into an adult butterfly.
+Analyzing the trends in each variable, the researchers discovered that species with more flexible lifecycles were more likely to be able to benefit from an earlier emergence driven by climate change. Some species are able to go from caterpillar to butterfly twice or more per year, so that the individual butterflies you see flying in the spring are the grandchildren or great-grandchildren of the individuals seen a year previously.
+Among these species, researchers observed that those which have been advancing their phenology the most over the 20-year study period also had the most positive trends in abundance, distribution and northwards extent. For these species, such as Britain’s tiniest butterfly, the dainty Small Blue, whose colonies are up to a hundred strong, some develop into butterflies early in spring, allowing their summer generations to complete another reproductive cycle by autumn so that more population growth occurs.
+Other species, however, are less flexible and restricted to a single reproductive cycle per year. For these species, there was no evidence of any benefit to emerging earlier. Indeed, worryingly, it was found that the species in this group that specialize in very specific habitat types, often related to the caterpillar’s preferred diet, actually tended to be most at harm from advancing phenology. The beautiful High Brown Fritillary, often described as Britain’s most endangered butterfly, is in this group. It is found only in coppiced woodland and limestone pavement habitats. It is also a single-generation butterfly that has advanced its phenology. This suggests that climate change, while undoubtedly not the sole cause, might have played a part in the downfall of this species.
+All is not lost, however. Many of Britain’s single-generation species show the capacity, in continental Europe, to add a second generation in years that are sufficiently warm. Therefore, as the climate continues to warm, species like the Silver-studded Blue might be able to switch to multiple generations in the UK as well, and so begin to extract benefits from the additional warmth, potentially leading to population increases.
+More immediately, conservationists can arm themselves with all this knowledge to spot the warning signs of species that may be at risk. The White Admiral of southern England, a much sought-after butterfly, experienced a significant increase in numbers from the 1920s but has shown a considerable decline in the past 20 years. This may be because the caterpillar exists solely on a diet of a plant called honeysuckle. But it is also likely to be due to climate change.
+Deep-sea Mining
+Bacteria from the ocean floor can beat superbugs and cancer. But habitats are at risk from the hunger for marine minerals
+A
+When Professor Mat IJpton found that a microbe from a deep-sea sponge was killing pathogenic bugs in his laboratory, he realised it could be a breakthrough in the fight against antibiotic-resistant superbugs, which are responsible for thousands of deaths a year in the UK alone. Further tests confirmed that an antibiotic from the sponge bacteria, found living more than 700 metres under the sea at the Rockall trough in the north-east Atlantic, was previously unknown to science, boosting its potential as a life-saving medicine. But Upton, and other scientists who view the deep ocean and its wealth of unique and undocumented species as a prospecting ground for new medicines, fear such potential will be lost in the rush to exploit the deep sea’s equally rich metal and mineral resources.
+B
+‘We’re looking at the bioactive potential of marine resources, to see if there are any more medicines or drugs down there before we destroy it for ever,’ says Upton, a medical microbiologist at the University of Plymouth. Ile is among many scientists urging a halt to deep-sea mining, asking for time to weigh up the pros and cons. ‘In sustainability terms, this could be a better way of exploiting the economic potential of the deep sea,’ he argues. Oceanographers using remotely operated vehicles have spotted many new species. Among them have been sea cucumbers with tails allowing them to sail along the ocean floor, and a rare ‘Dumbo’octopus, found 3,000 metres under the Pacific Ocean, off the coast of California. Any one of these could offer lifesaving potential. Upton estimates it could take up to a decade for a newly discovered antibiotic to become a medicine but the race towards commercial mining in the ocean abyss has already begun.
+C
+The deep sea contains more nickel, cobalt and rare earth metals than all land reserves combined, according to the US Geological Survey. Mining corporations argue that deep-sea exploration could help diversify the supply of metals and point to the fact that demand for resources such as copper, aluminum, cobalt for electric car batteries and other metals to power technology and smartphones, is soaring. They say that deep-sea mining could yield far superior ore to land mining with little, if any, waste. Different methods of extraction exist, but most involve employing some form of converted machinery previously used in terrestrial mining to excavate materials from the sea floor, at depths of up to 6,000 meters, then drawing a seawater slurry, containing rock and other solid particles, from the sea floor to ships on the surface. The slurry is then ‘de-watered ’ and transferred to another vessel for shipping. Extracted seawater is pumped back down and discharged close to the sea floor.
+D
+But environmental and legal groups have urged caution, arguing there are potentially massive and unknown ramifications for the environment and for nearby communities, and that the global regulatory framework is not yet drafted. ‘Despite arising in the last half century, the “new global gold rush” of deep-sea mining shares many features with past resource scrambles -including a general disregard for environmental and social impacts, and the marginalisation of indigenous peoples and their rights,a paper, written by Julie Hunter and Julian Aguon, from Blue Ocean Law,and Pradeep Singh, from the Center for Marine Environmental Sciences, Bremen, argues, ‘flic authors say that knowledge of the deep seabed remains extremely limited.‘The surface of the Moon, Mars and even Venus have all been mapped and studied in much greater detail, leading marine scientists to commonly remark that, with respect to the deep sea, “We don’t yet know what we need to know”.
+E
+Scientific research-including a recent paper in Marine Policy journal has suggested the deep seabed, and hydrothermal vents, which are created when seawater meets volcanic magma, have crucial impacts upon biodiversity and the global climate. The mineral-rich vents and their surrounds are also home to many well-known animals including crustaceans, tubeworms, clams, slugs, anemones and fish. ‘It is becoming increasingly clear that deep- sea mining poses a grave threat to these vital seabed functions,’ the paper says. ‘Extraction methods would produce large sediment plumes and involve the discharge of waste back into the ocean, significantly disturbing seafloor environments,’ the paper continues.‘On deep sea vents, scientists are clear,’ says Dr Jon Copley of the National Oceanography Centre, Southampton: ‘We don’t want mining on them.’
+F
+The oceans occupy around 70% of the planet and arc relatively unexplored, says Mike Johnston, chief executive of Nautilus, a Canadian underwater exploration company: ‘It makes sense to explore this untapped potential in an environmentally sustainable way, instead of continually looking at the fast depleting land resources of the planet to meet society’s rising needs.’Those leading the global rush to place giant mining machines thousands of metres below the sea surface say the environmental impacts will be far lower than on land. But critics say exotic and little-known ecosystems in the deep oceans could be destroyed and must be protected. ‘Mining will be the greatest assault on deep-sea ecosystems ever inflicted by humans,’ according to hydrothermal vent expert Vcrena TunniclifTe, at the University of Victoria in Canada. She argues that active vents must be off-limits for mining to protect the new knowledge and biotechnology spin-offs they can deliver, and that strict controls must be in place elsewhere.
+The Unselfish Gene
+A psychologist gives his view on how humans became self-centred
+There has long been a general assumption that human beings are essentially selfish. We’re apparently ruthless, with strong impulses to compete against each other for resources and to accumulate power and possessions. If we are kind to one another, it’s usually because we have ulterior motives. If we are good, it’s only because we have managed to control and transcend our innate selfishness and brutality.
+This bleak view of human nature is closely associated with the science writer Richard Dawkins, whose 1976 book The Selfish Gene became popular because it fitted so well with-and helped to justify-the competitive and individualistic ethos that was so prevalent in late 20th-century societies. Like many others, Dawkins justifies his views with reference to the field of evolutionary psychology. Evolutionary psychology theorises that present-day human traits developed in prehistoric times, during what is termed the ‘environment of evolutionary adaptedness’.
+Prehistory is usually seen as a period of intense competition, when life was such a brutal battle that only those with traits such as selfishness, aggression and ruthlessness survived. And because survival depended on access to resources – such as rivers, forests and animals – there was bound to be conflict between rival groups, which led to the development of traits such as racism and warfare. This seems logical. But, in fact, the assumption on which this all rests – that prehistoric life was a desperate struggle for survival – is false.
+It’s important to remember that in the prehistoric era, the world was very sparsely populated. According to some estimates, around 15,000 years ago, the population of Europe was only 29,000, and the population of the whole world was less than half a million. Humans at that time were hunter-gatherers: people who lived by hunting wild animals and collecting wild plants. With such small population densities, it seems unlikely that prehistoric hunter-gatherer groups had to compete against each other for resources or had any need to develop ruthlessness and competitiveness, or to go to war.
+There is significant evidence to back this notion from contemporary hunter-gatherer groups, who live in the same way as prehistoric humans did. As the anthropologist Bruce Knauft has remarked, hunter-gatherers are characterized by ‘extreme political and sexual egalitarianism’. Knauft has observed that individuals in such groups don’t accumulate property or possessions and have an ethical obligation to share everything. They also have methods of preserving egalitarianism by ensuring that disparities of status don’t arise.
+The !Kung people of southern Africa, for example, swap arrows before going hunting and when an animal is killed, the acclaim does not go to the person who fired the arrow, but to the person the arrow belongs to. And if a person becomes too domineering, the other members of the group ostracise them, exiling the offender from society. Typically in such groups, men do not dictate what women do. Women in hunter-gatherer groups worldwide often benefit from a high level of autonomy, being able to select their own marriage partners, decide what work they do and work whenever they choose to. And if a marriage breaks down, they have custody rights over their children.
+Many anthropologists believe that societies such as the !Kung were normal until a few thousand years ago, when population growth led to the development of agriculture and a settled lifestyle. In view of the above, there seems little reason to assume that traits such as racism, warfare and male domination should have been selected by evolution-as they would have been of little benefit in the prehistoric era. Individuals who behaved selfishly and ruthlessly would be less likely to survive, since they would have been ostracised from their groups.
+It makes more sense, then, to see traits such as cooperation, egalitarianism, altruism and peacefulness as innate characteristics of human beings. These were the traits that were prevalent in human life for tens of thousands of years. So presumably these traits are still strong in us now.
+But if prehistoric life wasn’t really as brutal as has often been assumed, why do modern humans behave so selfishly and ruthlessly? Perhaps these negative traits should be seen as a later development, the result of environmental and psychological factors. Research has shown repeatedly that when the natural habitats of primates such as apes and gorillas are disrupted, they tend to become more violent and hierarchical.
+So, it could well be that the same thing has happened to us. I believe that the end of the hunter-gatherer lifestyle and the advent of farming was connected to a psychological change that occurred in some groups of people. There was a new sense of individuality and separateness, which led to a new selfishness, and ultimately to hierarchical societies, patriarchy and warfare. At any rate, these negative traits appear to have developed so recently that it doesn’t seem feasible to explain them in adaptive or evolutionary terms.
+
+Part 1 | Questions 1-6 | Type: true_false_not_given
+--------------------------------------------------------------------------------
+Questions 1-6
+Do the following statements agree with the information given in Reading Passage?
+In boxes on your answer sheet, write
+TRUE
+if the statement agrees with the information
+FALSE
+if the statement contradicts the information
+NOT GIVEN
+if there is no information on this
+1
+Forty years ago, there were fewer butterflies in Britain than at present.
+A
+TRUE
+B
+FALSE
+C
+NOT GIVEN
+2
+Caterpillars are eaten by a number of different predators.
+A
+TRUE
+B
+FALSE
+C
+NOT GIVEN
+3
+‘Phenology’ is a term used to describe a creature’s ability to alter the location of a lifecycle event.
+A
+TRUE
+B
+FALSE
+C
+NOT GIVEN
+4
+Some species of butterfly have a reduced lifespan due to spring temperature increases.
+A
+TRUE
+B
+FALSE
+C
+NOT GIVEN
+5
+There is a clear reason for the adaptations that butterflies are making to climate change.
+A
+TRUE
+B
+FALSE
+C
+NOT GIVEN
+6
+The data used in the study was taken from the work of amateur butterfly watchers.
+A
+TRUE
+B
+FALSE
+C
+NOT GIVEN
+
+Part 1 | Questions 7-13 | Type: notes_completion
+--------------------------------------------------------------------------------
+Questions 7-13
+Complete the notes below.
+Choose ONE WORD ONLY from the passage for each answer.
+Write your answers in boxes on your answer sheet.
+The Small Blue
+* lives in large
+7
+* first appears at the start of
+8
+* completes more than one reproductive cycle per year
+The High Brown Fritillary
+*has one reproductive cycle
+*is considered to be more
+9
+than other species
+*its caterpillars occupy a limited range of
+10
+The Silver-studded Blue
+*is already able to reproduce twice a year in warm areas of
+11
+The White Admiral
+*is found in
+12
+areas of England
+*both climate change and the
+13
+of the caterpillar are possible reasons for decline
+
+Part 2 | Questions 14-17 | Type: unknown
+--------------------------------------------------------------------------------
+Questions 14-17
+Reading Passage has six paragraphs,
+A-F
+.
+Which paragraph contains the following information?
+Write the correct letter,
+A-F
+, in boxes on your answer sheet.
+A
+B
+C
+D
+E
+F
+14
+reference to the rapidly increasing need for one raw material in the transport industry
+15
+a rough estimate of the area of the Earth covered by the oceans
+16
+how a particular underwater habitat, where minerals and organisms co-exist, is formed
+17
+reference to the fact that the countries of the world have yet to agree on rules for the exploration of the seabed
+
+Part 2 | Questions 18-23 | Type: matching_list
+--------------------------------------------------------------------------------
+Questions 18-23
+Look at the following statements and the list of people below.
+Match each statement with the correct person or people,
+A-E
+.
+Write the correct letter,
+A-E
+, in boxes on your answer sheet.
+NB
+You may use any letter more than once.
+List of People
+A
+Professor Mat Upton
+B
+Julie Hunter, Julian Aguon and Pradeep Singh
+C
+Dr Jon Copley
+D
+Mike Johnston
+E
+Verena Tunnicliffe
+A
+B
+C
+D
+E
+18
+A move away from the exploration of heavily mined reserves on land is a good idea.
+19
+The negative effects of undersea exploration on local areas and their inhabitants are being ignored.
+20
+There are more worthwhile things to extract from the sea than minerals.
+21
+No other form of human exploration will have such a destructive impact on marine life as deep-sea mining.
+22
+More is known about outer space than about what lies beneath the oceans.
+23
+There is one marine life habitat where experts agree mining should not take place.
+
+Part 2 | Questions 24-26 | Type: summary_completion
+--------------------------------------------------------------------------------
+Questions 24-26
+Complete the summary below.
+Choose
+ONE WORD ONLY
+from the passage for each answer.
+Write your answers in boxes on your answer sheet.
+Mining the sea floor
+Mining corporations believe that the mineral resources lying under the sea may be superior to those found in the earth. They also say that these can be removed without producing much
+24
+.
+The extraction is often done by adapting the
+25
+that has already been used to work on land. The method of excavation involves removing the seawater from the slurry that is brought up to ships and returning it to the seabed. However, concerned groups strongly believe that
+26
+is necessary due to the possible number of unidentified consequences.
+
+Part 3 | Questions 27-30 | Type: mcq
+--------------------------------------------------------------------------------
+Questions 27-30
+Choose the correct letter, A, B, C or D.
+Write the correct letter in boxes on your answer sheet.
+27
+What is the writer doing in the first paragraph?
+A
+setting out two opposing views about human nature
+B
+justifying his opinion about our tendency to be greedy
+C
+describing a commonly held belief about people’s behaviour
+D
+explaining why he thinks that humans act in a selfish manner
+28
+What point is made about Richard Dawkins’ book The Selfish Gene?
+A
+Its appeal lay in the radical nature of its ideas.
+B
+Its success was due to the scientific support it offered.
+C
+It presented a view that was in line with the attitudes of its time.
+D
+It took an innovative approach to the analysis of human psychology.
+29
+What does the writer suggest about the prehistoric era in the fourth paragraph?
+A
+Societies were more complex than many people believe.
+B
+Supplies of natural resources were probably relatively plentiful.
+C
+Most estimates about population sizes are likely to be inaccurate.
+D
+Humans moved across continents more than was previously thought.
+30
+The writer refers to Bruce Knauft’s work as support for the idea that
+A
+selfishness is a relatively recent development in human societies.
+B
+only people in isolated communities can live in an unselfish manner.
+C
+very few lifestyles have survived unchanged since prehistoric times.
+D
+hunter-gatherer cultures worldwide are declining in number.
+
+Part 3 | Questions 31-35 | Type: summary_completion
+--------------------------------------------------------------------------------
+Questions 31-35
+Complete the summary below.
+Choose ONE WORD ONLY from the passage for each answer.
+Write your answers in boxes on your answer sheet.
+Contemporary hunter-gatherer societies
+Bruce Knauft’s research shows that contemporary hunter-gatherer societies tend to exhibit a high level of
+31
+in all areas of life. In these cultures, distributing resources fairly among all members is a moral obligation. These societies also employ strategies to prevent differences in
+32
+occurring: for example, the !Kung follow a custom whereby the credit for one person’s success at
+33
+is given to another member of the group. Individuals who behave in a
+34
+manner are punished by being excluded from the group, and women have a considerable amount of
+35
+in choices regarding work and marriage.
+
+Part 3 | Questions 36-40 | Type: true_false_not_given
+--------------------------------------------------------------------------------
+Questions 36-40
+Do the following statements agree with the views of the writer in Reading Passage?
+In boxes on your answer sheet, write
+YES
+if the statement agrees with the views of the writer
+NO
+if the statement contradicts the views of the writer
+NOT GIVEN
+if it is impossible to say what the writer thinks about this
+36
+Some anthropologists are mistaken about the point when the number of societies such as the !Kung began to decline.
+A
+YES
+B
+NO
+C
+NOT GIVEN
+37
+Humans who developed warlike traits in prehistory would have had an advantage over those who did not.
+A
+YES
+B
+NO
+C
+NOT GIVEN
+38
+Being peaceful and cooperative is a natural way for people to behave.
+A
+YES
+B
+NO
+C
+NOT GIVEN
+39
+Negative traits are more apparent in some modern cultures than in others.
+A
+YES
+B
+NO
+C
+NOT GIVEN
+40
+Animal research has failed to reveal a link between changes in the environment and the emergence of aggressive tendencies.
+A
+YES
+B
+NO
+C
+NOT GIVEN
+Part 1:
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+13 questions
+Part 2:
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+13 questions
+Part 3:
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+14 questions
+Submit
+Tip: Press F11 (Windows) or Ctrl+Cmd+F (Mac) to cycle between normal, focus, and fullscreen modes.
+Home
+→
+IELTS Reading Tests
+→
+Cambridge IELTS 19 Academic Reading Test 4
+Skyrocket your IELTS band score by 1-2 points in under a month with our premium plan!
+Check it out
+What to Expect from Cambridge Academic Series
+The Cambridge IELTS Academic series uses authentic past papers from the official exam creators, making it the most reliable way to practice. Because the material closely matches the real Academic exam in format, logic, and difficulty, it is the best category to start with if you want a true exam experience.
+Leave a Reply
+Cancel reply
+Your email address will not be published.
+Required fields are marked
+*
+Comment
+*
+Name*
+Email*
+Website
+Save my name, email, and website in this browser for the next time I comment.
+Δ
+398 comments on “Cambridge IELTS 19 Academic Reading Test 4”
+Sədulla Əsgərov
+says:
+June 12, 2026 at 12:05 am
+A qardas bu ne suallardi part 1 gore bilmedim kankret
+Reply
+Yousra Ahmed
+says:
+June 10, 2026 at 4:37 pm
+26/40 band 6
+Reply
+Sameer Srivastava
+says:
+June 5, 2026 at 2:12 am
+29/40
+Reply
+vithu
+says:
+May 30, 2026 at 10:03 pm
+5.5 GUYS how can improve the score , plz help me
+Reply
+mohammed tifrnai
+says:
+May 30, 2026 at 5:23 pm
+a mistake in part2 q 22
+Reply
+mohammed tifrnai
+says:
+May 30, 2026 at 5:24 pm
+it true sorry
+Reply
+natik natik natik natik natik
+says:
+May 29, 2026 at 3:23 am
+36/40 – band 8
+1 saat 1 deq bitirdim, time management daha yaxsi ola bilerdi
+Reply
+Dias Baikenov
+says:
+May 24, 2026 at 1:44 am
+36 OUT OF 40
+Reply
+Ov
+says:
+May 20, 2026 at 11:49 am
+35/40 band 8
+Reply
+Maftuna Davlatova
+says:
+May 18, 2026 at 1:53 pm
+36/40
+Reply
+Wendy Irene
+says:
+May 17, 2026 at 8:48 pm
+36/40 band 8
+Reply
+#
+Your Answer
+Correct Answer
+x
+#
+Your Answer
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+x
+Our system is evaluating your answers...
+IELTS
+IELTS Tests
+IELTS Reading Tests
+IELTS Listening Tests
+IELTS Writing Tests
+IELTS Speaking Tests
+Daily IELTS Exams & Leaderboards
+Band-9 IELTS Samples
+Band-9 IELTS Writing Samples
+Band-9 IELTS Speaking Samples
+User Written IELTS Writing Task 1 Essays
+User-Written IELTS Writing Task 2 Essays
+User-Submitted IELTS Speaking Answers
+IELTS Reading Answers
+IELTS Listening Answers
+IELTS Tips
+IELTS Tools
+Courses
+AI Conversations
+Writing Exercises
+Pronunciation
+Dictation/Shadowing
+Flashcards
+Learn Videos
+Tools
+Writing Task 1 Report Checker
+Writing Task 1 Letter Checker
+Writing Task 2 Essay Checker
+Writing Task 1 Report Generator
+Writing Task 1 Letter Generator
+Writing Task 2 Essay Generator
+Speaking Part 1 Answer Checker
+Speaking Part 2 Answer Checker
+Speaking Part 3 Answer Checker
+Speaking Part 1 Answer Generator
+Speaking Part 2 Answer Generator
+Speaking Part 3 Answer Generator
+Paraphraser
+Sentence Explainer
+Summarizer
+Translator
+Is This Grammatically Correct?
+Grammar Corrector
+Text Improver
+Text To Speech Generator
+The largest website for free IELTS resources and tools
+Resources
+Courses
+AI Conversations
+Writing Improvement Exercises
+Pronunciation Exercises
+Dictation & Shadowing
+Learn Videos
+IELTS Resources & Tests
+Tools
+IELTS Test Registration
+Legal
+Privacy Policy
+Terms & Conditions
+Disclaimers
+Refund Policy
+FAQs
+Company
+About Us
+Pricing Plans
+Refer & Earn
+Feature Requests
+Contact Us
+HTML Sitemap
+Copyright © 2026 Engnovate
+Facebook
+Twitter
+Linkedin
+Instagram
+TikTok
+YouTube
+We have detected unusual activity on your device.
+Please verify your identity to continue.
+Note: This verification step won't sign you in. If you have a premium account, please log in to access the service as usual.
+Google/Gmail Verification
+Verify with Google
+Or verify using Email/Code
+Verify With Email/Code
+We've sent a verification code to:
+youremail@gmail.com
+(
+Not your email?
+)
+Enter it below to complete the verification process.
+I'm done!
+Ensure your email address is correct, your inbox is not full, and you check your spam folder. If no email arrives, consider using an alternative email.
+You will need a Premium plan to perform your action!
+Note: If you already have a premium account, please log in to access our services as usual.
+Plans & Pricing
+Our mission is to make quality education accessible for everyone.
+However, to keep our hardworking team running and this service alive,
+we genuinely need your support!
+By opting for a premium plan, not only do you sustain us in achieving the mission, but you also unlock advanced features to enrich your learning experience.
+Free
+For learners who aren't pressed for time
+What's included on Free
+100+ Cambridge IELTS Tests
+Instant IELTS Writing Task 1 & 2 Evaluation (2 times/month)
+Instant IELTS Speaking Part 1, 2, & 3 Evaluation (5 times/month)
+Instant IELTS Writing Task 1 & 2 Essay Generator (2 times/month)
+500+ Dictation & Shadowing Exercises
+100+ Pronunciation Exercises
+Flashcards
+Other Advanced Tools
+Premium
+For those serious about advancing their English proficiency, and for IELTS candidates aspiring to boost their band score by 1-2 points (especially in writing & speaking) in just 30 days or less
+What's included on Premium
+Save Your IELTS Test Progress
+Unlock All Courses & IELTS Tests
+Unlimited AI Conversations
+Unlimited AI Writing Enhancement Exercises
+Unlimited IELTS Writing Task 1 & 2 Evaluation
+Unlimited IELTS Speaking Part 1, 2, & 3 Evaluation
+Checked Answers Will Not Be Published
+Unlimited IELTS Writing Task 1 & 2 Essay Generator
+Unlimited IELTS Speaking Part 1, 2, & 3 Sample Generator
+Unlimited Usage Of Advanced Tools
+Priority Support within 24h (12-month plan only)
+Click Here To Explore All Tools →
+Limited Time Offer
+30% OFF!
+Ends in
+a few hours
+Select a plan:
+One-Time Payment
+Excellent Reviews
+Trusted by 1M+ Learners
+Unlimited Usage
+$16.99
+$11.97
+for
+1 month
+(only ¢40/day)
+$50.99
+$25.97
+for
+3 months
+(only ¢29/day)
+$8.66/mo
+$101.99
+$44.97
+for
+6 months
+(only ¢25/day)
+$7.50/mo
+$204.99
+$61.97
+for
+12 months
+(only ¢17/day)
+$5.16/mo
+Priority support!
+Get 12 Months — Best Value →
+Due to the nature of our service and the provided free trials,
+payments are non-refundable
+.
+Vietnamese Users? Click here for more payment options
+Nếu bạn là người Việt Nam và không có hoặc không muốn trả bằng credit/debit cards, bạn có thể thanh toán bằng phương thức chuyển khoản:
+Nhập email để nhận mã kích hoạt tài khoản premium:
+Chọn gói:
+419,000₫
+277,000 ₫
+cho gói
+1 tháng
+(chỉ 9,233₫/ngày)
+1,239,000₫
+597,000 ₫
+cho gói
+3 tháng
+(chỉ 6,633₫/ngày)
+2,469,000₫
+1,027,000 ₫
+cho gói
+6 tháng
+(chỉ 5,706₫/ngày)
+4,929,000₫
+1,417,000 ₫
+cho gói
+12 tháng
+(chỉ 3,936₫/ngày)
+Tạo thông tin QR chuyển khoản
+Sau khi chuyển khoản,
+vui lòng đợi trình duyệt tự động điều hướng bạn trở lại Engnovate
+và bạn sẽ
+ngay lập tức nhận được mã kích hoạt tài khoản premium
+.
+Nếu có lỗi xảy ra, bạn có thể liên hệ với team thông qua một trong các phương thức: email đến
+helloengnovate@gmail.com
+hoặc nhắn tin qua
+facebook.com/engnovate
+.
+Vì toàn bộ công cụ trên website đều có thể sử dụng thử miễn phí,
+Engnovate không hỗ trợ hoàn tiền
+.

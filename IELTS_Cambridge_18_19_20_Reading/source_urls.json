@@ -1,0 +1,65 @@
+{
+  "18-1": {
+    "title": "Cambridge IELTS 18 Academic Reading Test 1",
+    "url": "https://engnovate.com/ielts-reading-tests/cambridge-ielts-18-academic-reading-test-1/",
+    "source": "scripting/18/cambridge-ielts-18-academic-reading-test-1.json",
+    "code": "reading/18/cambridge-ielts-18-academic-reading-test-1-generated.py",
+    "answer_key_available": false
+  },
+  "18-2": {
+    "title": "Cambridge IELTS 18 Academic Reading Test 2",
+    "url": "https://engnovate.com/ielts-reading-tests/cambridge-ielts-18-academic-reading-test-2/",
+    "source": "scripting/18/cambridge-ielts-18-academic-reading-test-2.json",
+    "code": "reading/18/cambridge-ielts-18-academic-reading-test-2-generated.py",
+    "answer_key_available": false
+  },
+  "18-3": {
+    "title": "Cambridge IELTS 18 Academic Reading Test 3",
+    "url": "https://engnovate.com/ielts-reading-tests/cambridge-ielts-18-academic-reading-test-3/",
+    "source": "scripting/18/cambridge-ielts-18-academic-reading-test-3.json",
+    "code": "reading/18/cambridge-ielts-18-academic-reading-test-3-generated.py",
+    "answer_key_available": false
+  },
+  "18-4": {
+    "title": "Cambridge IELTS 18 Academic Reading Test 4",
+    "url": "https://engnovate.com/ielts-reading-tests/cambridge-ielts-18-academic-reading-test-4/",
+    "source": "scripting/18/cambridge-ielts-18-academic-reading-test-4.json",
+    "code": "reading/18/cambridge-ielts-18-academic-reading-test-4-generated.py",
+    "answer_key_available": false
+  },
+  "19-4": {
+    "title": "Cambridge IELTS 19 Academic Reading Test 4",
+    "url": "https://engnovate.com/ielts-reading-tests/cambridge-ielts-19-academic-reading-test-4/",
+    "source": "scripting/19/cambridge-ielts-19-academic-reading-test-4.json",
+    "code": "reading/19/cambridge-ielts-19-academic-reading-test-4-generated.py",
+    "answer_key_available": false
+  },
+  "20-1": {
+    "title": "Cambridge IELTS 20 Academic Reading Test 1",
+    "url": "https://engnovate.com/ielts-reading-tests/cambridge-ielts-20-academic-reading-test-1/",
+    "source": "scripting/20/cambridge-ielts-20-academic-reading-test-1.json",
+    "code": "reading/20/cambridge-ielts-20-academic-reading-test-1-generated.py",
+    "answer_key_available": false
+  },
+  "20-2": {
+    "title": "Cambridge IELTS 20 Academic Reading Test 2",
+    "url": "https://engnovate.com/ielts-reading-tests/cambridge-ielts-20-academic-reading-test-2/",
+    "source": "scripting/20/cambridge-ielts-20-academic-reading-test-2.json",
+    "code": "reading/20/cambridge-ielts-20-academic-reading-test-2-generated.py",
+    "answer_key_available": false
+  },
+  "20-3": {
+    "title": "Cambridge IELTS 20 Academic Reading Test 3",
+    "url": "https://engnovate.com/ielts-reading-tests/cambridge-ielts-20-academic-reading-test-3/",
+    "source": "scripting/20/cambridge-ielts-20-academic-reading-test-3.json",
+    "code": "reading/20/cambridge-ielts-20-academic-reading-test-3-generated.py",
+    "answer_key_available": false
+  },
+  "20-4": {
+    "title": "Cambridge IELTS 20 Academic Reading Test 4",
+    "url": "https://engnovate.com/ielts-reading-tests/cambridge-ielts-20-academic-reading-test-4/",
+    "source": "scripting/20/cambridge-ielts-20-academic-reading-test-4.json",
+    "code": "reading/20/cambridge-ielts-20-academic-reading-test-4-generated.py",
+    "answer_key_available": false
+  }
+}
