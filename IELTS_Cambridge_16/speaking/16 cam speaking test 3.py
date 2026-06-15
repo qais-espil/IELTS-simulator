@@ -30,6 +30,7 @@ from elevenlabs import ElevenLabs               # ElevenLabs API (placeholder)
 import ollama                                   # Ollama client (placeholder)
 from langchain_core.prompts import ChatPromptTemplate
 from speaking_feedback_table import save_feedback_reports
+from speaking_results_window import show_speaking_results
 # ----------------------------------------------------------------------
 # 2️⃣  API credentials & clients
 # ----------------------------------------------------------------------
@@ -615,14 +616,6 @@ def next_question():
             if thread.is_alive():
                 thread.join()
         generate_final_summary()
-        completion_marker = os.getenv("IELTS_SKILL_COMPLETION_MARKER", "").strip()
-        if completion_marker:
-            try:
-                with open(completion_marker, "w", encoding="utf-8") as marker_file:
-                    marker_file.write("completed\n")
-            except OSError:
-                pass
-        root.after(500, root.destroy)
         return
 
     answer_index = i
@@ -784,7 +777,7 @@ def generate_dynamic_final_feedback() -> str:
 final_feedback = """ Section 1. Fluency and cohesion. You are clear and easy to follow. ... """  # truncated
 
 
-def _save_all_feedback_to_txt(final_report: str) -> None:
+def _save_all_feedback_to_txt(final_report: str) -> dict:
     """
     Write every piece of feedback that has been collected so far
     (per‑answer + the final overall report) to a single
@@ -810,6 +803,19 @@ def _save_all_feedback_to_txt(final_report: str) -> None:
     print(f"[OK] Feedback saved to -> {reports['feedback_txt']}")
     print(f"[OK] Feedback table CSV -> {reports['feedback_csv']}")
     print(f"[OK] Feedback table HTML -> {reports['feedback_html']}")
+    return reports
+
+
+def finish_after_results() -> None:
+    """Mark speaking complete and close after the user reviews the table."""
+    completion_marker = os.getenv("IELTS_SKILL_COMPLETION_MARKER", "").strip()
+    if completion_marker:
+        try:
+            with open(completion_marker, "w", encoding="utf-8") as marker_file:
+                marker_file.write("completed\n")
+        except OSError:
+            pass
+    root.destroy()
 
 
 def generate_final_summary():
@@ -828,9 +834,10 @@ def generate_final_summary():
     speak(report_for_tts)
 
     # --------------------------------------------------------------
-    #  NEW: persist everything to a text file
+    #  Persist everything and show the Tkinter result table.
     # --------------------------------------------------------------
-    _save_all_feedback_to_txt(report_raw)
+    reports = _save_all_feedback_to_txt(report_raw)
+    show_speaking_results(root, answers_log, reports, on_close=finish_after_results)
 
 
 # ----------------------------------------------------------------------

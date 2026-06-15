@@ -33,6 +33,8 @@ HIDDEN_IMPORTS = (
     "PIL.Image",
     "pyttsx3",
     "requests",
+    "speaking_feedback_table",
+    "speaking_results_window",
     "sounddevice",
     "soundfile",
 )

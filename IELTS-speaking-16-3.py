@@ -81,6 +81,7 @@ from elevenlabs import ElevenLabs               # ElevenLabs API (placeholder)
 import ollama                                   # Ollama client (placeholder)
 from langchain_core.prompts import ChatPromptTemplate
 from speaking_feedback_table import save_feedback_reports
+from speaking_results_window import show_speaking_results
 # ----------------------------------------------------------------------
 # 2) API credentials & clients
 # ----------------------------------------------------------------------
@@ -1208,7 +1209,7 @@ def generate_dynamic_final_feedback() -> str:
 
 
 def finalize_test():
-    """Wait for answer-processing threads, create final summary, save, then close."""
+    """Wait for answer-processing threads, create final summary, then show results."""
     try:
         speak("Now we finish the IELTS test.")
 
@@ -1221,7 +1222,9 @@ def finalize_test():
                 t.join(timeout=PRONUNCIATION_ANALYZE_TIMEOUT_SEC + 300)
 
         generate_final_summary()
-    finally:
+    except Exception:
+        safe_print("[ERROR] Could not finalize speaking test:")
+        safe_print(traceback.format_exc())
         call_on_main(close_app)
 
 
@@ -1232,7 +1235,7 @@ def finalize_test():
 final_feedback = """ Section 1. Fluency and cohesion. You are clear and easy to follow. ... """  # truncated
 
 
-def _save_all_feedback_to_txt(final_report: str) -> None:
+def _save_all_feedback_to_txt(final_report: str) -> dict:
     """
     Write every piece of feedback that has been collected so far
     (per‑answer + the final overall report) to a single
@@ -1258,6 +1261,7 @@ def _save_all_feedback_to_txt(final_report: str) -> None:
     safe_print(f"[OK] Feedback saved to -> {reports['feedback_txt']}")
     safe_print(f"[OK] Feedback table CSV -> {reports['feedback_csv']}")
     safe_print(f"[OK] Feedback table HTML -> {reports['feedback_html']}")
+    return reports
 
 
 def generate_final_summary():
@@ -1276,9 +1280,12 @@ def generate_final_summary():
     speak(report_for_tts)
 
     # --------------------------------------------------------------
-    #  NEW: persist everything to a text file
+    #  Persist everything and show the Tkinter result table.
     # --------------------------------------------------------------
-    _save_all_feedback_to_txt(report_raw)
+    reports = _save_all_feedback_to_txt(report_raw)
+    with answers_lock:
+        result_entries = list(sorted(answers_log, key=lambda e: e["index"]))
+    call_on_main(show_speaking_results, root, result_entries, reports, on_close=close_app)
 
 
 
