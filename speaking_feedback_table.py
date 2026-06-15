@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import csv
 import html
 import re
@@ -342,3 +343,81 @@ def parse_feedback_text(text: str) -> tuple[list[dict[str, str]], str]:
         final_report = text[final_match.end() :].strip("- \n\r\t")
 
     return entries, final_report
+
+
+def _safe_output_stem(source_path: Path) -> str:
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", source_path.stem).strip("_").lower()
+    return f"{stem or 'feedback'}_table"
+
+
+def export_feedback_text_file(
+    source_path: str | Path,
+    output_dir: str | Path,
+    *,
+    missing_proofread_text: str = "",
+) -> dict[str, Path]:
+    source = Path(source_path)
+    destination = Path(output_dir)
+    destination.mkdir(parents=True, exist_ok=True)
+
+    entries, _final_report = parse_feedback_text(
+        source.read_text(encoding="utf-8", errors="replace")
+    )
+    if not entries:
+        raise ValueError(f"No ANSWER blocks found in {source}")
+
+    if missing_proofread_text:
+        for entry in entries:
+            if not entry.get("proofread_text"):
+                entry["proofread_text"] = missing_proofread_text
+
+    output_stem = _safe_output_stem(source)
+    csv_path = write_feedback_csv(entries, destination / f"{output_stem}.csv")
+    html_path = write_feedback_html(
+        entries,
+        destination / f"{output_stem}.html",
+        title=f"IELTS Speaking Feedback Table - {source.name}",
+    )
+    markdown_path = destination / f"{output_stem}.md"
+    markdown_path.write_text(build_markdown_table(entries), encoding="utf-8")
+
+    return {
+        "feedback_csv": csv_path,
+        "feedback_html": html_path,
+        "feedback_markdown": markdown_path,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Convert an IELTS speaking feedback.txt file into table outputs."
+    )
+    parser.add_argument("feedback_txt", help="Path to the feedback .txt file to parse.")
+    parser.add_argument(
+        "--output-dir",
+        default="answers",
+        help="Folder where the CSV, HTML, and Markdown table files will be written.",
+    )
+    parser.add_argument(
+        "--missing-proofread-text",
+        default="",
+        help="Optional text to put in proofread cells when the source file has none.",
+    )
+    args = parser.parse_args()
+
+    try:
+        reports = export_feedback_text_file(
+            args.feedback_txt,
+            args.output_dir,
+            missing_proofread_text=args.missing_proofread_text,
+        )
+    except Exception as exc:
+        parser.exit(1, f"Error: {exc}\n")
+
+    for path in reports.values():
+        print(path)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
