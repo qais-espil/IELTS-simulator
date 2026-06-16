@@ -1,5 +1,7 @@
 from pathlib import Path
 from types import SimpleNamespace
+import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -58,6 +60,8 @@ class DesktopPackagingTests(unittest.TestCase):
 
         with patch.object(desktop_app.sys, "frozen", True, create=True):
             with patch("ielts_cambridge_16_app.subprocess.run", side_effect=fake_run):
+                expected_answers_dir = desktop_app.get_answers_dir()
+                expected_working_dir = desktop_app.get_working_dir()
                 self.assertTrue(desktop_app.run_speaking(1))
 
         command = captured["command"]
@@ -65,7 +69,29 @@ class DesktopPackagingTests(unittest.TestCase):
         self.assertEqual(command[1], desktop_app.SPEAKING_CHILD_ARG)
         self.assertEqual(command[2], "1")
         self.assertIn("IELTS_AUTH_DISABLE_GATE", captured["env"])
+        self.assertEqual(Path(captured["env"]["IELTS_ANSWERS_DIR"]), expected_answers_dir)
+        self.assertEqual(Path(captured["cwd"]), expected_working_dir)
         self.assertFalse(captured["check"])
+
+    def test_speaking_child_uses_executable_answers_dir(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            exe_path = Path(tmpdir) / "IELTSCambridge16Desktop.exe"
+            exe_path.write_text("", encoding="utf-8")
+            marker_path = Path(tmpdir) / "completed.marker"
+
+            def fake_load_module(path, prefix):
+                Path(os.environ["IELTS_SKILL_COMPLETION_MARKER"]).write_text("completed", encoding="utf-8")
+                return SimpleNamespace()
+
+            with patch.dict(os.environ, {}, clear=True):
+                with patch.object(desktop_app.sys, "frozen", True, create=True):
+                    with patch.object(desktop_app.sys, "executable", str(exe_path)):
+                        with patch("ielts_cambridge_16_app.load_module", side_effect=fake_load_module):
+                            self.assertTrue(desktop_app.run_speaking_child(1, marker_path))
+
+                        expected_answers = exe_path.parent / "answers"
+                        self.assertEqual(Path(os.environ["IELTS_ANSWERS_DIR"]), expected_answers)
+                        self.assertTrue(expected_answers.is_dir())
 
     def test_speaking_child_exit_code_ignores_normal_launch(self):
         self.assertIsNone(desktop_app.speaking_child_exit_code(["app.exe"]))

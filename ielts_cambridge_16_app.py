@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,21 @@ SKILL_LABELS = {
 SPEAKING_CHILD_ARG = "--ielts-run-speaking"
 PERSONALIZATION_MARKER = b"\n--IELTS-DESKTOP-CONFIG-V1--\n"
 EMBEDDED_DESKTOP_CONFIG: dict[str, Any] = {}
+
+
+def get_answers_dir() -> Path:
+    override = os.environ.get("IELTS_ANSWERS_DIR", "").strip()
+    if override:
+        return Path(override).expanduser().resolve()
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent / "answers"
+    return BASE_DIR / "answers"
+
+
+def get_working_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return BASE_DIR
 
 
 def load_embedded_desktop_config() -> dict[str, Any]:
@@ -87,6 +103,8 @@ if str(BASE_DIR) not in sys.path:
 from auth_portal.api_client import AuthApiClient, get_api_url  # noqa: E402
 from auth_portal.auth_service import AccessDenied, AuthError, authorize_session, record_use  # noqa: E402
 from auth_portal.progress_client import ProgressClient  # noqa: E402
+from speaking_feedback_table import parse_feedback_text  # noqa: E402
+from speaking_results_window import show_speaking_results  # noqa: E402
 
 
 TESTS: dict[int, dict[str, Path]] = {
@@ -241,9 +259,12 @@ def run_speaking(test_number: int) -> bool:
         raise FileNotFoundError(f"Required speaking file was not found:\n{script_path}")
     with tempfile.TemporaryDirectory() as tmpdir:
         marker_path = Path(tmpdir) / "speaking_completed.marker"
+        answers_dir = get_answers_dir()
+        answers_dir.mkdir(parents=True, exist_ok=True)
         env = os.environ.copy()
         env["IELTS_AUTH_DISABLE_GATE"] = "1"
         env["IELTS_SKILL_COMPLETION_MARKER"] = str(marker_path)
+        env["IELTS_ANSWERS_DIR"] = str(answers_dir)
         pythonpath = env.get("PYTHONPATH", "")
         env["PYTHONPATH"] = str(BASE_DIR) + (os.pathsep + pythonpath if pythonpath else "")
         command = [sys.executable, str(script_path)]
@@ -251,7 +272,7 @@ def run_speaking(test_number: int) -> bool:
             command = [sys.executable, SPEAKING_CHILD_ARG, str(test_number), str(marker_path)]
         completed = subprocess.run(
             command,
-            cwd=str(BASE_DIR),
+            cwd=str(get_working_dir()),
             env=env,
             check=False,
         )
@@ -263,8 +284,11 @@ def run_speaking_child(test_number: int, marker_path: Path) -> bool:
     if not script_path.exists():
         raise FileNotFoundError(f"Required speaking file was not found:\n{script_path}")
 
+    answers_dir = get_answers_dir()
+    answers_dir.mkdir(parents=True, exist_ok=True)
     os.environ["IELTS_AUTH_DISABLE_GATE"] = "1"
     os.environ["IELTS_SKILL_COMPLETION_MARKER"] = str(marker_path)
+    os.environ.setdefault("IELTS_ANSWERS_DIR", str(answers_dir))
     load_module(script_path, f"cam16_speaking_child_{test_number}")
     return marker_path.exists()
 
@@ -608,6 +632,98 @@ class Cambridge16DesktopApp(tk.Tk):
         for widget in frame.winfo_children():
             widget.destroy()
 
+    def _generic_speaking_report_paths(self) -> dict[str, Path]:
+        answers_folder = get_answers_dir()
+        return {
+            "feedback_txt": answers_folder / "feedback.txt",
+            "feedback_csv": answers_folder / "feedback_table.csv",
+            "feedback_html": answers_folder / "feedback_table.html",
+            "feedback_long_csv": answers_folder / "feedback_table_long.csv",
+            "feedback_long_html": answers_folder / "feedback_table_long.html",
+        }
+
+    def _archived_speaking_report_paths(self, test_number: int) -> dict[str, Path]:
+        answers_folder = get_answers_dir()
+        return {
+            "feedback_txt": answers_folder / f"speaking_test_{test_number}_feedback.txt",
+            "feedback_csv": answers_folder / f"speaking_test_{test_number}_feedback_table.csv",
+            "feedback_html": answers_folder / f"speaking_test_{test_number}_feedback_table.html",
+            "feedback_long_csv": answers_folder / f"speaking_test_{test_number}_feedback_table_long.csv",
+            "feedback_long_html": answers_folder / f"speaking_test_{test_number}_feedback_table_long.html",
+        }
+
+    def _speaking_report_paths(self, test_number: int) -> dict[str, Path]:
+        archived = self._archived_speaking_report_paths(test_number)
+        if archived["feedback_txt"].exists():
+            return archived
+        return self._generic_speaking_report_paths()
+
+    def _archive_speaking_report(self, test_number: int) -> bool:
+        source_paths = self._generic_speaking_report_paths()
+        if not source_paths["feedback_txt"].exists():
+            return False
+
+        destination_paths = self._archived_speaking_report_paths(test_number)
+        destination_paths["feedback_txt"].parent.mkdir(parents=True, exist_ok=True)
+        for key, source_path in source_paths.items():
+            if source_path.exists():
+                shutil.copy2(source_path, destination_paths[key])
+        return True
+
+    def _load_speaking_report(
+        self,
+        test_number: int,
+        *,
+        show_errors: bool = True,
+    ) -> tuple[list[dict[str, str]], dict[str, Path]] | None:
+        report_paths = self._speaking_report_paths(test_number)
+        feedback_path = report_paths["feedback_txt"]
+        if not feedback_path.exists():
+            if show_errors:
+                messagebox.showwarning(
+                    "Speaking report",
+                    "No speaking report was found yet.\n\n"
+                    f"Expected file:\n{feedback_path}\n\n"
+                    "Complete the speaking test again with the updated desktop app.",
+                )
+            return None
+
+        try:
+            entries, _final_report = parse_feedback_text(
+                feedback_path.read_text(encoding="utf-8", errors="replace")
+            )
+        except OSError as exc:
+            if show_errors:
+                messagebox.showerror("Speaking report", str(exc))
+            return None
+
+        if not entries:
+            if show_errors:
+                messagebox.showwarning(
+                    "Speaking report",
+                    f"The report file exists but no answer rows were found:\n{feedback_path}",
+                )
+            return None
+        return entries, report_paths
+
+    def _has_speaking_report(self, test_number: int) -> bool:
+        return self._load_speaking_report(test_number, show_errors=False) is not None
+
+    def show_speaking_report(self, test_number: int) -> None:
+        loaded = self._load_speaking_report(test_number)
+        if loaded is None:
+            return
+
+        entries, report_paths = loaded
+        window = tk.Toplevel(self)
+        window.transient(self)
+        show_speaking_results(window, entries, report_paths)
+        try:
+            window.lift()
+            window.focus_force()
+        except tk.TclError:
+            pass
+
     def _overall_completion(self) -> tuple[int, int]:
         if self.progress is None:
             return 0, len(SKILLS) * len(TESTS)
@@ -709,7 +825,7 @@ class Cambridge16DesktopApp(tk.Tk):
             completed_count = len(test["completed_skills"])
             selected = test_number == int(self.selected_test.get())
             status_text, status_variant, caption = self._test_card_status(test)
-            state = "disabled" if test["is_complete"] or not test["is_unlocked"] else "normal"
+            state = "disabled" if not test["is_unlocked"] else "normal"
             card_bg = self.UI["soft_blue"] if selected and state == "normal" else self.UI["surface_alt"]
             border = self.UI["blue"] if selected and state == "normal" else self.UI["border"]
 
@@ -757,6 +873,13 @@ class Cambridge16DesktopApp(tk.Tk):
                 font=("Segoe UI", 8),
             ).pack(anchor="w", pady=(3, 4))
             self._draw_meter(card, completed_count, len(SKILLS), width=210, height=5, bg=card_bg, fill=self.UI["green"]).pack(anchor="w")
+            if "speaking" in test["completed_skills"]:
+                ttk.Button(
+                    card,
+                    text="Review speaking",
+                    style="Secondary.TButton",
+                    command=lambda t=test_number: self.show_speaking_report(t),
+                ).pack(anchor="w", pady=(6, 0))
 
     def render_skills(self) -> None:
         self._clear_frame(self.skills_frame)
@@ -890,6 +1013,13 @@ class Cambridge16DesktopApp(tk.Tk):
             state=state,
         )
         start_button.pack(side="right", padx=(8, 0))
+        if skill == "speaking" and completed:
+            ttk.Button(
+                action_area,
+                text="Review",
+                style="Secondary.TButton",
+                command=lambda t=test_number: self.show_speaking_report(t),
+            ).pack(side="right", padx=(8, 0))
 
         title_area = tk.Frame(card, bg=card_bg)
         title_area.pack(side="left", fill="both", expand=True)
@@ -950,6 +1080,10 @@ class Cambridge16DesktopApp(tk.Tk):
             self.refresh_progress()
             return
 
+        report_ready = False
+        if skill == "speaking":
+            report_ready = self._archive_speaking_report(test_number)
+
         try:
             self.progress = self.progress_client.record_skill_completion(
                 book_number=BOOK_NUMBER,
@@ -986,6 +1120,17 @@ class Cambridge16DesktopApp(tk.Tk):
         else:
             remaining = ", ".join(SKILL_LABELS[s] for s in refreshed_test["remaining_skills"])
             messagebox.showinfo("Skill complete", f"Skill completed. Remaining skills: {remaining}.")
+
+        if skill == "speaking":
+            if report_ready or self._has_speaking_report(test_number):
+                self.show_speaking_report(test_number)
+            else:
+                messagebox.showwarning(
+                    "Speaking report",
+                    "Speaking was marked complete, but the report file was not created. "
+                    f"Expected file:\n{get_answers_dir() / 'feedback.txt'}\n\n"
+                    "Please rebuild and re-download the desktop app, then run the speaking test again.",
+                )
 
 def main() -> int:
     child_exit_code = speaking_child_exit_code(sys.argv)

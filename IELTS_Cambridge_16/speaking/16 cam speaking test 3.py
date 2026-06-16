@@ -105,7 +105,19 @@ QA_DICT = {
 QUESTIONS = list(QA_DICT.keys())
 questions = QUESTIONS          # alias for backward‑compatibility
 PART_FIRST_DISPLAYED = {"Part 1": False, "Part 2": False, "Part 3": False}
-ANSWERS_FOLDER = os.path.join(os.getcwd(), "answers")
+
+
+def _resolve_answers_folder() -> str:
+    override = os.getenv("IELTS_ANSWERS_DIR", "").strip()
+    if override:
+        return str(_IELTSAuthPath(override).expanduser().resolve())
+    if getattr(_ielts_auth_sys, "frozen", False):
+        return str(_IELTSAuthPath(_ielts_auth_sys.executable).resolve().parent / "answers")
+    return str(_IELTSAuthPath(__file__).resolve().parents[2] / "answers")
+
+
+ANSWERS_FOLDER = _resolve_answers_folder()
+os.environ.setdefault("IELTS_ANSWERS_DIR", ANSWERS_FOLDER)
 os.makedirs(ANSWERS_FOLDER, exist_ok=True)
 
 # ----------------------------------------------------------------------
