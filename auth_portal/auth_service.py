@@ -5,8 +5,12 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
+import unicodedata
+import smtplib
 import sqlite3
+from email.message import EmailMessage
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -16,6 +20,9 @@ from typing import Any
 
 FREE_USE_LIMIT = 20  # Legacy launch counter value; seat capacity is enforced by SEAT_LIMIT.
 SEAT_LIMIT = 20
+ALLOWED_EMAIL_DOMAINS = ("gmail.com", "hotmail.com", "outlook.com")
+EMAIL_VERIFICATION_CODE_DIGITS = 6
+EMAIL_VERIFICATION_ATTEMPT_LIMIT = 5
 CAMBRIDGE_BOOK_NUMBER = 16
 TEST_NUMBERS = (1, 2, 3, 4)
 SKILLS = ("listening", "reading", "writing", "speaking")
@@ -79,6 +86,38 @@ def _is_paid_plan(plan: str) -> bool:
     return plan.strip().lower() in PAID_PLANS
 
 
+def _clean_env_value(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+        return value[1:-1]
+    return value
+
+
+def _load_project_dotenv() -> None:
+    """Load local .env values without requiring python-dotenv.
+
+    Environment variables that are already set by the shell/hosting provider win
+    over values in .env. This keeps production config explicit while making local
+    Windows/Streamlit testing easy.
+    """
+    dotenv_path = Path(__file__).resolve().parents[1] / ".env"
+    if not dotenv_path.exists():
+        return
+
+    for raw_line in dotenv_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not key or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+            continue
+        os.environ.setdefault(key, _clean_env_value(value))
+
+
+_load_project_dotenv()
+
+
 def get_db_path() -> Path:
     configured = os.environ.get("IELTS_AUTH_DB_PATH")
     if configured:
@@ -87,9 +126,27 @@ def get_db_path() -> Path:
 
 
 def normalize_email(email: str) -> str:
-    normalized = email.strip().lower()
-    if "@" not in normalized or "." not in normalized.rsplit("@", 1)[-1]:
+    # Normalize common copy/paste and mobile keyboard artifacts before checking
+    # the domain. Without this, an address that visually looks like
+    # user@gmail.com can be rejected if it contains a hidden zero-width mark.
+    normalized = unicodedata.normalize("NFKC", email)
+    normalized = re.sub(r"[\u200b\u200c\u200d\ufeff]", "", normalized)
+    normalized = normalized.strip().lower()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", normalized):
         raise AuthError("Enter a valid email address.")
+    return normalized
+
+
+def allowed_email_domains() -> tuple[str, ...]:
+    return ALLOWED_EMAIL_DOMAINS
+
+
+def validate_allowed_signup_email(email: str) -> str:
+    normalized = normalize_email(email)
+    domain = normalized.rsplit("@", 1)[1]
+    if domain not in ALLOWED_EMAIL_DOMAINS:
+        allowed = ", ".join(f"@{domain}" for domain in ALLOWED_EMAIL_DOMAINS)
+        raise AuthError(f"Use an email address ending in one of: {allowed}.")
     return normalized
 
 
@@ -227,6 +284,18 @@ def init_database(db_path: Path | None = None) -> None:
                 FOREIGN KEY (user_id) REFERENCES users(id)
             );
 
+            CREATE TABLE IF NOT EXISTS email_verifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT NOT NULL,
+                purpose TEXT NOT NULL DEFAULT 'signup',
+                code_hash TEXT NOT NULL,
+                salt TEXT NOT NULL,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                expires_at TEXT NOT NULL,
+                verified_at TEXT,
+                created_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS skill_completions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL,
@@ -245,6 +314,10 @@ def init_database(db_path: Path | None = None) -> None:
                 ON desktop_login_requests(user_id);
             CREATE INDEX IF NOT EXISTS idx_desktop_login_requests_expires_at
                 ON desktop_login_requests(expires_at);
+            CREATE INDEX IF NOT EXISTS idx_email_verifications_email_purpose
+                ON email_verifications(email, purpose, created_at);
+            CREATE INDEX IF NOT EXISTS idx_email_verifications_expires_at
+                ON email_verifications(expires_at);
             CREATE INDEX IF NOT EXISTS idx_skill_completions_user_book_test
                 ON skill_completions(user_id, book_number, test_number);
             """
@@ -291,6 +364,191 @@ def _fetch_session_row(conn: sqlite3.Connection, token: str) -> sqlite3.Row | No
     ).fetchone()
 
 
+
+def _verification_ttl_minutes() -> int:
+    raw = os.environ.get("IELTS_EMAIL_VERIFICATION_TTL_MINUTES", "15").strip()
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return 15
+
+
+def _verification_code_hash(email: str, code: str, salt: str) -> str:
+    payload = f"{email}:{code}:{salt}".encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _generate_verification_code() -> str:
+    max_value = 10 ** EMAIL_VERIFICATION_CODE_DIGITS
+    return f"{secrets.randbelow(max_value):0{EMAIL_VERIFICATION_CODE_DIGITS}d}"
+
+
+def _smtp_bool(name: str, default: bool = True) -> bool:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() not in {"0", "false", "no", "off"}
+
+
+def _smtp_port() -> int:
+    raw = os.environ.get("IELTS_SMTP_PORT", "587").strip()
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise AuthError("IELTS_SMTP_PORT must be a number.") from exc
+
+
+def _smtp_sender() -> str:
+    return (
+        os.environ.get("IELTS_SMTP_FROM_EMAIL")
+        or os.environ.get("IELTS_SMTP_USERNAME")
+        or ""
+    ).strip()
+
+
+def send_verification_email(email: str, code: str, expires_at: datetime) -> None:
+    """Send the one-time signup verification code using SMTP settings."""
+    host = os.environ.get("IELTS_SMTP_HOST", "").strip()
+    sender = _smtp_sender()
+    if not host or not sender:
+        raise AuthError(
+            "Email verification is not configured. Set IELTS_SMTP_HOST and "
+            "IELTS_SMTP_FROM_EMAIL before allowing account creation."
+        )
+
+    username = os.environ.get("IELTS_SMTP_USERNAME", "").strip()
+    password = os.environ.get("IELTS_SMTP_PASSWORD", "").strip()
+    from_name = os.environ.get("IELTS_SMTP_FROM_NAME", "IELTS Simulator").strip()
+
+    message = EmailMessage()
+    message["Subject"] = "Your IELTS Simulator verification code"
+    message["From"] = f"{from_name} <{sender}>" if from_name else sender
+    message["To"] = email
+    message.set_content(
+        "Your IELTS Simulator verification code is "
+        f"{code}.\n\nThis code expires at {expires_at.astimezone(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}.\n"
+        "If you did not request this, ignore this email."
+    )
+
+    try:
+        with smtplib.SMTP(host, _smtp_port(), timeout=20) as smtp:
+            smtp.ehlo()
+            if _smtp_bool("IELTS_SMTP_STARTTLS", True):
+                smtp.starttls()
+                smtp.ehlo()
+            if username or password:
+                smtp.login(username, password)
+            smtp.send_message(message)
+    except OSError as exc:
+        raise AuthError(f"Could not send verification email: {exc}") from exc
+    except smtplib.SMTPException as exc:
+        raise AuthError(f"Could not send verification email: {exc}") from exc
+
+
+def request_email_verification(
+    email: str,
+    db_path: Path | None = None,
+    *,
+    purpose: str = "signup",
+) -> dict[str, Any]:
+    init_database(db_path)
+    if purpose != "signup":
+        raise AuthError("Unsupported verification purpose.")
+    normalized = validate_allowed_signup_email(email)
+    if get_user_by_email(normalized, db_path) is not None:
+        raise AuthError("An account with this email already exists.")
+
+    now = _utc_now()
+    expires_at = now + timedelta(minutes=_verification_ttl_minutes())
+    code = _generate_verification_code()
+    salt = secrets.token_hex(16)
+    code_hash = _verification_code_hash(normalized, code, salt)
+
+    with db_connection(db_path) as conn:
+        conn.execute(
+            """
+            DELETE FROM email_verifications
+            WHERE expires_at <= ?
+               OR attempts >= ?
+            """,
+            (_to_iso(now), EMAIL_VERIFICATION_ATTEMPT_LIMIT),
+        )
+        conn.execute(
+            """
+            INSERT INTO email_verifications (
+                email,
+                purpose,
+                code_hash,
+                salt,
+                expires_at,
+                created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (normalized, purpose, code_hash, salt, _to_iso(expires_at), _to_iso(now)),
+        )
+
+    send_verification_email(normalized, code, expires_at)
+    return {
+        "email": normalized,
+        "purpose": purpose,
+        "expires_at": _to_iso(expires_at),
+        "ttl_minutes": _verification_ttl_minutes(),
+        "status": "sent",
+    }
+
+
+def verify_email_code(
+    email: str,
+    code: str,
+    db_path: Path | None = None,
+    *,
+    purpose: str = "signup",
+) -> dict[str, Any]:
+    init_database(db_path)
+    normalized = validate_allowed_signup_email(email)
+    cleaned_code = code.strip().replace(" ", "")
+    if not re.fullmatch(r"\d{" + str(EMAIL_VERIFICATION_CODE_DIGITS) + r"}", cleaned_code):
+        raise AuthError("Enter the 6-digit verification code sent to your email.")
+
+    now = _utc_now()
+    now_iso = _to_iso(now)
+    with db_connection(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT *
+            FROM email_verifications
+            WHERE email = ?
+              AND purpose = ?
+              AND verified_at IS NULL
+            ORDER BY created_at DESC, id DESC
+            LIMIT 1
+            """,
+            (normalized, purpose),
+        ).fetchone()
+
+        if row is None:
+            raise AuthError("Request a verification code before creating the account.")
+        if _from_iso(str(row["expires_at"])) <= now:
+            raise AuthError("Verification code expired. Request a new code.")
+        if int(row["attempts"]) >= EMAIL_VERIFICATION_ATTEMPT_LIMIT:
+            raise AuthError("Too many incorrect verification attempts. Request a new code.")
+
+        expected = _verification_code_hash(normalized, cleaned_code, str(row["salt"]))
+        if not hmac.compare_digest(expected, str(row["code_hash"])):
+            conn.execute(
+                "UPDATE email_verifications SET attempts = attempts + 1 WHERE id = ?",
+                (int(row["id"]),),
+            )
+            raise AuthError("Incorrect verification code.")
+
+        conn.execute(
+            "UPDATE email_verifications SET verified_at = ? WHERE id = ?",
+            (now_iso, int(row["id"])),
+        )
+
+    return {"email": normalized, "purpose": purpose, "verified": True}
+
 def get_user_by_email(email: str, db_path: Path | None = None) -> User | None:
     init_database(db_path)
     normalized = normalize_email(email)
@@ -332,9 +590,16 @@ def create_user(
     password: str,
     full_name: str = "",
     db_path: Path | None = None,
+    *,
+    verification_code: str | None = None,
+    require_email_verification: bool = True,
 ) -> User:
     init_database(db_path)
-    normalized = normalize_email(email)
+    normalized = validate_allowed_signup_email(email)
+    if require_email_verification:
+        if verification_code is None:
+            raise AuthError("Enter the verification code sent to your email.")
+        verify_email_code(normalized, verification_code, db_path)
     password_hash = hash_password(password)
     now = _to_iso(_utc_now())
 

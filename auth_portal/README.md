@@ -5,6 +5,8 @@
 ## What is implemented
 
 - Streamlit account creation only; Streamlit does not expose a user login form.
+- Signup accepts only @gmail.com, @hotmail.com, and @outlook.com addresses.
+- Signup requires a one-time email verification code before the account is created.
 - A 20-seat account capacity. One registered account uses one seat.
 - Seat status shown before signup.
 - Signup blocked when all 20 seats are used.
@@ -82,6 +84,33 @@ streamlit run auth_portal\streamlit_app.py
 ```
 
 The portal lets users create an account, view seat availability, and download a personalized Windows desktop `.exe`.
+
+Before account creation works in Streamlit or the API, configure SMTP so the app can send the verification code. For local development, copy `.env.example` to `.env` and fill these values:
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+For Gmail, use these values and replace the username/from email/password with your real sender account and Google App Password:
+
+```text
+IELTS_SMTP_HOST=smtp.gmail.com
+IELTS_SMTP_PORT=587
+IELTS_SMTP_USERNAME=your-email@gmail.com
+IELTS_SMTP_PASSWORD=your-16-character-google-app-password
+IELTS_SMTP_FROM_EMAIL=your-email@gmail.com
+IELTS_SMTP_FROM_NAME=IELTS Simulator
+IELTS_SMTP_STARTTLS=1
+```
+
+Then test email delivery before running Streamlit:
+
+```powershell
+python .\auth_portal\check_email_setup.py your-test-email@gmail.com
+```
+
+The verification step is what prevents a user from continuing with an address they cannot receive mail for.
 
 ## Run the FastAPI auth/progress server
 

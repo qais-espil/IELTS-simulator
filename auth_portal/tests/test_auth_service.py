@@ -1,6 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from auth_portal.auth_service import (
     AccessDenied,
@@ -16,7 +17,31 @@ from auth_portal.auth_service import (
     login,
     record_skill_completion,
     record_use,
+    request_email_verification,
 )
+
+
+def create_test_user(email: str, password: str = "password123", full_name: str = "", db_path=None):
+    return create_user(
+        email,
+        password,
+        full_name,
+        db_path,
+        require_email_verification=False,
+    )
+
+
+def request_code(email: str, db_path):
+    sent: dict[str, str] = {}
+
+    def capture_code(to_email, code, expires_at):
+        _ = expires_at
+        sent["email"] = to_email
+        sent["code"] = code
+
+    with patch("auth_portal.auth_service.send_verification_email", side_effect=capture_code):
+        request_email_verification(email, db_path=db_path)
+    return sent
 
 
 class AuthServiceTests(unittest.TestCase):
@@ -24,7 +49,7 @@ class AuthServiceTests(unittest.TestCase):
         with TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "auth.sqlite"
             for index in range(20):
-                create_user(f"student{index}@example.com", "password123", db_path=db_path)
+                create_test_user(f"student{index}@gmail.com", db_path=db_path)
 
             status = get_seat_status(db_path)
             self.assertEqual(status["capacity"], 20)
@@ -33,13 +58,13 @@ class AuthServiceTests(unittest.TestCase):
             self.assertTrue(status["is_full"])
 
             with self.assertRaises(AccessDenied):
-                create_user("overflow@example.com", "password123", db_path=db_path)
+                create_test_user("overflow@gmail.com", db_path=db_path)
 
     def test_record_use_is_analytics_and_does_not_block_active_account(self):
         with TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "auth.sqlite"
-            create_user("test@example.com", "password123", "Test User", db_path)
-            session = login("test@example.com", "password123", db_path)
+            create_test_user("test@gmail.com", "password123", "Test User", db_path)
+            session = login("test@gmail.com", "password123", db_path)
 
             for _ in range(25):
                 permissions = record_use(session.token, db_path=db_path)
@@ -54,7 +79,7 @@ class AuthServiceTests(unittest.TestCase):
     def test_desktop_browser_login_request_returns_desktop_session(self):
         with TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "auth.sqlite"
-            create_user("browser@example.com", "password123", db_path=db_path)
+            create_test_user("browser@gmail.com", db_path=db_path)
 
             login_request = create_desktop_login_request(db_path=db_path)
             self.assertIn("request_id", login_request)
@@ -62,7 +87,7 @@ class AuthServiceTests(unittest.TestCase):
             pending = consume_desktop_login_request(login_request["request_id"], db_path=db_path)
             self.assertEqual(pending["status"], "pending")
 
-            user = authenticate_user("browser@example.com", "password123", db_path)
+            user = authenticate_user("browser@gmail.com", "password123", db_path)
             complete_desktop_login_request(login_request["request_id"], user.id, db_path)
             approved = consume_desktop_login_request(
                 login_request["request_id"],
@@ -72,7 +97,7 @@ class AuthServiceTests(unittest.TestCase):
             self.assertEqual(approved["status"], "approved")
             account = approved["account"]
             self.assertTrue(account["launch_granted"])
-            self.assertEqual(account["email"], "browser@example.com")
+            self.assertEqual(account["email"], "browser@gmail.com")
             self.assertEqual(account["user_id"], user.id)
             self.assertIn("session_token", account)
 
@@ -82,7 +107,7 @@ class AuthServiceTests(unittest.TestCase):
     def test_progress_requires_sequential_tests_and_blocks_retake(self):
         with TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "auth.sqlite"
-            user = create_user("progress@example.com", "password123", db_path=db_path)
+            user = create_test_user("progress@gmail.com", db_path=db_path)
 
             progress = get_user_progress(user.id, db_path)
             self.assertEqual(progress["current_test"], 1)
@@ -102,13 +127,59 @@ class AuthServiceTests(unittest.TestCase):
             with self.assertRaises(AccessDenied):
                 record_skill_completion(user.id, 16, 1, "listening", db_path=db_path)
 
+    def test_signup_rejects_unapproved_email_domains(self):
+        with TemporaryDirectory() as tmpdir:
+            db_path = Path(tmpdir) / "auth.sqlite"
+            with self.assertRaises(AuthError):
+                create_test_user("student@example.com", db_path=db_path)
+            with self.assertRaises(AuthError):
+                request_email_verification("student@example.com", db_path=db_path)
+
+    def test_allowed_email_normalization_handles_hidden_marks(self):
+        from auth_portal.auth_service import validate_allowed_signup_email
+
+        self.assertEqual(
+            validate_allowed_signup_email("  Student@GMAIL.com\u200b "),
+            "student@gmail.com",
+        )
+        self.assertEqual(
+            validate_allowed_signup_email("Student＠outlook.com"),
+            "student@outlook.com",
+        )
+
+    def test_signup_requires_email_verification_code(self):
+        with TemporaryDirectory() as tmpdir:
+            db_path = Path(tmpdir) / "auth.sqlite"
+            sent = request_code("verified@gmail.com", db_path)
+
+            with self.assertRaises(AuthError):
+                create_user("verified@gmail.com", "password123", db_path=db_path)
+            wrong_code = "000000" if sent["code"] != "000000" else "111111"
+            with self.assertRaises(AuthError):
+                create_user(
+                    "verified@gmail.com",
+                    "password123",
+                    db_path=db_path,
+                    verification_code=wrong_code,
+                )
+
+            user = create_user(
+                "verified@gmail.com",
+                "password123",
+                "Verified User",
+                db_path,
+                verification_code=sent["code"],
+            )
+            self.assertEqual(user.email, "verified@gmail.com")
+            self.assertEqual(sent["email"], "verified@gmail.com")
+
     def test_login_rejects_bad_password(self):
         with TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "auth.sqlite"
-            create_user("test@example.com", "password123", db_path=db_path)
+            create_test_user("test@gmail.com", db_path=db_path)
 
             with self.assertRaises(AuthError):
-                login("test@example.com", "wrong-password", db_path)
+                login("test@gmail.com", "wrong-password", db_path)
 
 
 if __name__ == "__main__":

@@ -24,12 +24,28 @@ class ApiServerTests(unittest.TestCase):
             with patch.dict("os.environ", {"IELTS_AUTH_DB_PATH": str(db_path)}):
                 client = TestClient(app)
 
+                sent: dict[str, str] = {}
+
+                def capture_code(to_email, code, expires_at):
+                    _ = expires_at
+                    sent["email"] = to_email
+                    sent["code"] = code
+
+                with patch("auth_portal.auth_service.send_verification_email", side_effect=capture_code):
+                    verification = client.post(
+                        "/auth/request-email-verification",
+                        json={"email": "api@gmail.com"},
+                    )
+                self.assertEqual(verification.status_code, 200)
+                self.assertEqual(sent["email"], "api@gmail.com")
+
                 signup = client.post(
                     "/auth/signup",
                     json={
-                        "email": "api@example.com",
+                        "email": "api@gmail.com",
                         "password": "password123",
                         "full_name": "API User",
+                        "verification_code": sent["code"],
                     },
                 )
                 self.assertEqual(signup.status_code, 200)
@@ -45,7 +61,7 @@ class ApiServerTests(unittest.TestCase):
                 self.assertEqual(pending.status_code, 200)
                 self.assertEqual(pending.json()["status"], "pending")
 
-                user = authenticate_user("api@example.com", "password123", db_path)
+                user = authenticate_user("api@gmail.com", "password123", db_path)
                 complete_desktop_login_request(request_id, user.id, db_path)
 
                 approved = client.post(
@@ -59,7 +75,7 @@ class ApiServerTests(unittest.TestCase):
                 )
                 self.assertEqual(approved.status_code, 200)
                 account = approved.json()["account"]
-                self.assertEqual(account["email"], "api@example.com")
+                self.assertEqual(account["email"], "api@gmail.com")
                 self.assertTrue(account["launch_granted"])
                 token = account["session_token"]
 

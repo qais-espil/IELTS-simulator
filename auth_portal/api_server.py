@@ -18,6 +18,7 @@ try:
         login,
         record_skill_completion,
         record_use,
+        request_email_verification,
         revoke_session,
         validate_session,
     )
@@ -34,12 +35,17 @@ except ImportError:  # pragma: no cover - supports uvicorn api_server:app from a
         login,
         record_skill_completion,
         record_use,
+        request_email_verification,
         revoke_session,
         validate_session,
     )
 
 
 app = FastAPI(title="IELTS Auth API", version="0.2.0")
+
+
+class EmailVerificationRequest(BaseModel):
+    email: str
 
 
 class LoginRequest(BaseModel):
@@ -49,6 +55,7 @@ class LoginRequest(BaseModel):
 
 class SignupRequest(LoginRequest):
     full_name: str = ""
+    verification_code: str
 
 
 class UsageRequest(BaseModel):
@@ -99,10 +106,24 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.post("/auth/request-email-verification")
+def request_email_verification_route(request: EmailVerificationRequest) -> dict[str, Any]:
+    try:
+        return request_email_verification(request.email)
+    except (AuthError, AccessDenied) as exc:
+        raise _http_error(exc) from exc
+
+
 @app.post("/auth/signup")
 def signup(request: SignupRequest) -> dict[str, Any]:
     try:
-        user = create_user(request.email, request.password, request.full_name)
+        user = create_user(
+            request.email,
+            request.password,
+            request.full_name,
+            verification_code=request.verification_code,
+            require_email_verification=True,
+        )
         session = login(user.email, request.password)
         return _session_response(session.token)
     except (AuthError, AccessDenied) as exc:

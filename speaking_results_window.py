@@ -39,7 +39,7 @@ SOFT_GRAY = "#f0f4f8"
 
 SHORT_COLUMN_CONFIG = {
     "question": (26, 210),
-    "voice record": (22, 170),
+    "voice record": (26, 230),
     "transcript": (34, 285),
     "feedback": (40, 360),
     "proofread version": (34, 285),
@@ -47,7 +47,7 @@ SHORT_COLUMN_CONFIG = {
 
 LONG_COLUMN_CONFIG = {
     "question": (24, 200),
-    "voice record": (20, 160),
+    "voice record": (25, 220),
     "transcript": (30, 260),
     "feedback": (34, 300),
     "proofread version": (30, 260),
@@ -131,6 +131,100 @@ def _play_audio(path_text: str) -> None:
             return
 
     _open_path(path)
+
+
+def _stop_audio() -> None:
+    if winsound is not None:
+        try:
+            winsound.PlaySound(None, getattr(winsound, "SND_PURGE", 0))
+            return
+        except RuntimeError as exc:
+            messagebox.showerror("Could not stop audio", str(exc))
+            return
+    messagebox.showinfo("Stop audio", "Audio was opened in your system player. Stop it there.")
+
+
+def _build_audio_player_cell(parent: tk.Misc, path_text: str, *, wraplength: int) -> tk.Frame:
+    audio_cell = tk.Frame(parent, bg=SURFACE, highlightbackground=BORDER, highlightthickness=1)
+    path = Path(path_text) if path_text else None
+    has_audio = bool(path_text and path is not None and path.exists())
+    audio_name = path.name if path is not None and path.name else "[No audio]"
+
+    controls = tk.Frame(audio_cell, bg=SOFT_GRAY, padx=10, pady=8)
+    controls.pack(fill="x", padx=8, pady=(8, 8))
+
+    button_state = "normal" if path_text else "disabled"
+    tk.Button(
+        controls,
+        text="▶",
+        command=lambda p=path_text: _play_audio(p),
+        state=button_state,
+        bg=SOFT_GRAY,
+        fg=TEXT,
+        activebackground="#e1e7ef",
+        relief="flat",
+        bd=0,
+        padx=8,
+        pady=2,
+    ).pack(side="left")
+    tk.Button(
+        controls,
+        text="■",
+        command=_stop_audio,
+        state=button_state,
+        bg=SOFT_GRAY,
+        fg=TEXT,
+        activebackground="#e1e7ef",
+        relief="flat",
+        bd=0,
+        padx=8,
+        pady=2,
+    ).pack(side="left", padx=(4, 8))
+    tk.Label(
+        controls,
+        text="🔊",
+        bg=SOFT_GRAY,
+        fg=MUTED if has_audio else "#9aa5b1",
+        font=("Segoe UI", 12),
+        padx=4,
+    ).pack(side="left")
+    tk.Label(
+        controls,
+        text="⋮",
+        bg=SOFT_GRAY,
+        fg=MUTED,
+        font=("Segoe UI", 14, "bold"),
+        padx=8,
+    ).pack(side="right")
+
+    tk.Label(
+        audio_cell,
+        text=audio_name,
+        bg=SURFACE,
+        fg=TEXT,
+        wraplength=wraplength,
+        justify="left",
+        anchor="nw",
+        font=("Segoe UI", 9, "bold"),
+        padx=8,
+        pady=0,
+    ).pack(fill="x", pady=(4, 0))
+
+    path_label = path_text if path_text else "Audio file was not recorded."
+    tk.Label(
+        audio_cell,
+        text=path_label,
+        bg=SURFACE,
+        fg=MUTED if path_text else "#9aa5b1",
+        wraplength=wraplength,
+        justify="left",
+        anchor="nw",
+        font=("Segoe UI", 8),
+        padx=8,
+        pady=0,
+    ).pack(fill="x", pady=(4, 8))
+
+    return audio_cell
 
 
 def _show_text_detail(parent: tk.Misc, title: str, body: str) -> None:
@@ -401,32 +495,9 @@ def show_speaking_results(
                     continue
 
                 if key == "voice record":
-                    audio_cell = tk.Frame(table, bg=SURFACE, highlightbackground=BORDER, highlightthickness=1)
-                    audio_cell.grid(row=row_index, column=col, sticky="nsew")
-                    audio_name = Path(wav_path).name if wav_path else "[No audio]"
-                    tk.Label(
-                        audio_cell,
-                        text=audio_name,
-                        bg=SURFACE,
-                        fg=TEXT,
-                        wraplength=wrap,
-                        justify="left",
-                        anchor="nw",
-                        font=("Segoe UI", 9),
-                        padx=8,
-                        pady=8,
-                    ).pack(fill="x")
-                    tk.Button(
-                        audio_cell,
-                        text="Play",
-                        command=lambda p=wav_path: _play_audio(p),
-                        bg="#ffffff",
-                        fg=TEXT,
-                        relief="solid",
-                        bd=1,
-                        padx=8,
-                        pady=3,
-                    ).pack(anchor="w", padx=8, pady=(0, 8))
+                    _build_audio_player_cell(table, wav_path, wraplength=wrap).grid(
+                        row=row_index, column=col, sticky="nsew"
+                    )
                     continue
 
                 if key == "feedback":

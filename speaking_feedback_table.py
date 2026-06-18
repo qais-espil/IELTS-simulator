@@ -190,9 +190,13 @@ def _clean_extracted_section(value: str) -> str:
     return text.strip(" \t\n\r-")
 
 
-def _extract_labelled_section(feedback_text: str, canonical_names: set[str]) -> str:
+def _extract_labelled_sections(
+    feedback_text: str,
+    canonical_names: set[str],
+) -> list[dict[str, str | int]]:
     text = _normalise_feedback_for_extraction(feedback_text)
     matches = _label_matches(text)
+    sections: list[dict[str, str | int]] = []
     for index, (start, value_start, canonical) in enumerate(matches):
         if canonical not in canonical_names:
             continue
@@ -200,8 +204,21 @@ def _extract_labelled_section(feedback_text: str, canonical_names: set[str]) -> 
         value = text[value_start:value_end]
         cleaned = _clean_extracted_section(value)
         if cleaned:
-            return cleaned
-    return ""
+            previous_canonical = matches[index - 1][2] if index > 0 else ""
+            sections.append(
+                {
+                    "value": cleaned,
+                    "canonical": canonical,
+                    "previous_canonical": previous_canonical,
+                    "start": start,
+                }
+            )
+    return sections
+
+
+def _extract_labelled_section(feedback_text: str, canonical_names: set[str]) -> str:
+    sections = _extract_labelled_sections(feedback_text, canonical_names)
+    return str(sections[0]["value"]) if sections else ""
 
 
 def _label_alias_matches(label: str, canonical_names: set[str]) -> bool:
@@ -213,7 +230,12 @@ def _label_alias_matches(label: str, canonical_names: set[str]) -> bool:
     return False
 
 
-def _extract_markdown_table_row(feedback_text: str, canonical_names: set[str]) -> str:
+def _extract_markdown_table_sections(
+    feedback_text: str,
+    canonical_names: set[str],
+) -> list[dict[str, str]]:
+    sections: list[dict[str, str]] = []
+    previous_canonical = ""
     for raw_line in _normalise_feedback_for_extraction(feedback_text).splitlines():
         line = raw_line.strip()
         if "|" not in line or re.fullmatch(r"\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?", line):
@@ -221,23 +243,86 @@ def _extract_markdown_table_row(feedback_text: str, canonical_names: set[str]) -
         cells = [cell.strip() for cell in line.strip("|").split("|")]
         if len(cells) < 2:
             continue
-        if _label_alias_matches(cells[0], canonical_names):
-            return _clean_extracted_section(" | ".join(cell for cell in cells[1:] if cell))
-    return ""
+        canonical = _canonical_from_label(cells[0])
+        if canonical is None:
+            continue
+        value = _clean_extracted_section(" | ".join(cell for cell in cells[1:] if cell))
+        if canonical in canonical_names and value:
+            sections.append(
+                {
+                    "value": value,
+                    "canonical": canonical,
+                    "previous_canonical": previous_canonical,
+                }
+            )
+        previous_canonical = canonical
+    return sections
+
+
+def _extract_markdown_table_row(feedback_text: str, canonical_names: set[str]) -> str:
+    sections = _extract_markdown_table_sections(feedback_text, canonical_names)
+    return sections[0]["value"] if sections else ""
+
+
+def _preferred_overall_section(sections: list[dict[str, str | int]]) -> str:
+    """Choose the overall block intended for the summary table.
+
+    Some feedback blocks contain two Overall labels: an early content-level overall
+    and a final language-level overall after Suggestions. The table should use the
+    latter when it exists.
+    """
+    if not sections:
+        return ""
+
+    for section in sections:
+        if section.get("previous_canonical") == "suggestions":
+            return str(section["value"])
+
+    if len(sections) >= 2:
+        return str(sections[1]["value"])
+
+    return str(sections[0]["value"])
 
 
 def extractOverallFeedback(feedbackText: str) -> str:
-    """Return the explicit Overall section from a per-answer feedback block."""
-    section = _extract_labelled_section(feedbackText, {"overall"})
+    """Return the final Overall section, preferably the one after Suggestions."""
+    normalised = _normalise_feedback_for_extraction(feedbackText)
+
+    # Prefer an "Overall, ..." sentence after Suggestions for Improvement.
+    suggestion_match = re.search(
+        r"(?i)\bsuggestions(?:\s+for\s+improvement)?\s*:",
+        normalised,
+    )
+    if suggestion_match:
+        after_suggestions = normalised[suggestion_match.end():]
+        match = re.search(
+            r"(?i)(?:^|\n)\s*(overall,\s*[^\n]+)",
+            after_suggestions,
+        )
+        if match:
+            return _clean_extracted_section(match.group(1))
+
+        # Also allow a labelled Overall: after Suggestions.
+        sections_after_suggestions = _extract_labelled_sections(
+            after_suggestions,
+            {"overall"},
+        )
+        if sections_after_suggestions:
+            return str(sections_after_suggestions[0]["value"])
+
+    # Existing behaviour as fallback.
+    section = _preferred_overall_section(
+        _extract_labelled_sections(feedbackText, {"overall"})
+    )
     if section:
         return section
 
-    table_value = _extract_markdown_table_row(feedbackText, {"overall"})
+    table_value = _preferred_overall_section(
+        _extract_markdown_table_sections(feedbackText, {"overall"})
+    )
     if table_value:
         return table_value
 
-    # Fallback only when the writer used a clear "Overall," sentence instead of a label.
-    normalised = _normalise_feedback_for_extraction(feedbackText)
     match = re.search(r"(?i)(?:^|\n)\s*(overall,\s*[^\n]+)", normalised)
     return _clean_extracted_section(match.group(1)) if match else ""
 

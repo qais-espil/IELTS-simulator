@@ -14,11 +14,13 @@ from auth_portal.auth_service import (  # noqa: E402
     AccessDenied,
     AuthError,
     authorize_user,
+    allowed_email_domains,
     create_session,
     create_user,
     get_db_path,
     get_seat_status,
     get_user_progress,
+    request_email_verification,
 )
 from auth_portal.download_package import (  # noqa: E402
     DesktopExecutableNotFound,
@@ -181,16 +183,70 @@ def show_account(user_id: int) -> None:
     show_progress(user_id)
 
 
+def clear_signup_verification() -> None:
+    for key in (
+        "pending_signup_email",
+        "pending_signup_name",
+        "pending_signup_expires_at",
+    ):
+        st.session_state.pop(key, None)
+
+
+def allowed_domain_text() -> str:
+    return ", ".join(f"@{domain}" for domain in allowed_email_domains())
+
+
 def show_signup() -> None:
     st.info("Create an account before downloading the Tkinter app.")
+    st.caption(f"Allowed email domains: {allowed_domain_text()}.")
     seat_status = show_seat_status()
     seats_full = bool(seat_status["is_full"])
     if seats_full:
         st.error("All 20 seats are currently taken. New account creation is closed.")
 
+    pending_email = st.session_state.get("pending_signup_email")
+
+    if not pending_email:
+        st.subheader("1. Verify your email")
+        with st.form("verification_request_form"):
+            full_name = st.text_input("Full name", key="signup_full_name")
+            email = st.text_input("Email", key="signup_email")
+            requested = st.form_submit_button(
+                "Send verification code",
+                type="primary",
+                disabled=seats_full,
+            )
+
+        if requested:
+            try:
+                result = request_email_verification(email)
+            except AuthError as exc:
+                st.error(str(exc))
+            else:
+                st.session_state.pending_signup_email = result["email"]
+                st.session_state.pending_signup_name = full_name.strip()
+                st.session_state.pending_signup_expires_at = result["expires_at"]
+                st.success("A verification code was sent to your email address.")
+                st.rerun()
+        return
+
+    st.subheader("2. Create your account")
+    st.success(f"Verification code sent to **{pending_email}**.")
+    if st.session_state.get("pending_signup_expires_at"):
+        st.caption(f"Code expires at {st.session_state.pending_signup_expires_at}.")
+    st.caption("Check your inbox, then enter the code below. This confirms the email exists and belongs to you.")
+
     with st.form("signup_form"):
-        full_name = st.text_input("Full name")
-        email = st.text_input("Email", key="signup_email")
+        full_name = st.text_input(
+            "Full name",
+            value=st.session_state.get("pending_signup_name", ""),
+            key="verified_signup_full_name",
+        )
+        verification_code = st.text_input(
+            "Email verification code",
+            max_chars=6,
+            key="signup_verification_code",
+        )
         password = st.text_input("Password", type="password", key="signup_password")
         confirm_password = st.text_input(
             "Confirm password",
@@ -208,12 +264,34 @@ def show_signup() -> None:
             st.error("Passwords do not match.")
             return
         try:
-            user = create_user(email, password, full_name)
+            user = create_user(
+                str(pending_email),
+                password,
+                full_name,
+                verification_code=verification_code,
+                require_email_verification=True,
+            )
         except AuthError as exc:
             st.error(str(exc))
         else:
+            clear_signup_verification()
             set_session(user.id)
             st.rerun()
+
+    resend_col, reset_col = st.columns(2)
+    if resend_col.button("Resend code", disabled=seats_full):
+        try:
+            result = request_email_verification(str(pending_email))
+        except AuthError as exc:
+            st.error(str(exc))
+        else:
+            st.session_state.pending_signup_expires_at = result["expires_at"]
+            st.success("A new verification code was sent.")
+            st.rerun()
+
+    if reset_col.button("Use another email"):
+        clear_signup_verification()
+        st.rerun()
 
 
 def main() -> None:
