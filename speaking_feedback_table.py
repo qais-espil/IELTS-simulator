@@ -267,65 +267,211 @@ def _extract_markdown_table_row(feedback_text: str, canonical_names: set[str]) -
 def _preferred_overall_section(sections: list[dict[str, str | int]]) -> str:
     """Choose the overall block intended for the summary table.
 
-    Some feedback blocks contain two Overall labels: an early content-level overall
-    and a final language-level overall after Suggestions. The table should use the
-    latter when it exists.
+    Some feedback blocks contain multiple Overall labels: an early content-level overall
+    and later language-level overalls (Fluency, Lexical, Grammar, etc.) or one after Suggestions.
+    The table should use the final/comprehensive one when multiple exist.
     """
     if not sections:
         return ""
 
+    # Prefer an overall after suggestions
     for section in sections:
         if section.get("previous_canonical") == "suggestions":
             return str(section["value"])
 
+    # If there are multiple overalls, prefer the LAST one (most comprehensive)
+    # rather than the first one
     if len(sections) >= 2:
-        return str(sections[1]["value"])
+        return str(sections[-1]["value"])
 
     return str(sections[0]["value"])
 
 
+
+_DASH_CHARS = "\u2010\u2011\u2012\u2013\u2014\u2015"
+_DASH_CLASS = r"\-\u2010\u2011\u2012\u2013\u2014\u2015"
+
+_OVERALL_LABEL_LINE_RE = re.compile(
+    r"""
+    ^\s*(?:>\s*)?(?:[-*+]\s*)?(?:\d+(?:\.\d+)*[.)]\s*)?
+    (?:[*_`]{1,2}\s*)?
+    (?P<label>
+        overall\s+band[\-\u2010\u2011\u2012\u2013\u2014\u2015\s]*related\s+impression
+      | overall\s+band[\-\u2010\u2011\u2012\u2013\u2014\u2015\s]*like\s+estimate(?:\s+for\s+part\s*\d+(?:\s*\([^)]*\))?)?
+      | overall\s+band\s+(?:estimate|approximation|score|range)(?:\s*\([^)]*\))?(?:\s+for\s+part\s*\d+(?:\s*\([^)]*\))?)?
+      | overall\s+part\s*\d+\s+score
+      | overall\s+rating(?:\s+for\s+part\s*\d+(?:\s*\([^)]*\))?)?
+      | overall\s+(?:assessment|evaluation|summary|impression|comments?|feedback|score|rating)
+      | overall
+      | bottom[\-\u2010\u2011\u2012\u2013\u2014\u2015\s]*line
+    )
+    (?:\s*[*_`]{1,2})?
+    (?!,)
+    \s*(?:[:\-\u2010\u2011\u2012\u2013\u2014\u2015]\s*)?
+    (?P<rest>.*?)\s*$
+    """,
+    flags=re.IGNORECASE | re.MULTILINE | re.VERBOSE,
+)
+
+_OVERALL_SENTENCE_RE = re.compile(
+    r"^\s*(?:>\s*)?(?:[-*+]\s*)?(Overall,\s+[^\n]+)",
+    flags=re.IGNORECASE | re.MULTILINE,
+)
+
+_SUMMARY_AFTER_SUGGESTIONS_RE = re.compile(
+    r"""
+    ^\s*(?:>\s*)?(?:[-*+]\s*)?(?:\#{1,6}\s*)?(?:\d+(?:\.\d+)*[.)]\s*)?
+    (?:[*_`]{1,2}\s*)?
+    (?:suggestions(?:\s+for\s+improvement)?|recommendations|action\s+plan|next\s+steps)
+    \b.*$
+    """,
+    flags=re.IGNORECASE | re.MULTILINE | re.VERBOSE,
+)
+
+_OVERALL_BLOCK_BOUNDARY_RE = re.compile(
+    r"""
+    ^\s*(?:-{3,}|_{3,}|\*{3,})\s*$
+    | ^\s*(?:\#{1,6}\s*)?(?:\d+(?:\.\d+)*[.)]\s*)?(?:[A-Z][A-Za-z &/\-\u2010\u2011\u2012\u2013\u2014\u2015()0-9]{0,100})\s*$
+    | ^\s*(?:\#{1,6}\s*)?(?:\d+(?:\.\d+)*[.)]\s*)?(?:[A-Z][A-Za-z &/\-\u2010\u2011\u2012\u2013\u2014\u2015()0-9]{0,100}):\s*$
+    | ^\s*\|.*\|\s*$
+    """,
+    flags=re.IGNORECASE | re.MULTILINE | re.VERBOSE,
+)
+
+
+def _normalise_overall_summary_text(feedback_text: str) -> str:
+    text = _normalise_feedback_for_extraction(feedback_text)
+    text = text.replace("\u202f", " ").replace("\u00a0", " ")
+    # The original normaliser handles **bold**, but some feedback uses *single italic* labels.
+    text = re.sub(r"(?m)^\s*\*([^*\n]{1,180}?)\*\s*:", r"\1:", text)
+    return text
+
+
+def _clean_overall_summary(value: str) -> str:
+    return _clean_extracted_section(value).lstrip(":,; ").strip()
+
+
+def _next_overall_boundary(text: str, start: int) -> int:
+    match = _OVERALL_BLOCK_BOUNDARY_RE.search(text, start)
+    return match.start() if match else len(text)
+
+
+def _collect_block_after_heading(text: str, start: int) -> str:
+    position = start
+    while position < len(text) and text[position] in " \t\n\r":
+        position += 1
+    return _clean_overall_summary(text[position:_next_overall_boundary(text, position)])
+
+
+def _overall_summary_candidates(text: str) -> list[dict[str, str | int]]:
+    candidates: list[dict[str, str | int]] = []
+
+    for match in _OVERALL_LABEL_LINE_RE.finditer(text):
+        rest = match.group("rest").strip()
+        if rest and not re.fullmatch(r"[*_`\s]+", rest):
+            value = _clean_overall_summary(rest)
+        else:
+            value = _collect_block_after_heading(text, match.end())
+        if value:
+            candidates.append(
+                {"start": match.start(), "label": match.group("label"), "value": value}
+            )
+
+    # Sentence form used in many generated blocks: "Overall, the candidate..."
+    for match in _OVERALL_SENTENCE_RE.finditer(text):
+        candidates.append(
+            {"start": match.start(), "label": "overall sentence", "value": _clean_overall_summary(match.group(1))}
+        )
+
+    candidates.sort(key=lambda item: int(item["start"]))
+    return candidates
+
+
+def _closing_summary_after_last_suggestions(text: str, last_suggestions_end: int) -> str:
+    after_suggestions = text[last_suggestions_end:]
+
+    # Best case: a real Overall label/sentence appears after the final suggestions block.
+    candidates = _overall_summary_candidates(after_suggestions)
+    if candidates:
+        return str(candidates[0]["value"])
+
+    # Some outputs end with an unlabelled closing paragraph after Suggestions, e.g. "By focusing...".
+    paragraphs = [
+        _clean_overall_summary(part)
+        for part in re.split(r"\n\s*\n", after_suggestions)
+        if _clean_overall_summary(part)
+    ]
+    usable: list[str] = []
+    for paragraph in paragraphs:
+        if re.match(r"^(?:\d+\.|[-*]\s|\|)", paragraph):
+            continue
+        if re.match(
+            r"(?i)^(?:q:|a:|example|sample|suggested|answer structure|practice activities|estimated band)",
+            paragraph,
+        ):
+            continue
+        if len(paragraph) < 40:
+            continue
+        usable.append(paragraph)
+
+    return usable[-1] if usable else ""
+
+
+def _rank_overall_candidate(candidate: dict[str, str | int], index: int) -> float:
+    label = str(candidate.get("label", "")).lower()
+    score = float(index) / 1000.0
+
+    # Prefer comprehensive labels over skill-level labels like plain "Overall:" under Grammar.
+    if any(
+        keyword in label
+        for keyword in (
+            "band",
+            "score",
+            "rating",
+            "assessment",
+            "evaluation",
+            "summary",
+            "impression",
+            "comment",
+        )
+    ):
+        score += 10.0
+    if label.strip() == "overall":
+        score -= 2.0
+    return score
+
+
 def extractOverallFeedback(feedbackText: str) -> str:
-    """Return the final Overall section, preferably the one after Suggestions."""
-    normalised = _normalise_feedback_for_extraction(feedbackText)
+    """Return the summary Overall feedback for the table.
 
-    # Prefer an "Overall, ..." sentence after Suggestions for Improvement.
-    suggestion_match = re.search(
-        r"(?i)\bsuggestions(?:\s+for\s+improvement)?\s*:",
-        normalised,
-    )
-    if suggestion_match:
-        after_suggestions = normalised[suggestion_match.end():]
-        match = re.search(
-            r"(?i)(?:^|\n)\s*(overall,\s*[^\n]+)",
-            after_suggestions,
+    Priority:
+    1. the first Overall-like summary after the LAST Suggestions/Recommendations block;
+    2. an unlabelled closing paragraph after the LAST Suggestions/Recommendations block;
+    3. the strongest Overall-like heading elsewhere, such as Overall impression or Overall Band Estimate.
+    """
+    normalised = _normalise_overall_summary_text(feedbackText)
+
+    suggestion_matches = list(_SUMMARY_AFTER_SUGGESTIONS_RE.finditer(normalised))
+    if suggestion_matches:
+        after_suggestions = _closing_summary_after_last_suggestions(
+            normalised,
+            suggestion_matches[-1].end(),
         )
-        if match:
-            return _clean_extracted_section(match.group(1))
+        if after_suggestions:
+            return after_suggestions
 
-        # Also allow a labelled Overall: after Suggestions.
-        sections_after_suggestions = _extract_labelled_sections(
-            after_suggestions,
-            {"overall"},
+    candidates = _overall_summary_candidates(normalised)
+    if candidates:
+        return str(
+            max(
+                enumerate(candidates),
+                key=lambda item: _rank_overall_candidate(item[1], item[0]),
+            )[1]["value"]
         )
-        if sections_after_suggestions:
-            return str(sections_after_suggestions[0]["value"])
 
-    # Existing behaviour as fallback.
-    section = _preferred_overall_section(
-        _extract_labelled_sections(feedbackText, {"overall"})
-    )
-    if section:
-        return section
-
-    table_value = _preferred_overall_section(
-        _extract_markdown_table_sections(feedbackText, {"overall"})
-    )
-    if table_value:
-        return table_value
-
+    # Compatibility fallback for any remaining "Overall, ..." line not caught above.
     match = re.search(r"(?i)(?:^|\n)\s*(overall,\s*[^\n]+)", normalised)
-    return _clean_extracted_section(match.group(1)) if match else ""
-
+    return _clean_overall_summary(match.group(1)) if match else ""
 
 def extractIeltsScores(feedbackText: str) -> dict[str, str]:
     """Return IELTS Speaking skill sections parsed from a feedback block."""
