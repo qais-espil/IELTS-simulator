@@ -37,6 +37,60 @@ SHOW_DB_PATH = os.environ.get("IELTS_SHOW_AUTH_DB_PATH", "").strip().lower() in 
 DESKTOP_SESSION_TTL_HOURS = int(os.environ.get("IELTS_DESKTOP_SESSION_TTL_HOURS", str(24 * 365)))
 
 
+def apply_portal_styles() -> None:
+    st.markdown(
+        """
+        <style>
+        .block-container {
+            padding-top: 2.2rem;
+            padding-bottom: 3rem;
+            max-width: 860px;
+        }
+        div[data-testid="stVerticalBlock"] > div[data-testid="stVerticalBlockBorderWrapper"] {
+            border-color: #d9e2ec;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
+        }
+        div[data-testid="stMetric"] {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0.8rem 0.9rem;
+        }
+        .portal-kicker {
+            color: #475569;
+            font-size: 0.95rem;
+            margin-bottom: 1.25rem;
+        }
+        .step-label {
+            color: #2563eb;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            margin-bottom: 0.1rem;
+            text-transform: uppercase;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_page_header() -> None:
+    st.title("IELTS Simulator Access Portal")
+    st.markdown(
+        '<p class="portal-kicker">Create your account, download the personalized desktop app, '
+        "and keep track of your Cambridge IELTS Academic 16 progress.</p>",
+        unsafe_allow_html=True,
+    )
+    if SHOW_DB_PATH:
+        with st.expander("Developer details"):
+            st.caption(f"Auth database: {get_db_path()}")
+
+
+def render_step_label(text: str) -> None:
+    st.markdown(f'<div class="step-label">{text}</div>', unsafe_allow_html=True)
+
+
 @st.cache_data(show_spinner=False)
 def desktop_app_bytes(path_text: str, modified_ns: int, size: int) -> bytes:
     _ = (modified_ns, size)
@@ -84,76 +138,84 @@ def clear_session() -> None:
 
 def show_seat_status() -> dict[str, int | bool]:
     status = get_seat_status()
-    col_available, col_used, col_capacity = st.columns(3)
-    col_available.metric("Available seats", f"{status['available']} / {status['capacity']}")
-    col_used.metric("Used seats", str(status["used"]))
-    col_capacity.metric("Capacity", str(status["capacity"]))
+    with st.container(border=True):
+        st.subheader("Seat availability")
+        col_available, col_detail = st.columns([1, 2])
+        col_available.metric("Available seats", str(status["available"]))
+        col_detail.write(f"Used **{status['used']}** of **{status['capacity']}** seats.")
+        if status["is_full"]:
+            col_detail.warning("All seats are currently taken. New account creation is closed.")
+        else:
+            col_detail.success("Seats are available for new accounts.")
     return status
 
 
 def show_progress(user_id: int) -> None:
-    st.subheader("Cambridge IELTS Academic 16 progress")
-    try:
-        progress = get_user_progress(user_id)
-    except (AuthError, AccessDenied) as exc:
-        st.warning(str(exc))
-        return
+    with st.container(border=True):
+        st.subheader("Cambridge IELTS Academic 16 progress")
+        try:
+            progress = get_user_progress(user_id)
+        except (AuthError, AccessDenied) as exc:
+            st.warning(str(exc))
+            return
 
-    if progress["all_complete"]:
-        st.success("All four Cambridge 16 tests are complete.")
-    else:
-        st.info(f"Current unlocked test: Test {progress['current_test']}")
-
-    for test in progress["tests"]:
-        test_number = int(test["test_number"])
-        if test["is_complete"]:
-            status_text = "Completed"
-        elif test["is_unlocked"]:
-            status_text = "Available"
+        if progress["all_complete"]:
+            st.success("All four Cambridge 16 tests are complete.")
         else:
-            status_text = "Locked"
-        completed = ", ".join(skill.title() for skill in test["completed_skills"]) or "None"
-        remaining = ", ".join(skill.title() for skill in test["remaining_skills"]) or "None"
-        st.write(
-            f"**Test {test_number}: {status_text}.** "
-            f"Completed: {completed}. Remaining: {remaining}."
-        )
+            st.info(f"Currently available test: Test {progress['current_test']}")
+
+        for test in progress["tests"]:
+            test_number = int(test["test_number"])
+            if test["is_complete"]:
+                status_text = "Completed"
+            elif test["is_unlocked"]:
+                status_text = "Available"
+            else:
+                status_text = "Locked"
+            completed = ", ".join(skill.title() for skill in test["completed_skills"]) or "None"
+            remaining = ", ".join(skill.title() for skill in test["remaining_skills"]) or "None"
+            row_col, status_col = st.columns([2, 1])
+            row_col.markdown(f"**Test {test_number}**")
+            row_col.caption(f"Completed: {completed} | Remaining: {remaining}")
+            status_col.markdown(f"**{status_text}**")
 
 
 def show_download_section(user_id: int, email: str) -> None:
-    st.subheader("Download the Windows desktop app")
-    st.write(
-        "Download the desktop app after creating your account. The download is the Windows executable only, "
-        "not the project source code."
-    )
-    st.caption("This download is signed in to your account. Do not share it with other users.")
-    if not os.environ.get("IELTS_AUTH_API_URL", "").strip():
-        st.warning(
-            "For a deployed Streamlit site, configure IELTS_AUTH_API_URL so downloaded desktop apps "
-            "can talk to the same hosted auth/progress database. Local development can share SQLite."
+    with st.container(border=True):
+        st.subheader("Download your Windows desktop app")
+        st.write(
+            "Download the personalized desktop app after creating your account. The download is the "
+            "Windows executable only, not the project source code."
         )
+        st.caption("This download is personalized for your account. Do not share it.")
+        if not os.environ.get("IELTS_AUTH_API_URL", "").strip():
+            with st.expander("Deployment configuration warning"):
+                st.warning(
+                    "For a deployed Streamlit site, configure IELTS_AUTH_API_URL so downloaded desktop apps "
+                    "can talk to the same hosted auth/progress database. Local development can share SQLite."
+                )
 
-    try:
-        exe_path = desktop_executable_path()
-    except DesktopExecutableNotFound as exc:
-        st.warning("The desktop executable has not been published yet.")
-        st.caption(str(exc))
-        return
+        try:
+            exe_path = desktop_executable_path()
+        except DesktopExecutableNotFound as exc:
+            st.warning("The desktop executable has not been published yet.")
+            st.caption(str(exc))
+            return
 
-    stat = exe_path.stat()
-    st.download_button(
-        "Download IELTS Cambridge 16 Desktop (.exe)",
-        data=personalized_desktop_app_bytes(
-            user_id=user_id,
-            email=email,
-            path=exe_path,
-            modified_ns=stat.st_mtime_ns,
-            size=stat.st_size,
-        ),
-        file_name=desktop_executable_filename(exe_path),
-        mime=EXECUTABLE_MIME_TYPE,
-        type="primary",
-    )
+        stat = exe_path.stat()
+        st.download_button(
+            "Download IELTS Cambridge 16 Desktop (.exe)",
+            data=personalized_desktop_app_bytes(
+                user_id=user_id,
+                email=email,
+                path=exe_path,
+                modified_ns=stat.st_mtime_ns,
+                size=stat.st_size,
+            ),
+            file_name=desktop_executable_filename(exe_path),
+            mime=EXECUTABLE_MIME_TYPE,
+            type="primary",
+        )
 
 
 def show_account(user_id: int) -> None:
@@ -168,18 +230,15 @@ def show_account(user_id: int) -> None:
         clear_session()
         return
 
-    st.success(account["reason"])
-    st.subheader("Account")
-    st.write(f"Account created for **{account['email']}**")
+    with st.container(border=True):
+        st.success(account["reason"])
+        st.subheader("Account summary")
+        st.write(f"Account created for **{account['email']}**")
+        if WEBSITE_URL:
+            st.link_button("Continue to website", WEBSITE_URL)
 
     show_seat_status()
-
-    if WEBSITE_URL:
-        st.link_button("Continue to website", WEBSITE_URL)
-
-    st.divider()
     show_download_section(user_id, str(account["email"]))
-    st.divider()
     show_progress(user_id)
 
 
@@ -197,25 +256,37 @@ def allowed_domain_text() -> str:
 
 
 def show_signup() -> None:
-    st.info("Create an account before downloading the Tkinter app.")
-    st.caption(f"Allowed email domains: {allowed_domain_text()}.")
+    with st.container(border=True):
+        st.subheader("Create your account")
+        st.write("Verify your email first, then create your account and download the desktop app.")
+        st.caption(f"Allowed email domains: {allowed_domain_text()}.")
+
     seat_status = show_seat_status()
     seats_full = bool(seat_status["is_full"])
-    if seats_full:
-        st.error("All 20 seats are currently taken. New account creation is closed.")
 
     pending_email = st.session_state.get("pending_signup_email")
 
     if not pending_email:
-        st.subheader("1. Verify your email")
-        with st.form("verification_request_form"):
-            full_name = st.text_input("Full name", key="signup_full_name")
-            email = st.text_input("Email", key="signup_email")
-            requested = st.form_submit_button(
-                "Send verification code",
-                type="primary",
-                disabled=seats_full,
-            )
+        with st.container(border=True):
+            render_step_label("Step 1 of 2")
+            st.subheader("Verify your email")
+            st.caption("Use an approved email address so the portal can send your verification code.")
+            with st.form("verification_request_form"):
+                full_name = st.text_input(
+                    "Full name",
+                    key="signup_full_name",
+                    placeholder="Your full name",
+                )
+                email = st.text_input(
+                    "Email",
+                    key="signup_email",
+                    placeholder=f"name@{allowed_email_domains()[0]}",
+                )
+                requested = st.form_submit_button(
+                    "Send verification code",
+                    type="primary",
+                    disabled=seats_full,
+                )
 
         if requested:
             try:
@@ -230,34 +301,43 @@ def show_signup() -> None:
                 st.rerun()
         return
 
-    st.subheader("2. Create your account")
-    st.success(f"Verification code sent to **{pending_email}**.")
-    if st.session_state.get("pending_signup_expires_at"):
-        st.caption(f"Code expires at {st.session_state.pending_signup_expires_at}.")
-    st.caption("Check your inbox, then enter the code below. This confirms the email exists and belongs to you.")
+    with st.container(border=True):
+        render_step_label("Step 2 of 2")
+        st.subheader("Enter verification code")
+        st.success(f"Verification code sent to **{pending_email}**.")
+        if st.session_state.get("pending_signup_expires_at"):
+            st.caption(f"Code expires at {st.session_state.pending_signup_expires_at}.")
+        st.caption("Check your inbox, then enter the code below. This confirms the email belongs to you.")
 
-    with st.form("signup_form"):
-        full_name = st.text_input(
-            "Full name",
-            value=st.session_state.get("pending_signup_name", ""),
-            key="verified_signup_full_name",
-        )
-        verification_code = st.text_input(
-            "Email verification code",
-            max_chars=6,
-            key="signup_verification_code",
-        )
-        password = st.text_input("Password", type="password", key="signup_password")
-        confirm_password = st.text_input(
-            "Confirm password",
-            type="password",
-            key="signup_confirm_password",
-        )
-        submitted = st.form_submit_button(
-            "Create account",
-            type="primary",
-            disabled=seats_full,
-        )
+        with st.form("signup_form"):
+            full_name = st.text_input(
+                "Full name",
+                value=st.session_state.get("pending_signup_name", ""),
+                key="verified_signup_full_name",
+                placeholder="Your full name",
+            )
+            verification_code = st.text_input(
+                "Email verification code",
+                max_chars=6,
+                key="signup_verification_code",
+                placeholder="6-digit code",
+            )
+            password = st.text_input(
+                "Password",
+                type="password",
+                key="signup_password",
+                help="Use a password you do not share with other services.",
+            )
+            confirm_password = st.text_input(
+                "Confirm password",
+                type="password",
+                key="signup_confirm_password",
+            )
+            submitted = st.form_submit_button(
+                "Create account",
+                type="primary",
+                disabled=seats_full,
+            )
 
     if submitted:
         if password != confirm_password:
@@ -296,14 +376,12 @@ def show_signup() -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="IELTS Simulator Access",
+        page_title="IELTS Simulator Access Portal",
         page_icon="📘",
         layout="centered",
     )
-    st.title("IELTS Simulator Access")
-    st.caption("Account creation, seat status, and personalized desktop download.")
-    if SHOW_DB_PATH:
-        st.caption(f"Auth database: {get_db_path()}")
+    apply_portal_styles()
+    render_page_header()
 
     user_id = st.session_state.get("user_id")
     if user_id:
