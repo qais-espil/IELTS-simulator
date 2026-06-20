@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import os
+import zipfile
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +15,9 @@ DEFAULT_EXECUTABLE_PATHS = (
     ROOT_DIR / "auth_portal" / "downloads" / DEFAULT_EXECUTABLE_NAME,
 )
 EXECUTABLE_MIME_TYPE = "application/vnd.microsoft.portable-executable"
+DOWNLOAD_PACKAGE_MIME_TYPE = "application/zip"
+DOWNLOAD_FOLDER_NAME = "ielts-simulator"
+DOWNLOAD_PACKAGE_NAME = f"{DOWNLOAD_FOLDER_NAME}.zip"
 PERSONALIZATION_MARKER = b"\n--IELTS-DESKTOP-CONFIG-V1--\n"
 
 
@@ -60,6 +65,19 @@ def desktop_executable_filename(path: Path | None = None) -> str:
 
 def desktop_executable_bytes(path: Path | None = None) -> bytes:
     return (path or desktop_executable_path()).read_bytes()
+
+
+def build_desktop_download_zip(
+    executable_bytes: bytes,
+    *,
+    executable_name: str = DEFAULT_EXECUTABLE_NAME,
+) -> bytes:
+    """Return a zip containing the expected extracted desktop app folder."""
+    buffer = BytesIO()
+    with zipfile.ZipFile(buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as package:
+        package.writestr(f"{DOWNLOAD_FOLDER_NAME}/{executable_name}", executable_bytes)
+        package.writestr(f"{DOWNLOAD_FOLDER_NAME}/answers/", b"")
+    return buffer.getvalue()
 
 
 def append_desktop_personalization(

@@ -69,7 +69,7 @@ class DesktopPackagingTests(unittest.TestCase):
         self.assertEqual(command[1], desktop_app.SPEAKING_CHILD_ARG)
         self.assertEqual(command[2], "1")
         self.assertIn("IELTS_AUTH_DISABLE_GATE", captured["env"])
-        self.assertEqual(Path(captured["env"]["IELTS_ANSWERS_DIR"]), expected_answers_dir)
+        self.assertEqual(Path(captured["env"]["IELTS_ANSWERS_DIR"]), expected_answers_dir / "test1")
         self.assertEqual(Path(captured["cwd"]), expected_working_dir)
         self.assertFalse(captured["check"])
 
@@ -89,7 +89,7 @@ class DesktopPackagingTests(unittest.TestCase):
                         with patch("ielts_cambridge_16_app.load_module", side_effect=fake_load_module):
                             self.assertTrue(desktop_app.run_speaking_child(1, marker_path))
 
-                        expected_answers = exe_path.parent / "answers"
+                        expected_answers = exe_path.parent / "answers" / "test1"
                         self.assertEqual(Path(os.environ["IELTS_ANSWERS_DIR"]), expected_answers)
                         self.assertTrue(expected_answers.is_dir())
 

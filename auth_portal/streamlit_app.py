@@ -24,8 +24,10 @@ from auth_portal.auth_service import (  # noqa: E402
 )
 from auth_portal.download_package import (  # noqa: E402
     DesktopExecutableNotFound,
-    EXECUTABLE_MIME_TYPE,
+    DOWNLOAD_PACKAGE_MIME_TYPE,
+    DOWNLOAD_PACKAGE_NAME,
     append_desktop_personalization,
+    build_desktop_download_zip,
     desktop_executable_filename,
     desktop_executable_path,
 )
@@ -184,8 +186,8 @@ def show_download_section(user_id: int, email: str) -> None:
     with st.container(border=True):
         st.subheader("Download your Windows desktop app")
         st.write(
-            "Download the personalized desktop app after creating your account. The download is the "
-            "Windows executable only, not the project source code."
+            "Download the personalized desktop app after creating your account. Extract the zip, "
+            "then open the app from the ielts-simulator folder."
         )
         st.caption("This download is personalized for your account. Do not share it.")
         if not os.environ.get("IELTS_AUTH_API_URL", "").strip():
@@ -203,17 +205,21 @@ def show_download_section(user_id: int, email: str) -> None:
             return
 
         stat = exe_path.stat()
+        personalized_exe = personalized_desktop_app_bytes(
+            user_id=user_id,
+            email=email,
+            path=exe_path,
+            modified_ns=stat.st_mtime_ns,
+            size=stat.st_size,
+        )
         st.download_button(
-            "Download IELTS Cambridge 16 Desktop (.exe)",
-            data=personalized_desktop_app_bytes(
-                user_id=user_id,
-                email=email,
-                path=exe_path,
-                modified_ns=stat.st_mtime_ns,
-                size=stat.st_size,
+            "Download IELTS Simulator (.zip)",
+            data=build_desktop_download_zip(
+                personalized_exe,
+                executable_name=desktop_executable_filename(exe_path),
             ),
-            file_name=desktop_executable_filename(exe_path),
-            mime=EXECUTABLE_MIME_TYPE,
+            file_name=DOWNLOAD_PACKAGE_NAME,
+            mime=DOWNLOAD_PACKAGE_MIME_TYPE,
             type="primary",
         )
 

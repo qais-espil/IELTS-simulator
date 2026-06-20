@@ -1,13 +1,17 @@
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import os
 import unittest
 from unittest.mock import patch
+import zipfile
 
 import auth_portal.download_package as download_package
 from auth_portal.download_package import (
+    DOWNLOAD_FOLDER_NAME,
     DesktopExecutableNotFound,
     append_desktop_personalization,
+    build_desktop_download_zip,
     desktop_executable_bytes,
     desktop_executable_filename,
     desktop_executable_path,
@@ -37,8 +41,20 @@ class DownloadPackageTests(unittest.TestCase):
                     with self.assertRaises(DesktopExecutableNotFound):
                         desktop_executable_path()
 
-    def test_source_zip_builder_is_not_available(self):
-        self.assertFalse(hasattr(download_package, "build_desktop_package_zip"))
+    def test_download_zip_contains_app_folder_exe_and_answers_folder(self):
+        package_bytes = build_desktop_download_zip(
+            b"MZ fake exe",
+            executable_name="IELTSCambridge16Desktop.exe",
+        )
+
+        with zipfile.ZipFile(BytesIO(package_bytes)) as package:
+            names = set(package.namelist())
+            self.assertIn(f"{DOWNLOAD_FOLDER_NAME}/IELTSCambridge16Desktop.exe", names)
+            self.assertIn(f"{DOWNLOAD_FOLDER_NAME}/answers/", names)
+            self.assertEqual(
+                package.read(f"{DOWNLOAD_FOLDER_NAME}/IELTSCambridge16Desktop.exe"),
+                b"MZ fake exe",
+            )
 
     def test_personalization_payload_can_be_read_from_exe_overlay(self):
         with TemporaryDirectory() as tmpdir:

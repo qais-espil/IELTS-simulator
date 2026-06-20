@@ -479,6 +479,21 @@ def show_speaking_results(
             label.grid(row=0, column=col, sticky="nsew")
             table.grid_columnconfigure(col, weight=1)
 
+        if not rows:
+            empty = tk.Label(
+                table,
+                text="No answer rows were found in this report.",
+                bg=SURFACE,
+                fg=MUTED,
+                font=("Segoe UI", 11),
+                anchor="w",
+                padx=12,
+                pady=18,
+                highlightbackground=BORDER,
+                highlightthickness=1,
+            )
+            empty.grid(row=1, column=0, columnspan=len(keys), sticky="ew")
+
         for row_index, (entry, row_data) in enumerate(zip(ordered_entries, rows, strict=False), start=1):
             raw_feedback = _feedback_text_from_entry(entry)
             question = row_data.get("question", "")

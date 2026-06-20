@@ -38,6 +38,10 @@ def get_answers_dir() -> Path:
     return BASE_DIR / "answers"
 
 
+def get_speaking_test_answers_dir(test_number: int) -> Path:
+    return get_answers_dir() / f"test{test_number}"
+
+
 def get_working_dir() -> Path:
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent
@@ -259,7 +263,7 @@ def run_speaking(test_number: int) -> bool:
         raise FileNotFoundError(f"Required speaking file was not found:\n{script_path}")
     with tempfile.TemporaryDirectory() as tmpdir:
         marker_path = Path(tmpdir) / "speaking_completed.marker"
-        answers_dir = get_answers_dir()
+        answers_dir = get_speaking_test_answers_dir(test_number)
         answers_dir.mkdir(parents=True, exist_ok=True)
         env = os.environ.copy()
         env["IELTS_AUTH_DISABLE_GATE"] = "1"
@@ -284,7 +288,10 @@ def run_speaking_child(test_number: int, marker_path: Path) -> bool:
     if not script_path.exists():
         raise FileNotFoundError(f"Required speaking file was not found:\n{script_path}")
 
-    answers_dir = get_answers_dir()
+    if os.environ.get("IELTS_ANSWERS_DIR"):
+        answers_dir = get_answers_dir()
+    else:
+        answers_dir = get_speaking_test_answers_dir(test_number)
     answers_dir.mkdir(parents=True, exist_ok=True)
     os.environ["IELTS_AUTH_DISABLE_GATE"] = "1"
     os.environ["IELTS_SKILL_COMPLETION_MARKER"] = str(marker_path)
@@ -632,8 +639,7 @@ class Cambridge16DesktopApp(tk.Tk):
         for widget in frame.winfo_children():
             widget.destroy()
 
-    def _generic_speaking_report_paths(self) -> dict[str, Path]:
-        answers_folder = get_answers_dir()
+    def _speaking_report_path_set(self, answers_folder: Path) -> dict[str, Path]:
         return {
             "feedback_txt": answers_folder / "feedback.txt",
             "feedback_csv": answers_folder / "feedback_table.csv",
@@ -642,7 +648,14 @@ class Cambridge16DesktopApp(tk.Tk):
             "feedback_long_html": answers_folder / "feedback_table_long.html",
         }
 
+    def _generic_speaking_report_paths(self) -> dict[str, Path]:
+        return self._speaking_report_path_set(get_answers_dir())
+
     def _archived_speaking_report_paths(self, test_number: int) -> dict[str, Path]:
+        answers_folder = get_speaking_test_answers_dir(test_number)
+        return self._speaking_report_path_set(answers_folder)
+
+    def _legacy_archived_speaking_report_paths(self, test_number: int) -> dict[str, Path]:
         answers_folder = get_answers_dir()
         return {
             "feedback_txt": answers_folder / f"speaking_test_{test_number}_feedback.txt",
@@ -656,14 +669,20 @@ class Cambridge16DesktopApp(tk.Tk):
         archived = self._archived_speaking_report_paths(test_number)
         if archived["feedback_txt"].exists():
             return archived
+        legacy_archived = self._legacy_archived_speaking_report_paths(test_number)
+        if legacy_archived["feedback_txt"].exists():
+            return legacy_archived
         return self._generic_speaking_report_paths()
 
     def _archive_speaking_report(self, test_number: int) -> bool:
+        destination_paths = self._archived_speaking_report_paths(test_number)
+        if destination_paths["feedback_txt"].exists():
+            return True
+
         source_paths = self._generic_speaking_report_paths()
         if not source_paths["feedback_txt"].exists():
             return False
 
-        destination_paths = self._archived_speaking_report_paths(test_number)
         destination_paths["feedback_txt"].parent.mkdir(parents=True, exist_ok=True)
         for key, source_path in source_paths.items():
             if source_path.exists():
@@ -697,13 +716,6 @@ class Cambridge16DesktopApp(tk.Tk):
                 messagebox.showerror("Speaking report", str(exc))
             return None
 
-        if not entries:
-            if show_errors:
-                messagebox.showwarning(
-                    "Speaking report",
-                    f"The report file exists but no answer rows were found:\n{feedback_path}",
-                )
-            return None
         return entries, report_paths
 
     def _has_speaking_report(self, test_number: int) -> bool:
@@ -1128,7 +1140,7 @@ class Cambridge16DesktopApp(tk.Tk):
                 messagebox.showwarning(
                     "Speaking report",
                     "Speaking was marked complete, but the report file was not created. "
-                    f"Expected file:\n{get_answers_dir() / 'feedback.txt'}\n\n"
+                    f"Expected file:\n{get_speaking_test_answers_dir(test_number) / 'feedback.txt'}\n\n"
                     "Please rebuild and re-download the desktop app, then run the speaking test again.",
                 )
 

@@ -22,10 +22,13 @@ python auth_portal\build_desktop_exe.py `
   --api-url "https://your-auth-api.example.com"
 ```
 
-The Streamlit portal serves a personalized `dist\IELTSCambridge16Desktop.exe` after
-the user creates an account. You can also set `IELTS_DESKTOP_EXE_PATH` to another
-`.exe` location. The portal no longer downloads a source-code ZIP and does not
-offer a Streamlit login form.
+After the user creates an account, the Streamlit portal serves a personalized
+`ielts-simulator.zip`. When extracted, it contains an `ielts-simulator` folder
+with `IELTSCambridge16Desktop.exe` and an `answers` folder. Speaking reports are
+stored under `answers\test1`, `answers\test2`, `answers\test3`, and
+`answers\test4` as those tests are completed. You can set `IELTS_DESKTOP_EXE_PATH`
+to publish a different `.exe` inside the zip. The portal no longer downloads a
+source-code ZIP and does not offer a Streamlit login form.
 
 Run the optional backend API for hosted desktop auth:
 
