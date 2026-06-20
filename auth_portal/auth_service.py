@@ -7,7 +7,6 @@ import json
 import os
 import re
 import secrets
-import unicodedata
 import smtplib
 import sqlite3
 from email.message import EmailMessage
@@ -21,6 +20,8 @@ from typing import Any
 FREE_USE_LIMIT = 20  # Legacy launch counter value; seat capacity is enforced by SEAT_LIMIT.
 SEAT_LIMIT = 20
 ALLOWED_EMAIL_DOMAINS = ("gmail.com", "hotmail.com", "outlook.com")
+GMAIL_LOCAL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9.]*[a-z0-9])?$")
+MICROSOFT_LOCAL_RE = re.compile(r"^[a-z0-9_-](?:[a-z0-9._-]*[a-z0-9_-])?$")
 EMAIL_VERIFICATION_CODE_DIGITS = 6
 EMAIL_VERIFICATION_ATTEMPT_LIMIT = 5
 CAMBRIDGE_BOOK_NUMBER = 16
@@ -126,13 +127,8 @@ def get_db_path() -> Path:
 
 
 def normalize_email(email: str) -> str:
-    # Normalize common copy/paste and mobile keyboard artifacts before checking
-    # the domain. Without this, an address that visually looks like
-    # user@gmail.com can be rejected if it contains a hidden zero-width mark.
-    normalized = unicodedata.normalize("NFKC", email)
-    normalized = re.sub(r"[\u200b\u200c\u200d\ufeff]", "", normalized)
-    normalized = normalized.strip().lower()
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", normalized):
+    normalized = email.strip().lower()
+    if not re.fullmatch(r"[a-z0-9._-]+@[a-z0-9.-]+", normalized):
         raise AuthError("Enter a valid email address.")
     return normalized
 
@@ -143,10 +139,25 @@ def allowed_email_domains() -> tuple[str, ...]:
 
 def validate_allowed_signup_email(email: str) -> str:
     normalized = normalize_email(email)
-    domain = normalized.rsplit("@", 1)[1]
+    local_part, domain = normalized.rsplit("@", 1)
     if domain not in ALLOWED_EMAIL_DOMAINS:
         allowed = ", ".join(f"@{domain}" for domain in ALLOWED_EMAIL_DOMAINS)
         raise AuthError(f"Use an email address ending in one of: {allowed}.")
+    if ".." in local_part:
+        raise AuthError("Email usernames cannot contain consecutive periods.")
+    if domain == "gmail.com":
+        if local_part in {"abuse", "postmaster"}:
+            raise AuthError("Use a personal Gmail address.")
+        if not 6 <= len(local_part) <= 30 or not GMAIL_LOCAL_RE.fullmatch(local_part):
+            raise AuthError(
+                "Gmail addresses must use 6-30 letters, numbers, or periods, "
+                "and cannot start or end with a period."
+            )
+    elif len(local_part) > 64 or not MICROSOFT_LOCAL_RE.fullmatch(local_part):
+        raise AuthError(
+            "Hotmail and Outlook addresses may use letters, numbers, periods, "
+            "underscores, or hyphens, and cannot start or end with a period."
+        )
     return normalized
 
 
@@ -1265,4 +1276,3 @@ def record_skill_completion(
         ) from exc
 
     return get_user_progress(user_id, db_path)
-

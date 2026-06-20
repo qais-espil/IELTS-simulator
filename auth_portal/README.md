@@ -5,7 +5,7 @@
 ## What is implemented
 
 - Streamlit account creation only; Streamlit does not expose a user login form.
-- Signup accepts only @gmail.com, @hotmail.com, and @outlook.com addresses.
+- Signup accepts only strict @gmail.com, @hotmail.com, and @outlook.com addresses with provider-specific username rules.
 - Signup requires a one-time email verification code before the account is created.
 - A 20-seat account capacity. One registered account uses one seat.
 - Seat status shown before signup.

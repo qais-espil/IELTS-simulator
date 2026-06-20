@@ -63,8 +63,8 @@ class AuthServiceTests(unittest.TestCase):
     def test_record_use_is_analytics_and_does_not_block_active_account(self):
         with TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "auth.sqlite"
-            create_test_user("test@gmail.com", "password123", "Test User", db_path)
-            session = login("test@gmail.com", "password123", db_path)
+            create_test_user("tester@gmail.com", "password123", "Test User", db_path)
+            session = login("tester@gmail.com", "password123", db_path)
 
             for _ in range(25):
                 permissions = record_use(session.token, db_path=db_path)
@@ -135,17 +135,68 @@ class AuthServiceTests(unittest.TestCase):
             with self.assertRaises(AuthError):
                 request_email_verification("student@example.com", db_path=db_path)
 
-    def test_allowed_email_normalization_handles_hidden_marks(self):
+    def test_allowed_email_normalization_trims_and_lowercases(self):
         from auth_portal.auth_service import validate_allowed_signup_email
 
         self.assertEqual(
-            validate_allowed_signup_email("  Student@GMAIL.com\u200b "),
-            "student@gmail.com",
+            validate_allowed_signup_email("  Student123@GMAIL.com "),
+            "student123@gmail.com",
         )
         self.assertEqual(
-            validate_allowed_signup_email("Student＠outlook.com"),
-            "student@outlook.com",
+            validate_allowed_signup_email("Student_Name-1@Outlook.Com"),
+            "student_name-1@outlook.com",
         )
+
+    def test_strict_signup_email_rules_accept_provider_formats(self):
+        from auth_portal.auth_service import validate_allowed_signup_email
+
+        valid_addresses = (
+            "abc123@gmail.com",
+            "name.test123@gmail.com",
+            "a@hotmail.com",
+            "name_test-1@hotmail.com",
+            "name.test_1@outlook.com",
+        )
+
+        for email in valid_addresses:
+            with self.subTest(email=email):
+                self.assertEqual(validate_allowed_signup_email(email), email)
+
+    def test_strict_signup_email_rules_reject_invalid_formats(self):
+        from auth_portal.auth_service import validate_allowed_signup_email
+
+        invalid_addresses = (
+            "",
+            "student@example.com",
+            "abcde@gmail.com",
+            "abcdefghijklmnopqrstuvwxyzabcde@gmail.com",
+            ".student@gmail.com",
+            "student.@gmail.com",
+            "student..test@gmail.com",
+            "student_test@gmail.com",
+            "student-test@gmail.com",
+            "student+test@gmail.com",
+            "abuse@gmail.com",
+            "postmaster@gmail.com",
+            ".student@hotmail.com",
+            "student.@outlook.com",
+            "student..test@hotmail.com",
+            "student+test@outlook.com",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@outlook.com",
+            "student@mail.gmail.com",
+            "student@gmail.com.",
+            "student@gmail.com,",
+            "student @gmail.com",
+            "student@gmail.com\nbcc@example.com",
+            "mailto:student@gmail.com",
+            "Student＠outlook.com",
+            "student@gmail.com\u200b",
+        )
+
+        for email in invalid_addresses:
+            with self.subTest(email=email):
+                with self.assertRaises(AuthError):
+                    validate_allowed_signup_email(email)
 
     def test_signup_requires_email_verification_code(self):
         with TemporaryDirectory() as tmpdir:
@@ -176,10 +227,10 @@ class AuthServiceTests(unittest.TestCase):
     def test_login_rejects_bad_password(self):
         with TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "auth.sqlite"
-            create_test_user("test@gmail.com", db_path=db_path)
+            create_test_user("tester@gmail.com", db_path=db_path)
 
             with self.assertRaises(AuthError):
-                login("test@gmail.com", "wrong-password", db_path)
+                login("tester@gmail.com", "wrong-password", db_path)
 
 
 if __name__ == "__main__":

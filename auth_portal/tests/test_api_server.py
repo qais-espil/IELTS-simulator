@@ -34,15 +34,15 @@ class ApiServerTests(unittest.TestCase):
                 with patch("auth_portal.auth_service.send_verification_email", side_effect=capture_code):
                     verification = client.post(
                         "/auth/request-email-verification",
-                        json={"email": "api@gmail.com"},
+                        json={"email": "apiuser@gmail.com"},
                     )
                 self.assertEqual(verification.status_code, 200)
-                self.assertEqual(sent["email"], "api@gmail.com")
+                self.assertEqual(sent["email"], "apiuser@gmail.com")
 
                 signup = client.post(
                     "/auth/signup",
                     json={
-                        "email": "api@gmail.com",
+                        "email": "apiuser@gmail.com",
                         "password": "password123",
                         "full_name": "API User",
                         "verification_code": sent["code"],
@@ -61,7 +61,7 @@ class ApiServerTests(unittest.TestCase):
                 self.assertEqual(pending.status_code, 200)
                 self.assertEqual(pending.json()["status"], "pending")
 
-                user = authenticate_user("api@gmail.com", "password123", db_path)
+                user = authenticate_user("apiuser@gmail.com", "password123", db_path)
                 complete_desktop_login_request(request_id, user.id, db_path)
 
                 approved = client.post(
@@ -75,7 +75,7 @@ class ApiServerTests(unittest.TestCase):
                 )
                 self.assertEqual(approved.status_code, 200)
                 account = approved.json()["account"]
-                self.assertEqual(account["email"], "api@gmail.com")
+                self.assertEqual(account["email"], "apiuser@gmail.com")
                 self.assertTrue(account["launch_granted"])
                 token = account["session_token"]
 

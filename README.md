@@ -11,7 +11,7 @@ pip install -r auth_portal\requirements.txt
 streamlit run auth_portal\streamlit_app.py
 ```
 
-Signup now requires an email verification code and only accepts Gmail, Hotmail, or Outlook addresses. Configure the `IELTS_SMTP_*` settings in `.env` or your deployment environment before opening registration. For Gmail, use `smtp.gmail.com`, port `587`, STARTTLS enabled, and a Google App Password instead of your normal password. You can test the setup with `python .\auth_portal\check_email_setup.py your-test-email@gmail.com`.
+Signup now requires an email verification code and only accepts strict Gmail, Hotmail, or Outlook addresses. Gmail usernames must be 6-30 letters, numbers, or periods; Hotmail/Outlook usernames may use letters, numbers, periods, underscores, or hyphens. Configure the `IELTS_SMTP_*` settings in `.env` or your deployment environment before opening registration. For Gmail, use `smtp.gmail.com`, port `587`, STARTTLS enabled, and a Google App Password instead of your normal password. You can test the setup with `python .\auth_portal\check_email_setup.py your-test-email@gmail.com`.
 
 Build the Windows desktop download:
 
