@@ -26,8 +26,10 @@ from auth_portal.download_package import (  # noqa: E402
     DesktopExecutableNotFound,
     DOWNLOAD_PACKAGE_MIME_TYPE,
     DOWNLOAD_PACKAGE_NAME,
+    EXECUTABLE_URL_ENV_VAR,
     append_desktop_personalization,
     build_desktop_download_zip,
+    desktop_executable_bytes,
     desktop_executable_filename,
     desktop_executable_path,
 )
@@ -94,9 +96,31 @@ def render_step_label(text: str) -> None:
 
 
 @st.cache_data(show_spinner=False)
-def desktop_app_bytes(path_text: str, modified_ns: int, size: int) -> bytes:
+def desktop_app_bytes_from_path(path_text: str, modified_ns: int, size: int) -> bytes:
     _ = (modified_ns, size)
     return Path(path_text).read_bytes()
+
+
+@st.cache_data(show_spinner=False)
+def desktop_app_bytes_from_url(url: str) -> bytes:
+    _ = url
+    return desktop_executable_bytes()
+
+
+def load_desktop_app_artifact() -> tuple[str, bytes]:
+    try:
+        exe_path = desktop_executable_path()
+    except DesktopExecutableNotFound:
+        url = os.environ.get(EXECUTABLE_URL_ENV_VAR, "").strip()
+        if not url:
+            raise
+        return desktop_executable_filename(), desktop_app_bytes_from_url(url)
+
+    stat = exe_path.stat()
+    return (
+        desktop_executable_filename(exe_path),
+        desktop_app_bytes_from_path(str(exe_path), stat.st_mtime_ns, stat.st_size),
+    )
 
 
 def desktop_portal_url() -> str:
@@ -111,9 +135,7 @@ def personalized_desktop_app_bytes(
     *,
     user_id: int,
     email: str,
-    path: Path,
-    modified_ns: int,
-    size: int,
+    executable_bytes: bytes,
 ) -> bytes:
     session = create_session(user_id, ttl_hours=DESKTOP_SESSION_TTL_HOURS)
     payload = {
@@ -126,8 +148,7 @@ def personalized_desktop_app_bytes(
     }
     if not payload["auth_api_url"]:
         payload["auth_db_path"] = str(get_db_path())
-    base_executable = desktop_app_bytes(str(path), modified_ns, size)
-    return append_desktop_personalization(base_executable, payload)
+    return append_desktop_personalization(executable_bytes, payload)
 
 
 def set_session(user_id: int) -> None:
@@ -198,25 +219,22 @@ def show_download_section(user_id: int, email: str) -> None:
                 )
 
         try:
-            exe_path = desktop_executable_path()
+            executable_name, executable_bytes = load_desktop_app_artifact()
         except DesktopExecutableNotFound as exc:
             st.warning("The desktop executable has not been published yet.")
             st.caption(str(exc))
             return
 
-        stat = exe_path.stat()
         personalized_exe = personalized_desktop_app_bytes(
             user_id=user_id,
             email=email,
-            path=exe_path,
-            modified_ns=stat.st_mtime_ns,
-            size=stat.st_size,
+            executable_bytes=executable_bytes,
         )
         st.download_button(
             "Download IELTS Simulator (.zip)",
             data=build_desktop_download_zip(
                 personalized_exe,
-                executable_name=desktop_executable_filename(exe_path),
+                executable_name=executable_name,
             ),
             file_name=DOWNLOAD_PACKAGE_NAME,
             mime=DOWNLOAD_PACKAGE_MIME_TYPE,

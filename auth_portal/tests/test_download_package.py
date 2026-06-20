@@ -30,6 +30,27 @@ class DownloadPackageTests(unittest.TestCase):
                 self.assertEqual(desktop_executable_filename(), exe_path.name)
                 self.assertEqual(desktop_executable_bytes(), b"MZ fake exe")
 
+    def test_serves_executable_from_url_when_no_local_exe_exists(self):
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                return False
+
+            def read(self):
+                return b"MZ fake remote exe"
+
+        with TemporaryDirectory() as tmpdir:
+            missing_path = Path(tmpdir) / "missing.exe"
+            url = "https://example.com/releases/IELTSCambridge16Desktop.exe"
+
+            with patch.dict(os.environ, {"IELTS_DESKTOP_EXE_URL": url}, clear=True):
+                with patch.object(download_package, "DEFAULT_EXECUTABLE_PATHS", (missing_path,)):
+                    with patch("urllib.request.urlopen", return_value=FakeResponse()):
+                        self.assertEqual(desktop_executable_filename(), "IELTSCambridge16Desktop.exe")
+                        self.assertEqual(desktop_executable_bytes(), b"MZ fake remote exe")
+
     def test_rejects_missing_or_non_exe_artifact(self):
         with TemporaryDirectory() as tmpdir:
             text_path = Path(tmpdir) / "source.zip"

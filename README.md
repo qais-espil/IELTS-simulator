@@ -27,8 +27,11 @@ After the user creates an account, the Streamlit portal serves a personalized
 with `IELTSCambridge16Desktop.exe` and an `answers` folder. Speaking reports are
 stored under `answers\test1`, `answers\test2`, `answers\test3`, and
 `answers\test4` as those tests are completed. You can set `IELTS_DESKTOP_EXE_PATH`
-to publish a different `.exe` inside the zip. The portal no longer downloads a
-source-code ZIP and does not offer a Streamlit login form.
+to publish a different local `.exe` inside the zip. For Streamlit Cloud or any
+deployment where `dist\` is not included, upload the `.exe` as a release asset
+or direct-download file and set `IELTS_DESKTOP_EXE_URL` to that direct `.exe`
+URL. The portal no longer downloads a source-code ZIP and does not offer a
+Streamlit login form.
 
 Run the optional backend API for hosted desktop auth:
 

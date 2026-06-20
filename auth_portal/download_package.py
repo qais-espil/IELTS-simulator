@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.error
+import urllib.parse
+import urllib.request
 import zipfile
 from io import BytesIO
 from pathlib import Path
@@ -9,6 +12,7 @@ from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 EXECUTABLE_ENV_VAR = "IELTS_DESKTOP_EXE_PATH"
+EXECUTABLE_URL_ENV_VAR = "IELTS_DESKTOP_EXE_URL"
 DEFAULT_EXECUTABLE_NAME = "IELTSCambridge16Desktop.exe"
 DEFAULT_EXECUTABLE_PATHS = (
     ROOT_DIR / "dist" / DEFAULT_EXECUTABLE_NAME,
@@ -43,12 +47,48 @@ def _is_executable_file(path: Path) -> bool:
     return path.suffix.lower() == ".exe" and path.exists() and path.is_file()
 
 
+def _env_executable_url() -> str | None:
+    value = os.environ.get(EXECUTABLE_URL_ENV_VAR, "").strip().strip('"').strip("'")
+    if not value:
+        return None
+    return value
+
+
+def _filename_from_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url)
+    name = Path(urllib.parse.unquote(parsed.path)).name
+    if name.lower().endswith(".exe"):
+        return name
+    return DEFAULT_EXECUTABLE_NAME
+
+
+def _download_executable_from_url(url: str) -> bytes:
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "IELTS-Simulator-Streamlit-Portal"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            data = response.read()
+    except (OSError, urllib.error.URLError) as exc:
+        raise DesktopExecutableNotFound(
+            f"Could not download the desktop executable from {EXECUTABLE_URL_ENV_VAR}: {exc}"
+        ) from exc
+
+    if not data.startswith(b"MZ"):
+        raise DesktopExecutableNotFound(
+            f"{EXECUTABLE_URL_ENV_VAR} did not return a Windows .exe file."
+        )
+    return data
+
+
 def desktop_executable_help() -> str:
     default_locations = ", ".join(str(path) for path in DEFAULT_EXECUTABLE_PATHS)
     return (
         "Build the Windows desktop app first with auth_portal/build_desktop_exe.py, "
         f"place {DEFAULT_EXECUTABLE_NAME} in one of these locations: {default_locations}, "
-        f"or set {EXECUTABLE_ENV_VAR} to the full .exe path."
+        f"set {EXECUTABLE_ENV_VAR} to the full .exe path, or set "
+        f"{EXECUTABLE_URL_ENV_VAR} to a direct .exe download URL."
     )
 
 
@@ -60,11 +100,27 @@ def desktop_executable_path() -> Path:
 
 
 def desktop_executable_filename(path: Path | None = None) -> str:
-    return (path or desktop_executable_path()).name
+    if path is not None:
+        return path.name
+    try:
+        return desktop_executable_path().name
+    except DesktopExecutableNotFound:
+        url = _env_executable_url()
+        if url:
+            return _filename_from_url(url)
+        raise
 
 
 def desktop_executable_bytes(path: Path | None = None) -> bytes:
-    return (path or desktop_executable_path()).read_bytes()
+    if path is not None:
+        return path.read_bytes()
+    try:
+        return desktop_executable_path().read_bytes()
+    except DesktopExecutableNotFound:
+        url = _env_executable_url()
+        if url:
+            return _download_executable_from_url(url)
+        raise
 
 
 def build_desktop_download_zip(

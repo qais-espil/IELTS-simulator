@@ -71,6 +71,18 @@ with:
 $env:IELTS_DESKTOP_EXE_PATH="C:\path\to\IELTSCambridge16Desktop.exe"
 ```
 
+For Streamlit Cloud, GitHub deployments, or any host that does not include your
+local `dist\` folder, upload `IELTSCambridge16Desktop.exe` somewhere that offers
+a direct download link, then set:
+
+```powershell
+$env:IELTS_DESKTOP_EXE_URL="https://your-download-host.example.com/IELTSCambridge16Desktop.exe"
+```
+
+GitHub Releases work well for this: create a release, attach
+`dist\IELTSCambridge16Desktop.exe`, and use the release asset URL as a Streamlit
+secret named `IELTS_DESKTOP_EXE_URL`.
+
 If no `.exe` is available, users see a "not published yet" message instead
 of receiving project source files.
 
@@ -153,6 +165,7 @@ $env:IELTS_AUTH_DB_PATH="C:\path\to\auth.sqlite"
 $env:IELTS_AUTH_PORTAL_URL="http://localhost:8501"
 $env:IELTS_AUTH_API_URL=""
 $env:IELTS_DESKTOP_EXE_PATH="C:\path\to\IELTSCambridge16Desktop.exe"
+$env:IELTS_DESKTOP_EXE_URL=""
 ```
 
 Development-only bypass:
