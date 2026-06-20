@@ -4,6 +4,7 @@
 
 import os
 import sys
+import hashlib
 import time
 import random
 import threading
@@ -17,7 +18,7 @@ import numpy as np
 import tkinter as tk
 import sounddevice as sd
 import soundfile as sf
-import pyttsx3
+from kittentts import KittenTTS
 import requests
 
 
@@ -181,6 +182,26 @@ questions = QUESTIONS          # alias for backward‑compatibility
 PART_FIRST_DISPLAYED = {"Part 1": False, "Part 2": False, "Part 3": False}
 ANSWERS_FOLDER = os.path.join(os.getcwd(), "answers")
 os.makedirs(ANSWERS_FOLDER, exist_ok=True)
+TTS_CACHE_FOLDER = os.path.join(os.getcwd(), "tts_cache")
+os.makedirs(TTS_CACHE_FOLDER, exist_ok=True)
+
+# ----------------------------------------------------------------------
+# 4.1) KittenTTS settings
+# ----------------------------------------------------------------------
+# Install first:
+# pip install https://github.com/KittenML/KittenTTS/releases/download/0.8.1/kittentts-0.8.1-py3-none-any.whl
+#
+# Available v0.8 voices usually include:
+# Bella, Jasper, Luna, Bruno, Rosie, Hugo, Kiki, Leo
+KITTEN_MODEL_NAME = "KittenML/kitten-tts-mini-0.8"
+KITTEN_VOICE = "Bella"
+KITTEN_SPEED = 1.5
+KITTEN_SAMPLE_RATE = 24000
+
+_KITTEN_TTS_MODEL = None
+_TTS_MODEL_LOCK = threading.Lock()
+_TTS_JOBS: dict[str, threading.Thread] = {}
+_TTS_JOBS_LOCK = threading.Lock()
 
 # ----------------------------------------------------------------------
 # 4.1) Colab HMamba pronunciation API settings
@@ -441,7 +462,6 @@ processing_threads: list[threading.Thread] = []
 # This prevents multiple answer-processing threads from overloading the single Colab server.
 pronunciation_api_lock = threading.Lock()
 answers_lock = threading.Lock()
-tts_lock = threading.Lock()
 ui_queue: queue.Queue = queue.Queue()
 animation_after_id = None
 pulse_step = 0
@@ -505,15 +525,95 @@ def cancel_timer() -> None:
         timer_after_id = None
 
 
+def _get_kitten_model():
+    """Load KittenTTS once and reuse it for every examiner line."""
+    global _KITTEN_TTS_MODEL
+    with _TTS_MODEL_LOCK:
+        if _KITTEN_TTS_MODEL is None:
+            print(f"[TTS] Loading KittenTTS model: {KITTEN_MODEL_NAME}")
+            _KITTEN_TTS_MODEL = KittenTTS(KITTEN_MODEL_NAME)
+    return _KITTEN_TTS_MODEL
+
+
+def _tts_cache_path(text: str) -> str:
+    """Return a stable WAV filename for this text + voice + speed."""
+    cache_key = f"{KITTEN_MODEL_NAME}|{KITTEN_VOICE}|{KITTEN_SPEED}|{text}"
+    digest = hashlib.sha256(cache_key.encode("utf-8")).hexdigest()[:24]
+    return os.path.join(TTS_CACHE_FOLDER, f"tts_{digest}.wav")
+
+
+def _generate_tts_file(text: str) -> str:
+    """Generate KittenTTS audio to a WAV file if it is not already cached."""
+    wav_path = _tts_cache_path(text)
+    if os.path.exists(wav_path):
+        return wav_path
+
+    model = _get_kitten_model()
+
+    # Keep generation locked because local TTS models are often not thread-safe.
+    with _TTS_MODEL_LOCK:
+        if os.path.exists(wav_path):
+            return wav_path
+
+        print(f"[TTS] Generating audio cache: {text[:70]}...")
+        audio = model.generate(text, voice=KITTEN_VOICE, speed=KITTEN_SPEED)
+
+        tmp_path = wav_path + ".tmp.wav"
+        sf.write(tmp_path, audio, KITTEN_SAMPLE_RATE)
+        os.replace(tmp_path, wav_path)
+
+    return wav_path
+
+
+def predownload_tts(text: str) -> None:
+    """Start generating one TTS line in the background."""
+    if not text or not text.strip():
+        return
+
+    wav_path = _tts_cache_path(text)
+    if os.path.exists(wav_path):
+        return
+
+    with _TTS_JOBS_LOCK:
+        existing = _TTS_JOBS.get(wav_path)
+        if existing and existing.is_alive():
+            return
+
+        def worker():
+            try:
+                _generate_tts_file(text)
+            except Exception as exc:
+                print(f"[TTS] Background generation failed: {exc}")
+
+        job = threading.Thread(target=worker, daemon=True)
+        _TTS_JOBS[wav_path] = job
+        job.start()
+
+
+def predownload_upcoming_audio(start_index: int, count: int = 4) -> None:
+    """Pre-generate upcoming part intros and questions while the user is answering."""
+    for idx in range(start_index, min(start_index + count, len(questions))):
+        q = questions[idx]
+        part = QA_DICT[q]["part"]
+        if not PART_FIRST_DISPLAYED.get(part, False):
+            predownload_tts(PART_INTROS[part])
+        predownload_tts(q)
+
+    predownload_tts("Now we finish the IELTS test.")
+    predownload_tts("The speaking practice is finished. Your answer recordings have been saved.")
+
+
 def speak(text: str) -> float:
-    """Synchronously speak *text* with pyttsx3 and return the duration."""
-    # pyttsx3 is not reliably thread-safe, so serialize all speech.
-    with tts_lock:
-        engine = pyttsx3.init()
-        start = time.time()
-        engine.say(clean_for_tts(str(text)))
-        engine.runAndWait()
-        return time.time() - start
+    """Speak text by generating the KittenTTS WAV first, then playing cached audio."""
+    if not text or not text.strip():
+        return 0.0
+
+    start = time.time()
+    wav_path = _generate_tts_file(text)
+    audio, sample_rate = sf.read(wav_path, dtype="float32")
+    sd.play(audio, sample_rate)
+    sd.wait()
+    return time.time() - start
 
 
 def start_recording(filename: str, answer_index: int | None = None) -> None:
@@ -695,6 +795,7 @@ def start_part2_speaking(question: str, answer_index: int, token: int | None = N
 
     safe_widget_config(label, text=f"Now speak on this topic for {duration} seconds:\n\n{question}")
     speak(f"Now speak on this topic for {duration} seconds.")
+    predownload_upcoming_audio(answer_index + 1, count=4)
 
     wav_path = os.path.join(ANSWERS_FOLDER, f"answer_{answer_index}.wav")
     start_recording(wav_path, answer_index)
@@ -878,7 +979,7 @@ answers_log = []  # list of dicts with all info about each answer
 
 
 def clean_for_tts(raw: str) -> str:
-    """Strip characters that confuse pyttsx3 and normalise whitespace."""
+    """Strip characters that confuse TTS playback and normalise whitespace."""
     # Remove common emoji/symbols that TTS engines and Windows consoles may mishandle.
     for ch in "✅❌⚠️🔍🎤🕒➡→←↑↓─–—•[]{}<>":
         raw = raw.replace(ch, " ")
@@ -1047,6 +1148,7 @@ def next_question():
     current_question_token += 1
     token = current_question_token
     i += 1
+    predownload_upcoming_audio(answer_index, count=4)
 
     # ----- show part intro once ----------------------------------------------
     if not PART_FIRST_DISPLAYED[part]:
@@ -1069,6 +1171,7 @@ def next_question():
     def tts_and_record(question: str, idx: int, allowed_seconds: int, my_token: int):
         tts_dur = speak(question)
         safe_print(f"[TTS] Question took {tts_dur:.2f}s")
+        predownload_upcoming_audio(idx + 1, count=4)
 
         def begin_recording():
             if app_closing or my_token != current_question_token:
@@ -1267,7 +1370,7 @@ def _save_all_feedback_to_txt(final_report: str) -> dict:
 def generate_final_summary():
     """
     After the last question, fetch the AI‑generated overall report,
-    clean it for pyttsx3, and read it aloud.  If the LLM call fails,
+    clean it for TTS playback, and read it aloud.  If the LLM call fails,
     fall back to the static placeholder.
     """
     dynamic_report = generate_dynamic_final_feedback()
