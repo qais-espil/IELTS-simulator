@@ -26,7 +26,6 @@ HIDDEN_IMPORTS = (
     "auth_portal.progress_client",
     "auth_portal.tkinter_client",
     "elevenlabs",
-    "kittentts",
     "langchain_core.prompts",
     "numpy",
     "ollama",
@@ -39,7 +38,6 @@ HIDDEN_IMPORTS = (
     "soundfile",
 )
 COLLECT_PACKAGES = (
-    "kittentts",
     "sounddevice",
     "soundfile",
 )

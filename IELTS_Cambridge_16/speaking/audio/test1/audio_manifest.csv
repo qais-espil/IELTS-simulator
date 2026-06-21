@@ -1,0 +1,25 @@
+filename,type,part,time_range,text
+audio_part_1_intro.wav,part_intro,Part 1,,"In part one, I asked you some personal questions."
+audio_part_2_intro.wav,part_intro,Part 2,,"We're going to move to part two. In part two, I'm going to give you a topic, and I'd like you to talk about the topic for two minutes. Before you talk, you'll have about a minute so you can write things down."
+audio_part_3_intro.wav,part_intro,Part 3,,"That concludes part two. We're going to move to part three, and we've been talking about helping strangers. I'd now like to ask you some questions related to this."
+audio_part_1_topic_intro_let_s_talk_about_food.wav,topic_intro,Part 1,,Let's talk about food.
+audio_q01_part_1_what_is_your_favorite_type_of_food.wav,question,Part 1,20-30 seconds,What is your favorite type of food?
+audio_q02_part_1_how_often_do_you_eat_at_restaurants.wav,question,Part 1,20-30 seconds,How often do you eat at restaurants?
+audio_q03_part_1_do_you_prefer_home_cooked_meals_or_eating_out.wav,question,Part 1,20-30 seconds,Do you prefer home-cooked meals or eating out?
+audio_part_1_topic_intro_now_let_s_talk_about_communication.wav,topic_intro,Part 1,,"Now, let's talk about communication."
+audio_q04_part_1_how_do_you_usually_communicate_with_your_friends.wav,question,Part 1,20-30 seconds,How do you usually communicate with your friends?
+audio_q05_part_1_do_you_prefer_texting_or_calling.wav,question,Part 1,20-30 seconds,Do you prefer texting or calling?
+audio_q06_part_1_how_would_you_say_communication_has_changed_compared_to_the_.wav,question,Part 1,20-30 seconds,How would you say communication has changed compared to the past?
+audio_part_1_topic_intro_now_let_s_talk_about_your_hobbies_and_interes.wav,topic_intro,Part 1,,"Now, let's talk about your hobbies and interests."
+audio_q07_part_1_what_is_your_favorite_hobby_and_how_often_do_you_do_it.wav,question,Part 1,20-30 seconds,What is your favorite hobby and how often do you do it?
+audio_q08_part_1_have_your_hobbies_changed_since_childhood.wav,question,Part 1,20-30 seconds,Have your hobbies changed since childhood?
+audio_q09_part_1_why_do_you_think_they_ve_changed.wav,question,Part 1,20-30 seconds,Why do you think they've changed?
+audio_q10_part_1_how_do_you_think_they_ve_changed.wav,question,Part 1,20-30 seconds,How do you think they've changed?
+audio_q11_part_1_do_you_prefer_hobbies_that_require_more_physical_activity_or.wav,question,Part 1,20-30 seconds,Do you prefer hobbies that require more physical activity or more mental engagement?
+audio_q12_part_1_why_do_you_think_more_physical_than_mental.wav,question,Part 1,20-30 seconds,Why do you think more physical than mental?
+audio_q13_part_2_describe_a_time_when_you_helped_a_stranger.wav,question,Part 2,90-120 seconds,Describe a time when you helped a stranger. You should say: Who the person was; What the situation was; How you helped them; And explain how you felt after helping them.
+audio_q14_part_3_why_do_people_help_strangers.wav,question,Part 3,40-60 seconds,Why do people help strangers?
+audio_q15_part_3_do_you_think_people_today_are_less_willing_to_help_others_co.wav,question,Part 3,40-60 seconds,Do you think people today are less willing to help others compared to maybe people in the past?
+audio_q16_part_3_should_children_be_taught_to_help_others.wav,question,Part 3,40-60 seconds,Should children be taught to help others?
+audio_q17_part_3_do_you_think_large_organizations_or_individuals_have_a_bigge.wav,question,Part 3,40-60 seconds,Do you think large organizations or individuals have a bigger responsibility to help society?
+audio_q18_part_3_in_your_opinion_does_helping_others_always_make_a_difference.wav,question,Part 3,40-60 seconds,"In your opinion, does helping others always make a difference?"

@@ -1,0 +1,25 @@
+filename,type,part,time_range,text
+audio_part_1_intro.wav,part_intro,Part 1,,"In part one, I asked you some personal questions."
+audio_part_2_intro.wav,part_intro,Part 2,,"We're going to move to part two. In part two, I will give you a topic, and I'd like you to talk about it for up to two minutes. You will have one minute to think about what you're going to say. You can make some notes to help if you wish."
+audio_part_3_intro.wav,part_intro,Part 3,,In part two you talked about a time when you started using a new technological device. Now in this part I want to ask you some questions related to this topic.
+audio_part_1_topic_intro_let_s_talk_about_friends.wav,topic_intro,Part 1,,Let's talk about friends.
+audio_q01_part_1_who_is_your_best_friend.wav,question,Part 1,20-30 seconds,Who is your best friend?
+audio_q02_part_1_are_you_still_friends_with_people_from_your_childhood.wav,question,Part 1,20-30 seconds,Are you still friends with people from your childhood?
+audio_q03_part_1_do_you_prefer_spending_time_with_family_or_friends.wav,question,Part 1,20-30 seconds,Do you prefer spending time with family or friends?
+audio_part_1_topic_intro_let_s_talk_about_television_programs_now.wav,topic_intro,Part 1,,Let's talk about television programs now.
+audio_q04_part_1_where_do_you_usually_watch_tv_programs_or_shows.wav,question,Part 1,20-30 seconds,Where do you usually watch TV programs or shows?
+audio_q05_part_1_what_s_your_favorite_tv_program_or_show.wav,question,Part 1,20-30 seconds,What's your favorite TV program or show?
+audio_q06_part_1_do_you_think_you_will_watch_more_tv_or_fewer_tv_programs_or_.wav,question,Part 1,20-30 seconds,Do you think you will watch more TV or fewer TV programs or shows in the future?
+audio_part_1_topic_intro_now_let_s_move_on_to_talk_about_age.wav,topic_intro,Part 1,,Now let's move on to talk about age.
+audio_q07_part_1_are_you_happy_to_be_the_age_you_are_now.wav,question,Part 1,20-30 seconds,Are you happy to be the age you are now?
+audio_q08_part_1_when_you_were_a_child_did_you_think_a_lot_about_your_future.wav,question,Part 1,20-30 seconds,"When you were a child, did you think a lot about your future?"
+audio_q09_part_1_do_you_think_you_have_changed_as_you_have_got_older.wav,question,Part 1,20-30 seconds,Do you think you have changed as you have got older?
+audio_q10_part_2_describe_a_time_when_you_started_using_a_new_technological_d.wav,question,Part 2,90-120 seconds,Describe a time when you started using a new technological device (e.g. a new computer or phone). You should say: What device you started using; Why you started using this device; How easy or difficult it was to use; And explain how helpful this device was to you.
+audio_part_3_topic_intro_first_let_s_consider_technology_and_education.wav,topic_intro,Part 3,,First let's consider technology and education.
+audio_q11_part_3_what_is_the_best_age_for_children_to_start_computer_lessons.wav,question,Part 3,40-60 seconds,What is the best age for children to start computer lessons?
+audio_q12_part_3_do_you_think_that_schools_should_use_more_technology_to_help.wav,question,Part 3,40-60 seconds,Do you think that schools should use more technology to help children learn?
+audio_q13_part_3_do_you_agree_or_disagree_that_computers_will_replace_teacher.wav,question,Part 3,40-60 seconds,Do you agree or disagree that computers will replace teachers one day?
+audio_part_3_topic_intro_now_let_s_talk_about_technology_and_society.wav,topic_intro,Part 3,,Now let's talk about technology and society.
+audio_q14_part_3_how_much_has_technology_improved_the_way_we_communicate_with.wav,question,Part 3,40-60 seconds,How much has technology improved the way we communicate with each other?
+audio_q15_part_3_do_you_agree_that_there_are_still_many_major_technological_i.wav,question,Part 3,40-60 seconds,Do you agree that there are still many major technological innovations to be made?
+audio_q16_part_3_could_you_suggest_some_reasons_why_some_people_are_deciding_.wav,question,Part 3,40-60 seconds,Could you suggest some reasons why some people are deciding to reduce their use of technology?

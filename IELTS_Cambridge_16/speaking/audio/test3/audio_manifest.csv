@@ -1,0 +1,21 @@
+filename,type,part,time_range,text
+audio_part_1_intro.wav,part_intro,Part 1,,In the first part I will ask you some personal questions.
+audio_part_2_intro.wav,part_intro,Part 2,,In the second part I will give you a card with a topic and you should talk about this for two minutes. Before that you have one minute to think about what you're going to say and you can make some notes to help you if you wish.
+audio_part_3_intro.wav,part_intro,Part 3,,In the second part you described a computer or phone game that you have enjoyed playing since your childhood. Now in the third part I would like to ask you some questions related to this topic.
+audio_part_1_topic_intro_first_i_d_like_to_ask_about_your_job.wav,topic_intro,Part 1,,First I'd like to ask about your job.
+audio_q01_part_1_what_do_you_do.wav,question,Part 1,20-30 seconds,What do you do?
+audio_q02_part_1_do_you_like_your_job.wav,question,Part 1,20-30 seconds,Do you like your job?
+audio_q03_part_1_what_job_do_you_think_you_will_be_doing_in_five_years.wav,question,Part 1,20-30 seconds,What job do you think you will be doing in five years?
+audio_part_1_topic_intro_now_let_s_move_on_and_talk_about_singing.wav,topic_intro,Part 1,,Now let's move on and talk about singing.
+audio_q04_part_1_do_you_like_singing.wav,question,Part 1,20-30 seconds,Do you like singing?
+audio_q05_part_1_is_it_difficult_to_sing_well.wav,question,Part 1,20-30 seconds,Is it difficult to sing well?
+audio_q06_part_1_do_you_want_to_be_a_singer_in_the_future.wav,question,Part 1,20-30 seconds,Do you want to be a singer in the future?
+audio_part_1_topic_intro_now_let_s_talk_about_scenery_and_nature.wav,topic_intro,Part 1,,Now let's talk about scenery and nature.
+audio_q07_part_1_what_can_you_see_from_the_windows_of_your_house.wav,question,Part 1,20-30 seconds,What can you see from the windows of your house?
+audio_q08_part_1_are_there_many_places_in_your_hometown_with_beautiful_scener.wav,question,Part 1,20-30 seconds,Are there many places in your hometown with beautiful scenery?
+audio_q09_part_1_when_you_travel_do_you_stay_in_hotels_with_beautiful_views.wav,question,Part 1,20-30 seconds,When you travel do you stay in hotels with beautiful views?
+audio_q10_part_2_describe_a_computer_or_phone_game_that_you_have_enjoyed_play.wav,question,Part 2,90-120 seconds,Describe a computer or phone game that you have enjoyed playing since your childhood. You should say: What it is; When you started playing it; How often you play this game; And explain why you enjoy playing it.
+audio_q11_part_3_do_you_think_it_s_healthy_for_kids_to_play_computer_games.wav,question,Part 3,40-60 seconds,Do you think it's healthy for kids to play computer games?
+audio_q12_part_3_what_are_the_differences_between_the_games_played_now_and_th.wav,question,Part 3,40-60 seconds,What are the differences between the games played now and those from your childhood?
+audio_q13_part_3_are_there_any_big_differences_in_terms_of_gender_when_it_com.wav,question,Part 3,40-60 seconds,Are there any big differences in terms of gender when it comes to gaming?
+audio_q14_part_3_how_do_you_think_games_will_evolve_in_the_future.wav,question,Part 3,40-60 seconds,How do you think games will evolve in the future?

@@ -3,7 +3,6 @@
 # ------------------------------------------------------------
 
 import os
-import hashlib
 import time
 import random
 import threading
@@ -11,7 +10,6 @@ import numpy as np
 import tkinter as tk
 import sounddevice as sd
 import soundfile as sf
-from kittentts import KittenTTS
 
 from pathlib import Path as _IELTSAuthPath
 import sys as _ielts_auth_sys
@@ -32,6 +30,7 @@ import ollama                                   # Ollama client (placeholder)
 from langchain_core.prompts import ChatPromptTemplate
 from speaking_feedback_table import save_feedback_reports
 from speaking_results_window import show_speaking_results
+from speaking_audio_manifest import load_speaking_audio_manifest
 # ----------------------------------------------------------------------
 # 2️⃣  API credentials & clients
 # ----------------------------------------------------------------------
@@ -67,47 +66,20 @@ def transcribe_audio(file_path: str) -> tuple[str, float]:
 # ----------------------------------------------------------------------
 # 4️⃣  Global data (questions, UI flags, folders)
 # ----------------------------------------------------------------------
-PART_INTROS = {
-    "Part 1": "In the first part of the exam I will ask you some personal questions.",
-    "Part 2": "In this part I'm going to give you a topic and I would like you to talk about this topic for two minutes, but before that you will have one minute to think about what you're going to say.",
-    "Part 3": "We've been talking about a quiz program or game show on TV that you like. Now I would like to ask you some questions related to this topic.",
-}
-
-QA_DICT = {
-    "What do you study?": {"part": "Part 1", "time_range": "20-30 seconds", "intro": "First I'd like to ask you about studying."},
-    "Do you like that subject?": {"part": "Part 1", "time_range": "20-30 seconds"},
-    "What was your first day like in this subject?": {"part": "Part 1", "time_range": "20-30 seconds"},
-
-    "What's your favorite type of music?": {"part": "Part 1", "time_range": "20-30 seconds", "intro": "Now let's move on to talk about music."},
-    "Can you sing?": {"part": "Part 1", "time_range": "20-30 seconds"},
-
-    "Do you like your neighbors?": {"part": "Part 1", "time_range": "20-30 seconds", "intro": "Now let's talk about neighbors and neighborhood."},
-    "Aren't your neighbors usually close to each other in your country?": {"part": "Part 1", "time_range": "20-30 seconds"},
-    "What is your neighborhood like?": {"part": "Part 1", "time_range": "20-30 seconds"},
-
-    "Describe a quiz program or game show on TV that you like.": {
-        "part": "Part 2",
-        "time_range": "90-120 seconds",
-        "cue_points": [
-            "What it is",
-            "How you know it",
-            "What it is like",
-            "And explain why you like it",
-        ],
-    },
-
-    "Do people in your country like to watch TV?": {"part": "Part 3", "time_range": "40-60 seconds", "intro": "So let's consider television."},
-    "Tell me about the types of programs that are generally on television in your country.": {"part": "Part 3", "time_range": "40-60 seconds"},
-    "How about you, do you like such quiz shows on TV?": {"part": "Part 3", "time_range": "40-60 seconds"},
-    "Why do some people like to watch TV on their computer?": {"part": "Part 3", "time_range": "40-60 seconds"},
-    "What is the difference between young people and old people's favorite TV drama?": {"part": "Part 3", "time_range": "40-60 seconds"},
-    "Why do they like to watch romantic movies?": {"part": "Part 3", "time_range": "40-60 seconds"},
-}
-
-QUESTIONS = list(QA_DICT.keys())
-questions = QUESTIONS          # alias for backward‑compatibility
+SPEAKING_TEST_NUMBER = 4
+PART_INTROS, QA_DICT, QUESTIONS, _PROMPT_AUDIO_BY_TEXT = load_speaking_audio_manifest(
+    __file__, SPEAKING_TEST_NUMBER
+)
+PART2_START_SPEAKING_AUDIO = str(
+    _IELTSAuthPath(__file__).resolve().parent
+    / "audio"
+    / f"test{SPEAKING_TEST_NUMBER}"
+    / "audio_part_2_start_speaking (2).wav"
+)
+if not _IELTSAuthPath(PART2_START_SPEAKING_AUDIO).exists():
+    raise FileNotFoundError(f"Part 2 start speaking audio not found: {PART2_START_SPEAKING_AUDIO}")
+questions = QUESTIONS          # alias for backward-compatibility
 PART_FIRST_DISPLAYED = {"Part 1": False, "Part 2": False, "Part 3": False}
-
 
 def _resolve_answers_folder() -> str:
     override = os.getenv("IELTS_ANSWERS_DIR", "").strip()
@@ -122,26 +94,11 @@ ANSWERS_FOLDER = _resolve_answers_folder()
 os.environ.setdefault("IELTS_ANSWERS_DIR", ANSWERS_FOLDER)
 os.makedirs(ANSWERS_FOLDER, exist_ok=True)
 
-TTS_CACHE_FOLDER = os.path.join(os.getcwd(), "tts_cache")
-os.makedirs(TTS_CACHE_FOLDER, exist_ok=True)
-
 # ----------------------------------------------------------------------
-# 4.1) KittenTTS settings
+# 4.1) Bundled examiner audio settings
 # ----------------------------------------------------------------------
-# Install first:
-# pip install https://github.com/KittenML/KittenTTS/releases/download/0.8.1/kittentts-0.8.1-py3-none-any.whl
-#
-# Available v0.8 voices usually include:
-# Bella, Jasper, Luna, Bruno, Rosie, Hugo, Kiki, Leo
-KITTEN_MODEL_NAME = "KittenML/kitten-tts-mini-0.8"
-KITTEN_VOICE = "Bella"
-KITTEN_SPEED = 1.5
-KITTEN_SAMPLE_RATE = 24000
-
-_KITTEN_TTS_MODEL = None
-_TTS_MODEL_LOCK = threading.Lock()
-_TTS_JOBS: dict[str, threading.Thread] = {}
-_TTS_JOBS_LOCK = threading.Lock()
+# Questions, part intros, and topic intros are played from the per-test
+# audio_manifest.csv files under IELTS_Cambridge_16/speaking/audio.
 
 # ----------------------------------------------------------------------
 # 5️⃣  Few‑shot context (embedded directly in prompts)
@@ -371,7 +328,7 @@ def proofread_answer(transcript: str) -> str:
     return proofread
 
 # ----------------------------------------------------------------------
-# 8️⃣  TTS, timers & audio recording (silence‑detection)
+# 8️⃣  Recorded audio, timers & answer recording (silence‑detection)
 # ----------------------------------------------------------------------
 recording = False
 fs = 44100
@@ -388,95 +345,39 @@ processing_started: set[int] = set()
 processing_threads: list[threading.Thread] = []
 
 
-def _get_kitten_model():
-    """Load KittenTTS once and reuse it for every examiner line."""
-    global _KITTEN_TTS_MODEL
-    with _TTS_MODEL_LOCK:
-        if _KITTEN_TTS_MODEL is None:
-            print(f"[TTS] Loading KittenTTS model: {KITTEN_MODEL_NAME}")
-            _KITTEN_TTS_MODEL = KittenTTS(KITTEN_MODEL_NAME)
-    return _KITTEN_TTS_MODEL
+def _prompt_audio_path(text: str) -> str | None:
+    return _PROMPT_AUDIO_BY_TEXT.get(text)
 
 
-def _tts_cache_path(text: str) -> str:
-    """Return a stable WAV filename for this text + voice + speed."""
-    cache_key = f"{KITTEN_MODEL_NAME}|{KITTEN_VOICE}|{KITTEN_SPEED}|{text}"
-    digest = hashlib.sha256(cache_key.encode("utf-8")).hexdigest()[:24]
-    return os.path.join(TTS_CACHE_FOLDER, f"tts_{digest}.wav")
-
-
-def _generate_tts_file(text: str) -> str:
-    """Generate KittenTTS audio to a WAV file if it is not already cached."""
-    wav_path = _tts_cache_path(text)
-    if os.path.exists(wav_path):
-        return wav_path
-
-    model = _get_kitten_model()
-
-    # Keep generation locked because local TTS models are often not thread-safe.
-    with _TTS_MODEL_LOCK:
-        if os.path.exists(wav_path):
-            return wav_path
-
-        print(f"[TTS] Generating audio cache: {text[:70]}...")
-        audio = model.generate(text, voice=KITTEN_VOICE, speed=KITTEN_SPEED)
-
-        tmp_path = wav_path + ".tmp.wav"
-        sf.write(tmp_path, audio, KITTEN_SAMPLE_RATE)
-        os.replace(tmp_path, wav_path)
-
-    return wav_path
-
-
-def predownload_tts(text: str) -> None:
-    """Start generating one TTS line in the background."""
-    if not text or not text.strip():
-        return
-
-    wav_path = _tts_cache_path(text)
-    if os.path.exists(wav_path):
-        return
-
-    with _TTS_JOBS_LOCK:
-        existing = _TTS_JOBS.get(wav_path)
-        if existing and existing.is_alive():
-            return
-
-        def worker():
-            try:
-                _generate_tts_file(text)
-            except Exception as exc:
-                print(f"[TTS] Background generation failed: {exc}")
-
-        job = threading.Thread(target=worker, daemon=True)
-        _TTS_JOBS[wav_path] = job
-        job.start()
+def predownload_prompt_audio(text: str) -> None:
+    """Recorded examiner audio is bundled, so there is nothing to pre-generate."""
+    return None
 
 
 def predownload_upcoming_audio(start_index: int, count: int = 4) -> None:
-    """Pre-generate upcoming part intros and questions while the user is answering."""
-    for idx in range(start_index, min(start_index + count, len(questions))):
-        q = questions[idx]
-        part = QA_DICT[q]["part"]
-        if not PART_FIRST_DISPLAYED.get(part, False):
-            predownload_tts(PART_INTROS[part])
-        predownload_tts(q)
-
-    predownload_tts("Now we finish the IELTS test.")
-    predownload_tts("The speaking practice is finished. Your answer recordings have been saved.")
+    """Recorded examiner audio is bundled, so there is nothing to pre-generate."""
+    return None
 
 
-def speak(text: str) -> float:
-    """Speak text by generating the KittenTTS WAV first, then playing cached audio."""
-    if not text or not text.strip():
-        return 0.0
-
+def play_audio_file(wav_path: str) -> float:
     start = time.time()
-    wav_path = _generate_tts_file(text)
     audio, sample_rate = sf.read(wav_path, dtype="float32")
     sd.play(audio, sample_rate)
     sd.wait()
     return time.time() - start
+
+
+def speak(text: str) -> float:
+    """Play the bundled examiner audio for a manifest prompt."""
+    if not text or not text.strip():
+        return 0.0
+
+    wav_path = _prompt_audio_path(text)
+    if not wav_path:
+        print(f"[AUDIO] No recorded prompt audio for: {text[:70]}...")
+        return 0.0
+
+    return play_audio_file(wav_path)
 
 
 def start_recording(filename: str, answer_index: int | None = None) -> None:
@@ -632,7 +533,8 @@ def start_part2_speaking(question: str, answer_index: int):
     duration = random.randint(min_sec, max_sec)
 
     label.config(text=f"Now speak on this topic for {duration} seconds:\n\n{question}")
-    speak(f"Now speak on this topic for {duration} seconds.")
+    prompt_dur = play_audio_file(PART2_START_SPEAKING_AUDIO)
+    print(f"[AUDIO] Part 2 start speaking prompt took {prompt_dur:.2f}s")
     predownload_upcoming_audio(answer_index + 1, count=4)
 
     wav_path = os.path.join(ANSWERS_FOLDER, f"answer_{answer_index}.wav")
@@ -660,8 +562,8 @@ def schedule_part2_preparation(question: str, answer_index: int):
 answers_log = []  # list of dicts with all info about each answer
 
 
-def clean_for_tts(raw: str) -> str:
-    """Strip characters that confuse TTS playback and normalise whitespace."""
+def clean_feedback_text(raw: str) -> str:
+    """Strip characters that confuse recorded audio playback and normalise whitespace."""
     for ch in "[]{}<>:->":
         raw = raw.replace(ch, "")
     # collapse multiple spaces / line‑breaks into a single space
@@ -718,7 +620,7 @@ def process_answer(wav_path: str, answer_index: int) -> None:
         "transcript": transcript,
         "proofread_text": proofread_text,
         "feedback_raw": f"{content_fb}\n\n{language_fb}",
-        "feedback_clean": clean_for_tts(f"{content_fb}\n\n{language_fb}"),
+        "feedback_clean": clean_feedback_text(f"{content_fb}\n\n{language_fb}"),
     }
     answers_log.append(entry)
 
@@ -740,12 +642,11 @@ def finish_current_answer_and_continue():
 
 
 def next_question():
-    """Advance to the next question, set up TTS/recording or the Part 2 flow."""
+    """Advance to the next question, set up recorded audio/recording or the Part 2 flow."""
     global i
 
     if i >= len(questions):
         # ---- all finished -------------------------------------------------
-        speak("Now we finish the IELTS test.")
         for thread in list(processing_threads):
             if thread.is_alive():
                 thread.join()
@@ -760,8 +661,13 @@ def next_question():
     # ----- show part intro once -------------------------------------------------
     if not PART_FIRST_DISPLAYED[part]:
         intro_dur = speak(PART_INTROS[part])
-        print(f"[TTS] {part} intro took {intro_dur:.2f}s")
+        print(f"[AUDIO] {part} intro took {intro_dur:.2f}s")
         PART_FIRST_DISPLAYED[part] = True
+
+    topic_intro = QA_DICT[q].get("intro")
+    if topic_intro:
+        intro_dur = speak(topic_intro)
+        print(f"[AUDIO] Topic intro took {intro_dur:.2f}s")
 
     # ----- compute max speaking time --------------------------------------------
     tr = QA_DICT[q]["time_range"]
@@ -776,9 +682,9 @@ def next_question():
         return
 
     # ----- Normal parts (1 & 3) ------------------------------------------------
-    def tts_and_record(question: str, idx: int, allowed_seconds: int):
-        tts_dur = speak(question)
-        print(f"[TTS] Question took {tts_dur:.2f}s")
+    def audio_and_record(question: str, idx: int, allowed_seconds: int):
+        audio_dur = speak(question)
+        print(f"[AUDIO] Question took {audio_dur:.2f}s")
         predownload_upcoming_audio(idx + 1, count=4)
         wav_file = os.path.join(ANSWERS_FOLDER, f"answer_{idx}.wav")
         start_recording(wav_file, idx)
@@ -790,7 +696,7 @@ def next_question():
         )
 
     threading.Thread(
-        target=tts_and_record,
+        target=audio_and_record,
         args=(q, answer_index, max_seconds),
         daemon=True,
     ).start()
@@ -907,7 +813,7 @@ def generate_dynamic_final_feedback() -> str:
 
 
 # ----------------------------------------------------------------------
-# 1️⃣4️⃣  Final summary (local TTS, cleaned for speech)
+# 1️⃣4️⃣  Final summary (saved for review)
 # ----------------------------------------------------------------------
 # static fallback – will be used only if the LLM request fails
 final_feedback = """ Section 1. Fluency and cohesion. You are clear and easy to follow. ... """  # truncated
@@ -957,17 +863,11 @@ def finish_after_results() -> None:
 def generate_final_summary():
     """
     After the last question, fetch the AI‑generated overall report,
-    clean it for TTS playback, and read it aloud.  If the LLM call fails,
+    save it for review. If the LLM call fails,
     fall back to the static placeholder.
     """
     dynamic_report = generate_dynamic_final_feedback()
     report_raw = dynamic_report if not dynamic_report.startswith("[Error") else final_feedback
-
-    # ---- make the text TTS‑friendly -----------------------------------------
-    report_for_tts = clean_for_tts(report_raw)
-
-    speak("Here is the overall feedback summary.")
-    speak(report_for_tts)
 
     # --------------------------------------------------------------
     #  Persist everything and show the Tkinter result table.
