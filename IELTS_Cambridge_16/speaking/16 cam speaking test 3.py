@@ -31,10 +31,13 @@ from langchain_core.prompts import ChatPromptTemplate
 from speaking_feedback_table import save_feedback_reports
 from speaking_results_window import show_speaking_results
 from speaking_audio_manifest import load_speaking_audio_manifest
-from colab_final_feedback import request_colab_final_feedback_and_play
+from speaking_ui_theme import SpeakingTestTheme
+from colab_final_feedback import request_colab_final_feedback_and_play, request_colab_pronunciation_report
 # ----------------------------------------------------------------------
 # 2️⃣  API credentials & clients
 # ----------------------------------------------------------------------
+os.environ.setdefault("PRONUNCIATION_API_URL", "https://elixir-kitten-stunner.ngrok-free.dev")
+os.environ.setdefault("PRONUNCIATION_API_KEY", "hmma123")
 ELEVEN_API_KEY = (
     os.getenv("ELEVEN_API_KEY")
     or os.getenv("eleven_labs_api_key")
@@ -373,6 +376,8 @@ def start_recording(filename: str, answer_index: int | None = None) -> None:
     current_wav_path = filename
     current_answer_index = answer_index
     silence_start_time = None
+    if speaking_theme:
+        speaking_theme.mark_recording()
 
     stream = sd.InputStream(samplerate=fs, channels=1, callback=audio_callback)
     stream.start()
@@ -385,6 +390,8 @@ def stop_recording(_unused: str | None = None) -> None:
         return
 
     recording = False
+    if speaking_theme:
+        speaking_theme.mark_processing()
     if stream:
         stream.stop()
         stream.close()
@@ -442,10 +449,14 @@ def countdown(seconds: int, mode: str = "Time", callback=None) -> None:
         root.after_cancel(timer_after_id)
         timer_after_id = None
 
+    total_seconds = max(1, seconds)
+
     def tick(remaining: int):
         global timer_after_id
         if remaining >= 0:
             timer_label.config(text=f"{mode}: {remaining} s")
+            if speaking_theme:
+                speaking_theme.update_timer(mode, remaining, total_seconds)
             timer_after_id = root.after(1000, lambda: tick(remaining - 1))
         elif callback:
             callback()
@@ -454,16 +465,9 @@ def countdown(seconds: int, mode: str = "Time", callback=None) -> None:
 
 
 def animate_circle():
-    """Very small pulsing animation for the “recording” circle."""
-    if recording:
-        for step in range(1, 6):
-            canvas.scale(circle, 100, 100, 1 + step * 0.01, 1 + step * 0.01)
-            root.update()
-            time.sleep(0.02)
-        for step in range(5, 0, -1):
-            canvas.scale(circle, 100, 100, 1 - step * 0.01, 1 - step * 0.01)
-            root.update()
-            time.sleep(0.02)
+    """Animate the speaking waveform."""
+    if speaking_theme:
+        speaking_theme.animate_waveform(recording)
     root.after(50, animate_circle)
 
 
@@ -483,6 +487,7 @@ def open_notebook_app():
 # 🔟  Part 2 cue‑card handling (1‑minute prep + notebook)
 # ----------------------------------------------------------------------
 open_button = None  # will hold the “Open Notebook” button instance
+speaking_theme = None
 
 
 def show_part2_cue(question: str) -> None:
@@ -495,12 +500,20 @@ def show_part2_cue(question: str) -> None:
     if open_button:
         open_button.destroy()
     open_button = tk.Button(
-        root,
-        text="Open Notebook (1 min prep)",
-        font=("Arial", 12),
+        speaking_theme.control_panel if speaking_theme else root,
+        text="Open Notebook (1 min prep)",
+        font=("Segoe UI", 12, "bold"),
+        bg="#14205a",
+        fg="white",
+        activebackground="#1d2d6e",
+        activeforeground="white",
+        relief="flat",
+        bd=0,
+        padx=18,
+        pady=10,
         command=open_notebook_app,
     )
-    open_button.pack(pady=5)
+    open_button.pack(side="left", padx=(12, 0))
 
 
 def start_part2_speaking(question: str, answer_index: int):
@@ -581,6 +594,17 @@ def process_answer(wav_path: str, answer_index: int) -> None:
     """Transcribe, request LLM feedback, store everything in ``answers_log``."""
     transcript, _ = transcribe_audio(wav_path)
     part = QA_DICT[questions[answer_index]]["part"]
+    pronunciation_report = request_colab_pronunciation_report(
+        test_number=SPEAKING_TEST_NUMBER,
+        answer_entry={
+            "index": answer_index,
+            "question": questions[answer_index],
+            "part": part,
+            "wav_path": wav_path,
+            "transcript": transcript,
+        },
+        answers_folder=ANSWERS_FOLDER,
+    )
 
     # ---- pick the right prompts ------------------------------------
     if part == "Part 1":
@@ -606,6 +630,7 @@ def process_answer(wav_path: str, answer_index: int) -> None:
         "proofread_text": proofread_text,
         "feedback_raw": f"{content_fb}\n\n{language_fb}",
         "feedback_clean": clean_feedback_text(f"{content_fb}\n\n{language_fb}"),
+        "pronunciation_report": pronunciation_report,
     }
     answers_log.append(entry)
 
@@ -642,6 +667,9 @@ def next_question():
     q = questions[answer_index]
     part = QA_DICT[q]["part"]
     predownload_upcoming_audio(answer_index, count=4)
+    if speaking_theme:
+        speaking_theme.set_question(part, f"{part}: {q}", answer_index)
+        speaking_theme.set_stage("Examiner speaking", "Please listen...", "examiner")
 
     # ----- show part intro once -------------------------------------------------
     if not PART_FIRST_DISPLAYED[part]:
@@ -867,6 +895,12 @@ def generate_final_summary():
     reports["colab_final_feedback"] = colab_final
     if colab_final.get("ok"):
         print(f"[COLAB FINAL] Played final feedback audio: {colab_final.get('audio_path')}")
+        if colab_final.get("feedback_txt"):
+            reports["local_feedback_txt"] = reports.get("feedback_txt")
+            reports["feedback_txt"] = colab_final["feedback_txt"]
+            reports["colab_feedback_txt"] = colab_final["feedback_txt"]
+        if colab_final.get("report_path"):
+            reports["colab_report_path"] = colab_final["report_path"]
     else:
         print(f"[COLAB FINAL] Final feedback audio not available: {colab_final.get('error')}")
     show_speaking_results(root, answers_log, reports, on_close=finish_after_results)
@@ -915,6 +949,11 @@ next_button = tk.Button(
     command=proceed_to_next,
 )
 next_button.pack(pady=20)
+
+for child in root.winfo_children():
+    child.destroy()
+speaking_theme = SpeakingTestTheme(root, proceed_to_next, len(questions))
+label, timer_label, canvas, next_button, circle = speaking_theme.widgets()
 
 # ----------------------------------------------------------------------
 # 1️⃣6️⃣  Launch the app
