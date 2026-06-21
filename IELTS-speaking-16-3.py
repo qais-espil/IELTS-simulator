@@ -4,7 +4,6 @@
 
 import os
 import sys
-import hashlib
 import time
 import random
 import threading
@@ -18,7 +17,7 @@ import numpy as np
 import tkinter as tk
 import sounddevice as sd
 import soundfile as sf
-from kittentts import KittenTTS
+import pyttsx3
 import requests
 
 
@@ -44,26 +43,6 @@ def safe_print(*args, **kwargs) -> None:
         print(*safe_args, **kwargs)
 
 
-def load_project_env(env_path: str = ".env") -> None:
-    """Load simple KEY=value pairs from a project .env file without extra deps."""
-    path = Path(env_path)
-    if not path.exists():
-        return
-
-    for raw_line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip().strip('"').strip("'")
-        if key and key not in os.environ:
-            os.environ[key] = value
-
-
-load_project_env()
-
-
 from pathlib import Path as _IELTSAuthPath
 import sys as _ielts_auth_sys
 for _ielts_auth_parent in (_IELTSAuthPath(__file__).resolve().parent, *_IELTSAuthPath(__file__).resolve().parents):
@@ -83,6 +62,7 @@ import ollama                                   # Ollama client (placeholder)
 from langchain_core.prompts import ChatPromptTemplate
 from speaking_feedback_table import save_feedback_reports
 from speaking_results_window import show_speaking_results
+from colab_final_feedback import request_colab_final_feedback_and_play
 # ----------------------------------------------------------------------
 # 2) API credentials & clients
 # ----------------------------------------------------------------------
@@ -177,31 +157,12 @@ QA_DICT = {
     "How often do you visit historical buildings in your city?": {"part": "Part 3", "time_range": "40-60 seconds"},
     "Would you travel the world to visit more historical buildings?": {"part": "Part 3", "time_range": "40-60 seconds"},
 }
+SPEAKING_TEST_NUMBER = int(os.getenv("SPEAKING_TEST_NUMBER", "3"))
 QUESTIONS = list(QA_DICT.keys())
 questions = QUESTIONS          # alias for backward‑compatibility
 PART_FIRST_DISPLAYED = {"Part 1": False, "Part 2": False, "Part 3": False}
 ANSWERS_FOLDER = os.path.join(os.getcwd(), "answers")
 os.makedirs(ANSWERS_FOLDER, exist_ok=True)
-TTS_CACHE_FOLDER = os.path.join(os.getcwd(), "tts_cache")
-os.makedirs(TTS_CACHE_FOLDER, exist_ok=True)
-
-# ----------------------------------------------------------------------
-# 4.1) KittenTTS settings
-# ----------------------------------------------------------------------
-# Install first:
-# pip install https://github.com/KittenML/KittenTTS/releases/download/0.8.1/kittentts-0.8.1-py3-none-any.whl
-#
-# Available v0.8 voices usually include:
-# Bella, Jasper, Luna, Bruno, Rosie, Hugo, Kiki, Leo
-KITTEN_MODEL_NAME = "KittenML/kitten-tts-mini-0.8"
-KITTEN_VOICE = "Bella"
-KITTEN_SPEED = 1.5
-KITTEN_SAMPLE_RATE = 24000
-
-_KITTEN_TTS_MODEL = None
-_TTS_MODEL_LOCK = threading.Lock()
-_TTS_JOBS: dict[str, threading.Thread] = {}
-_TTS_JOBS_LOCK = threading.Lock()
 
 # ----------------------------------------------------------------------
 # 4.1) Colab HMamba pronunciation API settings
@@ -525,69 +486,9 @@ def cancel_timer() -> None:
         timer_after_id = None
 
 
-def _get_kitten_model():
-    """Load KittenTTS once and reuse it for every examiner line."""
-    global _KITTEN_TTS_MODEL
-    with _TTS_MODEL_LOCK:
-        if _KITTEN_TTS_MODEL is None:
-            print(f"[TTS] Loading KittenTTS model: {KITTEN_MODEL_NAME}")
-            _KITTEN_TTS_MODEL = KittenTTS(KITTEN_MODEL_NAME)
-    return _KITTEN_TTS_MODEL
-
-
-def _tts_cache_path(text: str) -> str:
-    """Return a stable WAV filename for this text + voice + speed."""
-    cache_key = f"{KITTEN_MODEL_NAME}|{KITTEN_VOICE}|{KITTEN_SPEED}|{text}"
-    digest = hashlib.sha256(cache_key.encode("utf-8")).hexdigest()[:24]
-    return os.path.join(TTS_CACHE_FOLDER, f"tts_{digest}.wav")
-
-
-def _generate_tts_file(text: str) -> str:
-    """Generate KittenTTS audio to a WAV file if it is not already cached."""
-    wav_path = _tts_cache_path(text)
-    if os.path.exists(wav_path):
-        return wav_path
-
-    model = _get_kitten_model()
-
-    # Keep generation locked because local TTS models are often not thread-safe.
-    with _TTS_MODEL_LOCK:
-        if os.path.exists(wav_path):
-            return wav_path
-
-        print(f"[TTS] Generating audio cache: {text[:70]}...")
-        audio = model.generate(text, voice=KITTEN_VOICE, speed=KITTEN_SPEED)
-
-        tmp_path = wav_path + ".tmp.wav"
-        sf.write(tmp_path, audio, KITTEN_SAMPLE_RATE)
-        os.replace(tmp_path, wav_path)
-
-    return wav_path
-
-
 def predownload_tts(text: str) -> None:
-    """Start generating one TTS line in the background."""
-    if not text or not text.strip():
-        return
-
-    wav_path = _tts_cache_path(text)
-    if os.path.exists(wav_path):
-        return
-
-    with _TTS_JOBS_LOCK:
-        existing = _TTS_JOBS.get(wav_path)
-        if existing and existing.is_alive():
-            return
-
-        def worker():
-            try:
-                _generate_tts_file(text)
-            except Exception as exc:
-                print(f"[TTS] Background generation failed: {exc}")
-
-        job = threading.Thread(target=worker, daemon=True)
-        _TTS_JOBS[wav_path] = job
-        job.start()
+    """Compatibility hook for builds that prefetch generated examiner audio."""
+    return
 
 
 def predownload_upcoming_audio(start_index: int, count: int = 4) -> None:
@@ -604,15 +505,14 @@ def predownload_upcoming_audio(start_index: int, count: int = 4) -> None:
 
 
 def speak(text: str) -> float:
-    """Speak text by generating the KittenTTS WAV first, then playing cached audio."""
+    """Speak examiner text with the platform TTS engine."""
     if not text or not text.strip():
         return 0.0
 
     start = time.time()
-    wav_path = _generate_tts_file(text)
-    audio, sample_rate = sf.read(wav_path, dtype="float32")
-    sd.play(audio, sample_rate)
-    sd.wait()
+    engine = pyttsx3.init()
+    engine.say(text)
+    engine.runAndWait()
     return time.time() - start
 
 
@@ -1379,13 +1279,24 @@ def generate_final_summary():
     # ---- make the text TTS‑friendly -----------------------------------------
     report_for_tts = clean_for_tts(report_raw)
 
-    speak("Here is the overall feedback summary.")
-    speak(report_for_tts)
-
     # --------------------------------------------------------------
     #  Persist everything and show the Tkinter result table.
     # --------------------------------------------------------------
     reports = _save_all_feedback_to_txt(report_raw)
+    call_on_main(safe_widget_config, label, text="Waiting for Colab final feedback audio...")
+    colab_final = request_colab_final_feedback_and_play(
+        test_number=SPEAKING_TEST_NUMBER,
+        answers_log=answers_log,
+        answers_folder=ANSWERS_FOLDER,
+        local_feedback_txt=reports.get("feedback_txt"),
+    )
+    reports["colab_final_feedback"] = colab_final
+    if colab_final.get("ok"):
+        safe_print(f"[COLAB FINAL] Played final feedback audio: {colab_final.get('audio_path')}")
+    else:
+        safe_print(f"[COLAB FINAL] Final feedback audio not available: {colab_final.get('error')}")
+        speak("Here is the overall feedback summary.")
+        speak(report_for_tts)
     with answers_lock:
         result_entries = list(sorted(answers_log, key=lambda e: e["index"]))
     call_on_main(show_speaking_results, root, result_entries, reports, on_close=close_app)

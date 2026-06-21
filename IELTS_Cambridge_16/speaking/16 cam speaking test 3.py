@@ -31,6 +31,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from speaking_feedback_table import save_feedback_reports
 from speaking_results_window import show_speaking_results
 from speaking_audio_manifest import load_speaking_audio_manifest
+from colab_final_feedback import request_colab_final_feedback_and_play
 # ----------------------------------------------------------------------
 # 2️⃣  API credentials & clients
 # ----------------------------------------------------------------------
@@ -857,6 +858,17 @@ def generate_final_summary():
     #  Persist everything and show the Tkinter result table.
     # --------------------------------------------------------------
     reports = _save_all_feedback_to_txt(report_raw)
+    colab_final = request_colab_final_feedback_and_play(
+        test_number=SPEAKING_TEST_NUMBER,
+        answers_log=answers_log,
+        answers_folder=ANSWERS_FOLDER,
+        local_feedback_txt=reports.get("feedback_txt"),
+    )
+    reports["colab_final_feedback"] = colab_final
+    if colab_final.get("ok"):
+        print(f"[COLAB FINAL] Played final feedback audio: {colab_final.get('audio_path')}")
+    else:
+        print(f"[COLAB FINAL] Final feedback audio not available: {colab_final.get('error')}")
     show_speaking_results(root, answers_log, reports, on_close=finish_after_results)
 
 
