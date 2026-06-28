@@ -154,6 +154,33 @@ def _download_url(url: str, headers: dict, output_dir: Path, fallback_name: str)
     return _save_audio_bytes(response.content, content_type, output_dir, Path(fallback_name).stem)
 
 
+def _transcript_from_json(data: dict) -> str:
+    for key in ("transcript", "transcription", "transcript_text"):
+        value = data.get(key)
+        if value:
+            return str(value).strip()
+    return ""
+
+
+def _transcript_from_output_dir(output_dir: Path) -> str:
+    preferred_names = {
+        "transcript.txt",
+        "transcription.txt",
+    }
+    for path in output_dir.rglob("*"):
+        if path.is_file() and path.name.lower() in preferred_names:
+            return path.read_text(encoding="utf-8", errors="replace").strip()
+
+    for path in output_dir.rglob("*.json"):
+        try:
+            transcript = _transcript_from_json(json.loads(path.read_text(encoding="utf-8", errors="replace")))
+        except Exception:
+            transcript = ""
+        if transcript:
+            return transcript
+    return ""
+
+
 def _play_audio(audio_path: str) -> None:
     audio, sample_rate = sf.read(audio_path, dtype="float32")
     sd.play(audio, sample_rate)
@@ -227,8 +254,8 @@ def request_colab_pronunciation_report(
     """
     Send one recorded answer to the Colab /analyze endpoint immediately.
 
-    The attached Colab notebook expects multipart fields named ``audio`` and
-    ``transcript`` and returns a zip with pronunciation reports.
+    The Colab notebook transcribes the audio, runs pronunciation analysis, and
+    returns a zip with pronunciation reports plus transcript.txt.
     """
     base_url = _api_url()
     api_key = _api_key()
@@ -244,6 +271,7 @@ def request_colab_pronunciation_report(
         "zip_path": None,
         "extract_dir": str(output_dir),
         "files": [],
+        "transcript": "",
         "response_seconds": None,
         "error": None,
     }
@@ -255,11 +283,6 @@ def request_colab_pronunciation_report(
     audio_path = answer_entry.get("wav_path")
     if not audio_path or not os.path.exists(audio_path):
         result["error"] = "Recorded answer audio file was not found."
-        return result
-
-    transcript = str(answer_entry.get("transcript") or "").strip()
-    if not transcript:
-        result["error"] = "Transcript is empty; Colab /analyze requires a transcript."
         return result
 
     analyze_path = os.getenv("PRONUNCIATION_ANALYZE_PATH", "/analyze")
@@ -275,16 +298,15 @@ def request_colab_pronunciation_report(
                 analyze_url,
                 headers=headers,
                 files={"audio": (os.path.basename(audio_path), handle, mime_type)},
-                data={
-                    "transcript": transcript,
-                    "test_number": str(test_number),
-                    "answer_index": str(answer_index),
-                    "part": str(answer_entry.get("part") or ""),
-                    "question": str(answer_entry.get("question") or ""),
-                },
                 timeout=timeout_seconds,
-            )
+        )
         result["response_seconds"] = round(time.time() - start, 2)
+        if response.status_code >= 400:
+            try:
+                error_detail = response.json()
+            except ValueError:
+                error_detail = response.text
+            raise RuntimeError(f"HTTP {response.status_code} from Colab /analyze: {error_detail}")
         response.raise_for_status()
 
         content_type = response.headers.get("content-type", "").lower()
@@ -295,14 +317,20 @@ def request_colab_pronunciation_report(
                 archive.extractall(output_dir)
             result["zip_path"] = str(zip_path)
             result["files"] = [str(path) for path in sorted(output_dir.rglob("*")) if path.is_file()]
+            result["transcript"] = _transcript_from_output_dir(output_dir)
         elif "application/json" in content_type:
+            payload = response.json()
             json_path = output_dir / "hmamba_report_response.json"
-            json_path.write_text(json.dumps(response.json(), indent=2, ensure_ascii=False), encoding="utf-8")
+            json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
             result["files"] = [str(json_path)]
+            result["transcript"] = _transcript_from_json(payload)
         else:
             raw_path = output_dir / "hmamba_report_response.bin"
             raw_path.write_bytes(response.content)
             result["files"] = [str(raw_path)]
+
+        if not result["transcript"]:
+            raise RuntimeError("Colab response did not include transcript.txt or a transcript field.")
 
         result["ok"] = True
         print(f"[COLAB PRON] Answer {answer_index} report downloaded -> {output_dir}")

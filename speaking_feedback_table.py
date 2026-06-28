@@ -733,7 +733,7 @@ def _write_detailed_blocks(fp: Any, entries: list[dict[str, Any]]) -> None:
 
         if entry.get("transcription_seconds") is not None:
             fp.write(
-                "ElevenLabs transcription time: "
+                "Transcription time: "
                 f"{entry['transcription_seconds']:.2f} seconds\n"
             )
 
