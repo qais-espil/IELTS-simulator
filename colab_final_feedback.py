@@ -2,6 +2,7 @@ import base64
 import json
 import mimetypes
 import os
+import threading
 import time
 import zipfile
 from pathlib import Path
@@ -14,6 +15,7 @@ import soundfile as sf
 
 AUDIO_SUFFIXES = {".wav", ".mp3", ".m4a", ".ogg", ".flac"}
 _DOTENV_LOADED = False
+_PRONUNCIATION_REQUEST_LOCK = threading.Lock()
 
 
 def _load_local_env() -> None:
@@ -293,13 +295,14 @@ def request_colab_pronunciation_report(
     start = time.time()
 
     try:
-        with open(audio_path, "rb") as handle:
-            response = requests.post(
-                analyze_url,
-                headers=headers,
-                files={"audio": (os.path.basename(audio_path), handle, mime_type)},
-                timeout=timeout_seconds,
-        )
+        with _PRONUNCIATION_REQUEST_LOCK:
+            with open(audio_path, "rb") as handle:
+                response = requests.post(
+                    analyze_url,
+                    headers=headers,
+                    files={"audio": (os.path.basename(audio_path), handle, mime_type)},
+                    timeout=timeout_seconds,
+                )
         result["response_seconds"] = round(time.time() - start, 2)
         if response.status_code >= 400:
             try:
