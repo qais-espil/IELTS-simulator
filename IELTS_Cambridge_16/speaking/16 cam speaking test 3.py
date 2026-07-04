@@ -105,19 +105,7 @@ QA_DICT = {
 QUESTIONS = list(QA_DICT.keys())
 questions = QUESTIONS          # alias for backward‑compatibility
 PART_FIRST_DISPLAYED = {"Part 1": False, "Part 2": False, "Part 3": False}
-
-
-def _resolve_answers_folder() -> str:
-    override = os.getenv("IELTS_ANSWERS_DIR", "").strip()
-    if override:
-        return str(_IELTSAuthPath(override).expanduser().resolve())
-    if getattr(_ielts_auth_sys, "frozen", False):
-        return str(_IELTSAuthPath(_ielts_auth_sys.executable).resolve().parent / "answers")
-    return str(_IELTSAuthPath(__file__).resolve().parents[2] / "answers")
-
-
-ANSWERS_FOLDER = _resolve_answers_folder()
-os.environ.setdefault("IELTS_ANSWERS_DIR", ANSWERS_FOLDER)
+ANSWERS_FOLDER = (os.getenv("IELTS_ANSWERS_DIR", "").strip() or os.path.join(os.getcwd(), "answers"))
 os.makedirs(ANSWERS_FOLDER, exist_ok=True)
 
 # ----------------------------------------------------------------------
@@ -249,11 +237,13 @@ part1_content_prompt = ChatPromptTemplate.from_template(
 part1_language_prompt = ChatPromptTemplate.from_template(
     (
         "You are an IELTS examiner. Review the **full Part 1 transcript** below.\n\n"
-        "Provide examiner‑style feedback on:\n"
-        "1. Fluency & Coherence\n"
-        "2. Lexical Resource\n"
-        "3. Grammar\n"
-        "4. Suggestions for Improvement\n\n"
+        "Provide examiner-style feedback. Use these headings exactly:\n"
+        "Fluency & Coherence:\n"
+        "Lexical Resource (Vocabulary):\n"
+        "Grammar:\n"
+        "Pronunciation:\n"
+        "Overall:\n\n"
+        "If pronunciation cannot be judged confidently from the transcript, say that audio review is needed instead of inventing a score.\n\n"
         f"{few_shot_part1_language}\n\n"
         "Candidate Transcript:\n"
         "{candidate_transcript}\n"
@@ -272,6 +262,13 @@ part2_content_prompt = ChatPromptTemplate.from_template(
 part2_language_prompt = ChatPromptTemplate.from_template(
     (
         "You are an IELTS examiner. Review the **full Part 2 transcript** below.\n\n"
+        "Provide examiner-style feedback. Use these headings exactly:\n"
+        "Fluency & Coherence:\n"
+        "Lexical Resource (Vocabulary):\n"
+        "Grammar:\n"
+        "Pronunciation:\n"
+        "Overall:\n\n"
+        "If pronunciation cannot be judged confidently from the transcript, say that audio review is needed instead of inventing a score.\n\n"
         f"{few_shot_part2_language}\n\n"
         "Candidate Transcript:\n"
         "{candidate_transcript}\n"
@@ -290,6 +287,13 @@ part3_content_prompt = ChatPromptTemplate.from_template(
 part3_language_prompt = ChatPromptTemplate.from_template(
     (
         "You are an IELTS examiner. Review the **full Part 3 transcript** below.\n\n"
+        "Provide examiner-style feedback. Use these headings exactly:\n"
+        "Fluency & Coherence:\n"
+        "Lexical Resource (Vocabulary):\n"
+        "Grammar:\n"
+        "Pronunciation:\n"
+        "Overall:\n\n"
+        "If pronunciation cannot be judged confidently from the transcript, say that audio review is needed instead of inventing a score.\n\n"
         f"{few_shot_part3_language}\n\n"
         "Candidate Transcript:\n"
         "{candidate_transcript}\n"
