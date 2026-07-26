@@ -7,7 +7,6 @@ sys.path.insert(0, str(ROOT_DIR))
 from ielts_writing_simulator import IELTSWritingSimulator
 
 if __name__ == "__main__":
-
     from pathlib import Path as _IELTSAuthPath
     import sys as _ielts_auth_sys
     for _ielts_auth_parent in (_IELTSAuthPath(__file__).resolve().parent, *_IELTSAuthPath(__file__).resolve().parents):

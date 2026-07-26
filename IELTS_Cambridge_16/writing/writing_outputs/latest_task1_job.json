@@ -1,0 +1,10 @@
+{
+  "job_id": "8b9b26c5-28db-4dca-bb40-94c267092b1c",
+  "api_url": "https://trickle-numerator-relock.ngrok-free.dev",
+  "submitted_at": "2026-07-26T14:14:11.554678+00:00",
+  "status": "done",
+  "topic": "Process Diagram",
+  "subject": "The diagram below shows the manufacturing process for making sugar from sugar cane.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.\n\nYou should spend about 20 minutes on this task. Write at least 150 words.",
+  "image_description": "The image shows a linear seven-stage process for producing sugar from sugar cane. First, sugar cane is grown for 12 to 18 months. It is then harvested either manually by workers or mechanically. The harvested cane is crushed to extract juice. The juice passes through a limestone filter for purification and is then heated in an evaporator until it becomes syrup. Next, a centrifuge separates sugar crystals from the syrup. Finally, the sugar crystals are dried and cooled.",
+  "student_answer": "The diagram gves an overview of how to manufacture sugar using sugar canes,\nOverall, A detailed sequence of steps is implemented to create sugar. First we have to grow sugar canes, harvest them, then crush them to create juice. The juice needs gets purified, the put into an evaporator, before we centrifuge it. The last step is to dry and cool it to become sugar.\nSugar canes take about 12 to 18 months to grow, then we harvest them either by cutting them manually or by machines.\nWe use a special tool to crush the canes and produce juice. The juice then undergoes a purification process using a limestone filter.\nAn evaporator is then used to convert the juice to syrup, the created syrup is then centrifuged: which is a process invloving the separation of sugar crystals from the syrup. Finally, we complete the manufacturing process by drying and cooling the syrup to produce sugar."
+}

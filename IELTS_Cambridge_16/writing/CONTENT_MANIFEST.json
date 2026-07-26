@@ -1,0 +1,10 @@
+{
+  "package": "Cambridge IELTS 16 Writing async AUTO URL",
+  "task1_sources": {
+    "test_1": "User description, corrected against the Cambridge 16 chart/source page",
+    "test_2": "User description, corrected and expanded",
+    "test_3": "User description, corrected and expanded",
+    "test_4": "Filled from Engnovate/Cambridge 16 recycling task"
+  },
+  "visuals": "Original schematic recreations generated for this package"
+}

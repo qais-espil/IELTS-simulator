@@ -13,16 +13,18 @@
             "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
             "text": "The charts below show the changes in ownership of electrical appliances and amount of time spent doing housework in households in one country between 1920 and 2019.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
             "placeholder": "Enter your part 1 answer...",
-            "image": "Cambridge_16/Test_1/Task_1/assets/cambridge-ielts-16-academic-writing-test-1-1.jpg"
+            "image": "Cambridge_16/Test_1/Task_1/assets/cambridge-ielts-16-academic-writing-test-1-1.png",
+            "topic": "Multiple Line Graphs",
+            "image_description": "The image contains two line graphs covering 1920, 1940, 1960, 1980, 2000 and 2019. The upper graph shows the percentage of households owning three electrical appliances. Washing-machine ownership is approximately 40%, 60%, 70%, 65%, 70% and 75% respectively. Refrigerator ownership is 0%, about 55%, 90%, 100%, 100% and 100%. Vacuum-cleaner ownership is 30%, 50%, 70%, 90%, 100% and 100%. The lower graph shows average weekly housework per household falling from 50 hours in 1920 to 35 in 1940, 20 in 1960, 15 in 1980, 15 in 2000 and 10 in 2019."
           },
           "task2": {
-            "part": "Part 2",
-            "answer_title": "Part 2 Answer",
+            "part": "Writing Task 2",
+            "topic": "Two-part question",
+            "answer_title": "Write your Task 2 essay",
             "duration": 2400,
-            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
-            "text": "Write about the following topic:\n\nIn some countries, more and more people are becoming interested in finding out about the history of the house or building they live in.\n\nWhat are the reasons for this?\nHow can people research this?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
-            "placeholder": "Enter your part 2 answer...",
-            "image": null
+            "top_instruction": "You should spend about 40 minutes on this task.\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.\n\nWrite at least 250 words.",
+            "text": "In some countries, more and more people are becoming interested in finding out about the history of the house or building they live in.\n\nWhat are the reasons for this?\n\nHow can people research this?",
+            "placeholder": "Write your Task 2 essay here..."
           }
         }
       },
@@ -37,16 +39,18 @@
             "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
             "text": "The diagram below shows the manufacturing process for making sugar from sugar cane.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
             "placeholder": "Enter your part 1 answer...",
-            "image": "Cambridge_16/Test_2/Task_1/assets/cambridge-ielts-16-academic-writing-test-2-1.png"
+            "image": "Cambridge_16/Test_2/Task_1/assets/cambridge-ielts-16-academic-writing-test-2-1.png",
+            "topic": "Process Diagram",
+            "image_description": "The image shows a linear seven-stage process for producing sugar from sugar cane. First, sugar cane is grown for 12 to 18 months. It is then harvested either manually by workers or mechanically. The harvested cane is crushed to extract juice. The juice passes through a limestone filter for purification and is then heated in an evaporator until it becomes syrup. Next, a centrifuge separates sugar crystals from the syrup. Finally, the sugar crystals are dried and cooled."
           },
           "task2": {
-            "part": "Part 2",
-            "answer_title": "Part 2 Answer",
+            "part": "Writing Task 2",
+            "topic": "Two-part question / positive or negative development",
+            "answer_title": "Write your Task 2 essay",
             "duration": 2400,
-            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
-            "text": "Write about the following topic:\n\nIn their advertising, businesses nowadays usually emphasise that their products are new in some way.\n\nWhy is this? Do you think it is a positive or negative development?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
-            "placeholder": "Enter your part 2 answer...",
-            "image": null
+            "top_instruction": "You should spend about 40 minutes on this task.\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.\n\nWrite at least 250 words.",
+            "text": "In their advertising, businesses nowadays usually emphasise that their products are new in some way.\n\nWhy is this?\n\nDo you think it is a positive or negative development?",
+            "placeholder": "Write your Task 2 essay here..."
           }
         }
       },
@@ -61,16 +65,18 @@
             "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
             "text": "The plans below show the site of an airport now and how it will look after redevelopment next year.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
             "placeholder": "Enter your part 1 answer...",
-            "image": "Cambridge_16/Test_3/Task_1/assets/cambridge-ielts-16-academic-writing-test-3-1.png"
+            "image": "Cambridge_16/Test_3/Task_1/assets/cambridge-ielts-16-academic-writing-test-3-1.png",
+            "topic": "Maps / Plans",
+            "image_description": "The image compares the present layout of Southwest Airport with its planned layout next year. At present, a straight concourse contains eight gates reached by a walkway. The departures side has one entrance, a check-in area and a cafe before security and passport control. The arrivals side has one entrance and passport control/customs, with no other passenger facilities. After redevelopment, the gate area will be enlarged into two branches with 18 gates and the walkway will be replaced by a sky train. Shops will be added between security and the gate area. In departures, check-in and the cafe will be repositioned and a bag-drop area will be added. In arrivals, a cafe, an ATM and a car-hire facility will be introduced. The security/passport-control and passport-control/customs areas remain in broadly the same positions, while the number of entrance/exit doors increases."
           },
           "task2": {
-            "part": "Part 2",
-            "answer_title": "Part 2 Answer",
+            "part": "Writing Task 2",
+            "topic": "Agree or disagree",
+            "answer_title": "Write your Task 2 essay",
             "duration": 2400,
-            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
-            "text": "Write about the following topic:\n\nMany manufactured food and drink products contain high levels of sugar, which causes many health problems. Sugary products should be made more expensive to encourage people to consume less sugar.\n\nDo you agree or disagree?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
-            "placeholder": "Enter your part 2 answer...",
-            "image": null
+            "top_instruction": "You should spend about 40 minutes on this task.\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.\n\nWrite at least 250 words.",
+            "text": "Many manufactured food and drink products contain high levels of sugar, which causes many health problems. Sugary products should be made more expensive to encourage people to consume less sugar.\n\nDo you agree or disagree?",
+            "placeholder": "Write your Task 2 essay here..."
           }
         }
       },
@@ -85,16 +91,18 @@
             "top_instruction": "You should spend about 20 minutes on this task. Write at least 150 words.",
             "text": "The diagram below shows the process for recycling plastic bottles.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
             "placeholder": "Enter your part 1 answer...",
-            "image": "Cambridge_16/Test_4/Task_1/assets/cambridge-ielts-16-academic-writing-test-4-1.png"
+            "image": "Cambridge_16/Test_4/Task_1/assets/cambridge-ielts-16-academic-writing-test-4-1.png",
+            "topic": "Process Diagram",
+            "image_description": "The image shows a nine-stage, mainly cyclical process for recycling plastic bottles. First, used bottles are placed in dedicated recycling bins. A collection truck transports them to a recycling centre, where workers sort recyclable bottles from unsuitable waste. The selected bottles are compressed into blocks and then crushed into small pieces. These fragments are washed, processed by a machine into plastic pellets, and heated to form raw plastic material. Finally, the raw material is manufactured into products such as new bottles, food containers, T-shirts, shopping bags and pencils. New bottles and other recyclable products can later re-enter the cycle."
           },
           "task2": {
-            "part": "Part 2",
-            "answer_title": "Part 2 Answer",
+            "part": "Writing Task 2",
+            "topic": "Advantages outweigh disadvantages",
+            "answer_title": "Write your Task 2 essay",
             "duration": 2400,
-            "top_instruction": "You should spend about 40 minutes on this task. Write at least 250 words.",
-            "text": "Write about the following topic:\n\nIn the future all cars, buses and trucks will be driverless. The only people travelling inside these vehicles will be passengers.\n\nDo you think the advantages of driverless vehicles outweigh the disadvantages?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.",
-            "placeholder": "Enter your part 2 answer...",
-            "image": null
+            "top_instruction": "You should spend about 40 minutes on this task.\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.\n\nWrite at least 250 words.",
+            "text": "In the future all cars, buses and trucks will be driverless. The only people travelling inside these vehicles will be passengers.\n\nDo you think the advantages of driverless vehicles outweigh the disadvantages?",
+            "placeholder": "Write your Task 2 essay here..."
           }
         }
       }
