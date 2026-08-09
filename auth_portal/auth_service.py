@@ -441,10 +441,13 @@ def send_verification_email(email: str, code: str, expires_at: datetime) -> None
         "If you did not request this, ignore this email."
     )
 
+    use_ssl = _smtp_bool("IELTS_SMTP_USE_SSL", False)
+    smtp_class = smtplib.SMTP_SSL if use_ssl else smtplib.SMTP
+
     try:
-        with smtplib.SMTP(host, _smtp_port(), timeout=20) as smtp:
+        with smtp_class(host, _smtp_port(), timeout=20) as smtp:
             smtp.ehlo()
-            if _smtp_bool("IELTS_SMTP_STARTTLS", True):
+            if not use_ssl and _smtp_bool("IELTS_SMTP_STARTTLS", True):
                 smtp.starttls()
                 smtp.ehlo()
             if username or password:

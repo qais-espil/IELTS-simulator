@@ -11,7 +11,7 @@ pip install -r auth_portal\requirements.txt
 streamlit run auth_portal\streamlit_app.py
 ```
 
-Signup now requires an email verification code and only accepts strict Gmail, Hotmail, or Outlook addresses. Gmail usernames must be 6-30 letters, numbers, or periods; Hotmail/Outlook usernames may use letters, numbers, periods, underscores, or hyphens. Configure the `IELTS_SMTP_*` settings in `.env` or your deployment environment before opening registration. For Gmail, use `smtp.gmail.com`, port `587`, STARTTLS enabled, and a Google App Password instead of your normal password. You can test the setup with `python .\auth_portal\check_email_setup.py your-test-email@gmail.com`.
+Signup now requires an email verification code and only accepts strict Gmail, Hotmail, or Outlook addresses. Gmail usernames must be 6-30 letters, numbers, or periods; Hotmail/Outlook usernames may use letters, numbers, periods, underscores, or hyphens. Configure the `IELTS_SMTP_*` settings in `.env` or your deployment environment before opening registration. For Gmail, use `smtp.gmail.com` with either port `587` and STARTTLS, or port `465` with SSL when port 587 is blocked. Use a Google App Password instead of your normal password. You can test the setup with `python .\auth_portal\check_email_setup.py your-test-email@gmail.com`.
 
 Build the Windows desktop download:
 
@@ -45,4 +45,13 @@ Run the gated desktop sequence:
 python special_ielts_sequence.py
 ```
 
-For local setup, copy `.env.example` to `.env` and fill in local values. Do not commit `.env`, SQLite databases, or logs.
+## Local development files
+
+For local setup, copy `.env.example` to `.env` and fill in local values. A local Python environment may be created as `.venv-local/`, for example:
+
+```powershell
+py -3.12 -m venv .venv-local
+.\.venv-local\Scripts\python.exe -m pip install -r requirements.txt pyinstaller
+```
+
+The `.env` file and `.venv-local/` directory are local-only and are excluded by `.gitignore`. Do not commit virtual environments, credentials, SQLite databases, logs, build output, or downloaded test data.

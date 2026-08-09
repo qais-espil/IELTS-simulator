@@ -1,5 +1,6 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from datetime import datetime, timezone
 import unittest
 from unittest.mock import patch
 
@@ -18,6 +19,7 @@ from auth_portal.auth_service import (
     record_skill_completion,
     record_use,
     request_email_verification,
+    send_verification_email,
 )
 
 
@@ -45,6 +47,31 @@ def request_code(email: str, db_path):
 
 
 class AuthServiceTests(unittest.TestCase):
+    def test_verification_email_supports_smtp_ssl(self):
+        smtp_settings = {
+            "IELTS_SMTP_HOST": "smtp.gmail.com",
+            "IELTS_SMTP_PORT": "465",
+            "IELTS_SMTP_USERNAME": "sender@gmail.com",
+            "IELTS_SMTP_PASSWORD": "app-password",
+            "IELTS_SMTP_FROM_EMAIL": "sender@gmail.com",
+            "IELTS_SMTP_STARTTLS": "0",
+            "IELTS_SMTP_USE_SSL": "1",
+        }
+        with patch.dict("os.environ", smtp_settings, clear=False), patch(
+            "auth_portal.auth_service.smtplib.SMTP_SSL"
+        ) as smtp_ssl:
+            connection = smtp_ssl.return_value.__enter__.return_value
+            send_verification_email(
+                "student@gmail.com",
+                "123456",
+                datetime.now(timezone.utc),
+            )
+
+        smtp_ssl.assert_called_once_with("smtp.gmail.com", 465, timeout=20)
+        connection.starttls.assert_not_called()
+        connection.login.assert_called_once_with("sender@gmail.com", "app-password")
+        connection.send_message.assert_called_once()
+
     def test_signup_stops_after_twenty_seats(self):
         with TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "auth.sqlite"

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
+from datetime import datetime
 from pathlib import Path
 from types import ModuleType
 from typing import Any, Callable
@@ -452,6 +453,8 @@ class Cambridge16DesktopApp(tk.Tk):
         self.progress_client = ProgressClient(account)
         self.progress: dict[str, Any] | None = None
         self.selected_test = tk.IntVar(value=1)
+        self.results_test = tk.IntVar(value=1)
+        self.active_page = "practice"
         self.status_var = tk.StringVar(value="Loading progress...")
         self.title("IELTS Cambridge 16 Desktop")
         self.geometry("1120x800")
@@ -520,11 +523,25 @@ class Cambridge16DesktopApp(tk.Tk):
 
         self._build_hero(shell)
 
-        self.summary_frame = ttk.Frame(shell, style="App.TFrame")
-        self.summary_frame.grid(row=1, column=0, sticky="ew", pady=(12, 12))
+        self.page_nav = tk.Frame(shell, bg=self.UI["bg"])
+        self.page_nav.grid(row=1, column=0, sticky="ew", pady=(12, 10))
+        self._render_page_nav()
 
-        self.body = ttk.Frame(shell, style="App.TFrame")
-        self.body.grid(row=2, column=0, sticky="nsew")
+        self.page_host = ttk.Frame(shell, style="App.TFrame")
+        self.page_host.grid(row=2, column=0, sticky="nsew")
+        self.page_host.columnconfigure(0, weight=1)
+        self.page_host.rowconfigure(0, weight=1)
+
+        self.practice_page = ttk.Frame(self.page_host, style="App.TFrame")
+        self.practice_page.grid(row=0, column=0, sticky="nsew")
+        self.practice_page.columnconfigure(0, weight=1)
+        self.practice_page.rowconfigure(1, weight=1)
+
+        self.summary_frame = ttk.Frame(self.practice_page, style="App.TFrame")
+        self.summary_frame.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+
+        self.body = ttk.Frame(self.practice_page, style="App.TFrame")
+        self.body.grid(row=1, column=0, sticky="nsew")
         self.body.columnconfigure(0, weight=0)
         self.body.columnconfigure(1, weight=1)
         self.body.rowconfigure(0, weight=1)
@@ -568,11 +585,53 @@ class Cambridge16DesktopApp(tk.Tk):
         self.skills_frame = tk.Frame(skills_panel, bg=self.UI["surface"])
         self.skills_frame.pack(fill="both", expand=True, padx=20, pady=18)
 
+        self.results_page = tk.Frame(self.page_host, bg=self.UI["bg"])
+        self.results_page.grid(row=0, column=0, sticky="nsew")
+
         footer = ttk.Frame(shell, style="Footer.TFrame", padding=(16, 10, 16, 10))
         footer.grid(row=3, column=0, sticky="ew", pady=(16, 0))
         footer.columnconfigure(0, weight=1)
         ttk.Label(footer, textvariable=self.status_var, style="Status.TLabel").grid(row=0, column=0, sticky="w")
         ttk.Button(footer, text="Refresh progress", style="Secondary.TButton", command=self.refresh_progress).grid(row=0, column=1, sticky="e")
+        self._show_page("practice")
+
+    def _render_page_nav(self) -> None:
+        self._clear_frame(self.page_nav)
+        for key, label in (("practice", "Practice tests"), ("results", "Results")):
+            active = self.active_page == key
+            button = tk.Button(
+                self.page_nav,
+                text=label,
+                command=lambda page=key: self._show_page(page),
+                bg=self.UI["blue"] if active else self.UI["surface"],
+                fg="white" if active else self.UI["text"],
+                activebackground=self.UI["blue_dark"] if active else self.UI["soft_gray"],
+                activeforeground="white" if active else self.UI["text"],
+                font=("Segoe UI", 10, "bold"),
+                relief="flat",
+                bd=0,
+                padx=18,
+                pady=8,
+                cursor="hand2",
+            )
+            button.pack(side="left", padx=(0, 8))
+
+    def _show_page(self, page: str) -> None:
+        self.active_page = page
+        self._render_page_nav()
+        if page == "results":
+            self.render_results()
+            self.results_page.tkraise()
+            self.status_var.set("Viewing your saved test results.")
+        else:
+            self.practice_page.tkraise()
+            if self.progress:
+                current_test = self.progress.get("current_test")
+                self.status_var.set(
+                    f"Test {current_test} is currently available."
+                    if current_test
+                    else "All Cambridge 16 tests are complete."
+                )
 
     def _build_hero(self, parent: ttk.Frame) -> None:
         hero = tk.Frame(parent, bg=self.UI["navy"], highlightthickness=0, bd=0)
@@ -835,6 +894,202 @@ class Cambridge16DesktopApp(tk.Tk):
             if label == "Completed":
                 self._draw_meter(card, completed, total, width=150, height=5, bg=self.UI["surface"]).pack(anchor="w", pady=(5, 0))
 
+    def _completion_date(self, value: Any) -> str:
+        if not value:
+            return "Completion date unavailable"
+        try:
+            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except ValueError:
+            return "Completion date unavailable"
+        return f"Completed {parsed.strftime('%d %b %Y')}"
+
+    def _recorded_band_average(self) -> str:
+        if not self.progress:
+            return "—"
+        bands: list[float] = []
+        for test in self.progress["tests"]:
+            for completion in test.get("skill_results", {}).values():
+                result = completion.get("result", {})
+                if not isinstance(result, dict):
+                    continue
+                try:
+                    bands.append(float(result.get("band")))
+                except (TypeError, ValueError):
+                    continue
+        return f"{sum(bands) / len(bands):.1f}" if bands else "—"
+
+    def render_results(self) -> None:
+        self._clear_frame(self.results_page)
+        if self.progress is None:
+            return
+
+        header = tk.Frame(self.results_page, bg=self.UI["bg"])
+        header.pack(fill="x", pady=(0, 10))
+        title_stack = tk.Frame(header, bg=self.UI["bg"])
+        title_stack.pack(side="left", fill="x", expand=True)
+        tk.Label(
+            title_stack,
+            text="Your results",
+            bg=self.UI["bg"],
+            fg=self.UI["navy"],
+            font=("Segoe UI", 20, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            title_stack,
+            text="Review each Cambridge 16 test and the results saved when you submitted it.",
+            bg=self.UI["bg"],
+            fg=self.UI["muted"],
+            font=("Segoe UI", 10),
+        ).pack(anchor="w", pady=(2, 0))
+
+        tests = self.progress["tests"]
+        completed_tests = sum(1 for test in tests if test["is_complete"])
+        completed_skills = sum(len(test["completed_skills"]) for test in tests)
+        overview = tk.Frame(self.results_page, bg=self.UI["bg"])
+        overview.pack(fill="x", pady=(0, 10))
+        metrics = (
+            (f"{completed_tests}/4", "Tests complete"),
+            (f"{completed_skills}/16", "Skills complete"),
+            (self._recorded_band_average(), "Recorded band average"),
+        )
+        for index, (value, label) in enumerate(metrics):
+            overview.columnconfigure(index, weight=1)
+            card = tk.Frame(
+                overview,
+                bg=self.UI["surface"],
+                highlightbackground=self.UI["border"],
+                highlightthickness=1,
+                bd=0,
+                padx=16,
+                pady=8,
+            )
+            card.grid(row=0, column=index, sticky="ew", padx=(0 if index == 0 else 8, 0))
+            tk.Label(card, text=value, bg=self.UI["surface"], fg=self.UI["navy"], font=("Segoe UI", 18, "bold")).pack(anchor="w")
+            tk.Label(card, text=label, bg=self.UI["surface"], fg=self.UI["muted"], font=("Segoe UI", 9)).pack(anchor="w")
+
+        test_bar = tk.Frame(self.results_page, bg=self.UI["surface"], highlightbackground=self.UI["border"], highlightthickness=1, bd=0, padx=12, pady=8)
+        test_bar.pack(fill="x", pady=(0, 10))
+        tk.Label(test_bar, text="Test details", bg=self.UI["surface"], fg=self.UI["text"], font=("Segoe UI", 11, "bold")).pack(side="left", padx=(0, 16))
+        for test_number in TESTS:
+            selected = self.results_test.get() == test_number
+            tk.Radiobutton(
+                test_bar,
+                text=f"Test {test_number}",
+                value=test_number,
+                variable=self.results_test,
+                command=self.render_results,
+                indicatoron=False,
+                relief="flat",
+                bd=0,
+                bg=self.UI["blue"] if selected else self.UI["soft_gray"],
+                fg="white" if selected else self.UI["text"],
+                activebackground=self.UI["blue_dark"] if selected else "#e2e8f0",
+                activeforeground="white" if selected else self.UI["text"],
+                selectcolor=self.UI["blue"],
+                font=("Segoe UI", 9, "bold"),
+                padx=14,
+                pady=5,
+            ).pack(side="left", padx=(0, 6))
+
+        selected_test = self._test_status(int(self.results_test.get()))
+        grid = tk.Frame(self.results_page, bg=self.UI["bg"])
+        grid.pack(fill="both", expand=True)
+        grid.columnconfigure(0, weight=1)
+        grid.columnconfigure(1, weight=1)
+        grid.rowconfigure(0, weight=1)
+        grid.rowconfigure(1, weight=1)
+        for index, skill in enumerate(SKILLS):
+            self._build_result_card(grid, selected_test, skill, index // 2, index % 2)
+
+        tk.Label(
+            self.results_page,
+            text="Band figures are estimates. Writing and Speaking show as submitted until a numeric assessment is recorded.",
+            bg=self.UI["bg"],
+            fg=self.UI["muted"],
+            font=("Segoe UI", 8),
+        ).pack(anchor="w", pady=(7, 0))
+
+    def _build_result_card(
+        self,
+        parent: tk.Misc,
+        test: dict[str, Any],
+        skill: str,
+        row: int,
+        column: int,
+    ) -> None:
+        completed = skill in test["completed_skills"]
+        available = bool(test["is_unlocked"])
+        completion = test.get("skill_results", {}).get(skill, {})
+        result = completion.get("result", {}) if isinstance(completion, dict) else {}
+        if not isinstance(result, dict):
+            result = {}
+
+        score = result.get("score")
+        total = result.get("total")
+        band = result.get("band")
+        if completed and score is not None and total:
+            value = f"{score} / {total}"
+            detail = f"Estimated band {band}" if band else "Score recorded"
+        elif completed and band:
+            value = f"Band {band}"
+            detail = "Result recorded"
+        elif completed:
+            value = "Submitted"
+            detail = "No numeric result is available for this skill yet"
+        elif available:
+            value = "Not completed"
+            detail = "Ready in Practice tests"
+        else:
+            value = "Locked"
+            detail = "Finish the previous test to unlock"
+
+        status_text = "Completed" if completed else ("Available" if available else "Locked")
+        status_variant = "completed" if completed else ("available" if available else "locked")
+        card = tk.Frame(
+            parent,
+            bg=self.UI["surface"],
+            highlightbackground=self.UI["blue"] if completed else self.UI["border"],
+            highlightthickness=1,
+            bd=0,
+            padx=16,
+            pady=12,
+        )
+        card.grid(row=row, column=column, sticky="nsew", padx=(0 if column == 0 else 6, 6 if column == 0 else 0), pady=(0 if row == 0 else 6, 6 if row == 0 else 0))
+
+        top = tk.Frame(card, bg=self.UI["surface"])
+        top.pack(fill="x")
+        tk.Label(
+            top,
+            text=self.SKILL_INITIALS[skill],
+            bg=self.UI["soft_blue"] if not completed else self.UI["soft_green"],
+            fg=self.UI["blue_dark"] if not completed else self.UI["green"],
+            font=("Segoe UI", 11, "bold"),
+            width=3,
+            pady=4,
+        ).pack(side="left", padx=(0, 9))
+        tk.Label(top, text=SKILL_LABELS[skill], bg=self.UI["surface"], fg=self.UI["text"], font=("Segoe UI", 11, "bold")).pack(side="left")
+        pill_holder = tk.Frame(top, bg=self.UI["surface"])
+        pill_holder.pack(side="right")
+        self._make_pill(pill_holder, status_text, status_variant)
+
+        tk.Label(card, text=value, bg=self.UI["surface"], fg=self.UI["navy"], font=("Segoe UI", 20, "bold")).pack(anchor="w", pady=(12, 2))
+        tk.Label(card, text=detail, bg=self.UI["surface"], fg=self.UI["muted"], font=("Segoe UI", 9)).pack(anchor="w")
+        if completed:
+            tk.Label(
+                card,
+                text=self._completion_date(completion.get("completed_at")),
+                bg=self.UI["surface"],
+                fg=self.UI["muted"],
+                font=("Segoe UI", 8),
+            ).pack(anchor="w", pady=(4, 0))
+        if skill == "speaking" and completed and self._has_speaking_report(int(test["test_number"])):
+            ttk.Button(
+                card,
+                text="Review feedback",
+                style="Secondary.TButton",
+                command=lambda number=int(test["test_number"]): self.show_speaking_report(number),
+            ).pack(anchor="e", pady=(5, 0))
+
     def refresh_progress(self) -> None:
         try:
             self.progress = self.progress_client.get_progress()
@@ -852,6 +1107,9 @@ class Cambridge16DesktopApp(tk.Tk):
         self._render_summary()
         self.render_tests()
         self.render_skills()
+        self.render_results()
+        if self.active_page == "results":
+            self.status_var.set("Viewing your saved test results.")
 
     def _test_status(self, test_number: int) -> dict[str, Any]:
         assert self.progress is not None

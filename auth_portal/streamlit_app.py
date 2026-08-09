@@ -33,7 +33,6 @@ from auth_portal.download_package import (  # noqa: E402
     desktop_executable_filename,
     desktop_executable_path,
 )
-from auth_portal.results_page import render_results_page  # noqa: E402
 
 
 WEBSITE_URL = os.environ.get("IELTS_WEBSITE_URL", "").strip()
@@ -399,7 +398,12 @@ def show_signup() -> None:
         st.rerun()
 
 
-def render_access_portal() -> None:
+def main() -> None:
+    st.set_page_config(
+        page_title="IELTS Simulator Access Portal",
+        page_icon="📘",
+        layout="centered",
+    )
     apply_portal_styles()
     render_page_header()
 
@@ -408,21 +412,6 @@ def render_access_portal() -> None:
         show_account(int(user_id))
     else:
         show_signup()
-
-
-def main() -> None:
-    st.set_page_config(
-        page_title="IELTS Simulator",
-        page_icon="📘",
-        layout="wide",
-    )
-    navigation = st.navigation(
-        [
-            st.Page(render_access_portal, title="Access Portal", icon="🏠", default=True),
-            st.Page(render_results_page, title="Results", icon="📊"),
-        ]
-    )
-    navigation.run()
 
 
 if __name__ == "__main__":

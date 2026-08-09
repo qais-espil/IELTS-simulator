@@ -17,7 +17,7 @@
   - Streamlit attaches a desktop session token to that user's `.exe` download.
   - The Tkinter app reads that embedded session and opens automatically.
 - Progress tracking for Cambridge IELTS Academic 16 tests and skills.
-- A dedicated Results page with per-test skill scores, estimated bands, completion dates, and clear pending/locked states.
+- A native desktop Results view with per-test skill scores, estimated bands, completion dates, and speaking-feedback access.
 - Optional FastAPI backend so downloaded desktop apps can use a hosted auth/progress service.
 - Account-specific desktop download button that serves a prebuilt Windows `.exe` only.
 
