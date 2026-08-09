@@ -454,6 +454,8 @@ class Cambridge16DesktopApp(tk.Tk):
         self.progress: dict[str, Any] | None = None
         self.selected_test = tk.IntVar(value=1)
         self.results_test = tk.IntVar(value=1)
+        self.report_test = tk.IntVar(value=1)
+        self.report_demo_mode = tk.BooleanVar(value=True)
         self.active_page = "practice"
         self.status_var = tk.StringVar(value="Loading progress...")
         self.title("IELTS Cambridge 16 Desktop")
@@ -588,6 +590,9 @@ class Cambridge16DesktopApp(tk.Tk):
         self.results_page = tk.Frame(self.page_host, bg=self.UI["bg"])
         self.results_page.grid(row=0, column=0, sticky="nsew")
 
+        self.report_status_page = tk.Frame(self.page_host, bg=self.UI["bg"])
+        self.report_status_page.grid(row=0, column=0, sticky="nsew")
+
         footer = ttk.Frame(shell, style="Footer.TFrame", padding=(16, 10, 16, 10))
         footer.grid(row=3, column=0, sticky="ew", pady=(16, 0))
         footer.columnconfigure(0, weight=1)
@@ -597,7 +602,11 @@ class Cambridge16DesktopApp(tk.Tk):
 
     def _render_page_nav(self) -> None:
         self._clear_frame(self.page_nav)
-        for key, label in (("practice", "Practice tests"), ("results", "Results")):
+        for key, label in (
+            ("practice", "Practice tests"),
+            ("results", "Results"),
+            ("reports", "Report status"),
+        ):
             active = self.active_page == key
             button = tk.Button(
                 self.page_nav,
@@ -623,6 +632,10 @@ class Cambridge16DesktopApp(tk.Tk):
             self.render_results()
             self.results_page.tkraise()
             self.status_var.set("Viewing your saved test results.")
+        elif page == "reports":
+            self.render_report_status()
+            self.report_status_page.tkraise()
+            self.status_var.set("Viewing Writing and Speaking report delivery status.")
         else:
             self.practice_page.tkraise()
             if self.progress:
@@ -1090,6 +1103,269 @@ class Cambridge16DesktopApp(tk.Tk):
                 command=lambda number=int(test["test_number"]): self.show_speaking_report(number),
             ).pack(anchor="e", pady=(5, 0))
 
+    def _preview_report_action(self, action: str, skill: str, test_number: int) -> None:
+        messagebox.showinfo(
+            "Report UI preview",
+            f"{action} for Test {test_number} {SKILL_LABELS[skill]} will be connected "
+            "when the report backend is implemented.\n\nNo file is created or opened in this UI-only preview.",
+        )
+
+    def _report_states(self, test: dict[str, Any]) -> dict[str, str]:
+        if self.report_demo_mode.get():
+            return {"writing": "ready", "speaking": "sending"}
+        return {
+            skill: "sending" if skill in test["completed_skills"] else "awaiting"
+            for skill in ("writing", "speaking")
+        }
+
+    def render_report_status(self) -> None:
+        self._clear_frame(self.report_status_page)
+        if self.progress is None:
+            return
+
+        header = tk.Frame(self.report_status_page, bg=self.UI["bg"])
+        header.pack(fill="x", pady=(0, 9))
+        title_stack = tk.Frame(header, bg=self.UI["bg"])
+        title_stack.pack(side="left", fill="x", expand=True)
+        tk.Label(
+            title_stack,
+            text="Report status",
+            bg=self.UI["bg"],
+            fg=self.UI["navy"],
+            font=("Segoe UI", 20, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            title_stack,
+            text="Follow your Writing and Speaking reports from submission to Word document delivery.",
+            bg=self.UI["bg"],
+            fg=self.UI["muted"],
+            font=("Segoe UI", 10),
+        ).pack(anchor="w", pady=(2, 0))
+
+        preview_toggle = tk.Checkbutton(
+            header,
+            text="Show example statuses",
+            variable=self.report_demo_mode,
+            command=self.render_report_status,
+            bg=self.UI["bg"],
+            activebackground=self.UI["bg"],
+            fg=self.UI["text"],
+            activeforeground=self.UI["text"],
+            selectcolor=self.UI["surface"],
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        )
+        preview_toggle.pack(side="right", anchor="ne", pady=(5, 0))
+
+        if self.report_demo_mode.get():
+            preview_notice = tk.Frame(
+                self.report_status_page,
+                bg=self.UI["soft_amber"],
+                highlightbackground="#f3d59b",
+                highlightthickness=1,
+                bd=0,
+                padx=12,
+                pady=7,
+            )
+            preview_notice.pack(fill="x", pady=(0, 9))
+            tk.Label(
+                preview_notice,
+                text="UI preview",
+                bg=self.UI["soft_amber"],
+                fg=self.UI["amber"],
+                font=("Segoe UI", 9, "bold"),
+            ).pack(side="left")
+            tk.Label(
+                preview_notice,
+                text="  Example delivery states are shown. Report generation, sending, downloading, and Word opening are not connected yet.",
+                bg=self.UI["soft_amber"],
+                fg=self.UI["text"],
+                font=("Segoe UI", 9),
+            ).pack(side="left")
+
+        test_bar = tk.Frame(
+            self.report_status_page,
+            bg=self.UI["surface"],
+            highlightbackground=self.UI["border"],
+            highlightthickness=1,
+            bd=0,
+            padx=12,
+            pady=8,
+        )
+        test_bar.pack(fill="x", pady=(0, 9))
+        tk.Label(
+            test_bar,
+            text="Select test",
+            bg=self.UI["surface"],
+            fg=self.UI["text"],
+            font=("Segoe UI", 11, "bold"),
+        ).pack(side="left", padx=(0, 16))
+        for test_number in TESTS:
+            selected = self.report_test.get() == test_number
+            tk.Radiobutton(
+                test_bar,
+                text=f"Test {test_number}",
+                value=test_number,
+                variable=self.report_test,
+                command=self.render_report_status,
+                indicatoron=False,
+                relief="flat",
+                bd=0,
+                bg=self.UI["blue"] if selected else self.UI["soft_gray"],
+                fg="white" if selected else self.UI["text"],
+                activebackground=self.UI["blue_dark"] if selected else "#e2e8f0",
+                activeforeground="white" if selected else self.UI["text"],
+                selectcolor=self.UI["blue"],
+                font=("Segoe UI", 9, "bold"),
+                padx=14,
+                pady=5,
+            ).pack(side="left", padx=(0, 6))
+
+        test = self._test_status(int(self.report_test.get()))
+        states = self._report_states(test)
+        cards = tk.Frame(self.report_status_page, bg=self.UI["bg"])
+        cards.pack(fill="both", expand=True)
+        cards.columnconfigure(0, weight=1)
+        cards.columnconfigure(1, weight=1)
+        cards.rowconfigure(0, weight=1)
+        self._build_report_status_card(cards, "writing", states["writing"], int(test["test_number"]), 0)
+        self._build_report_status_card(cards, "speaking", states["speaking"], int(test["test_number"]), 1)
+
+        workflow = tk.Frame(
+            self.report_status_page,
+            bg=self.UI["surface"],
+            highlightbackground=self.UI["border"],
+            highlightthickness=1,
+            bd=0,
+            padx=14,
+            pady=9,
+        )
+        workflow.pack(fill="x", pady=(9, 0))
+        tk.Label(
+            workflow,
+            text="Report journey",
+            bg=self.UI["surface"],
+            fg=self.UI["text"],
+            font=("Segoe UI", 9, "bold"),
+        ).pack(side="left", padx=(0, 14))
+        for index, step in enumerate(("Test submitted", "Report prepared", "Report sent", "Word file ready")):
+            if index:
+                tk.Label(workflow, text="→", bg=self.UI["surface"], fg=self.UI["muted"], font=("Segoe UI", 12)).pack(side="left", padx=7)
+            tk.Label(workflow, text=step, bg=self.UI["surface"], fg=self.UI["muted"], font=("Segoe UI", 8, "bold")).pack(side="left")
+
+    def _build_report_status_card(
+        self,
+        parent: tk.Misc,
+        skill: str,
+        state: str,
+        test_number: int,
+        column: int,
+    ) -> None:
+        state_content = {
+            "ready": (
+                "Word report ready",
+                "Your report has been sent successfully. Download the Word file or open it to review your feedback.",
+                "completed",
+            ),
+            "sending": (
+                "Report is being sent",
+                "Your feedback is ready and delivery is in progress. Please wait here; the Word actions will appear when sending finishes.",
+                "warning",
+            ),
+            "awaiting": (
+                "Awaiting completion",
+                f"Complete Test {test_number} {SKILL_LABELS[skill]} before a report can be prepared.",
+                "locked",
+            ),
+        }
+        title, description, variant = state_content[state]
+        border = self.UI["green"] if state == "ready" else (self.UI["amber"] if state == "sending" else self.UI["border"])
+        card = tk.Frame(
+            parent,
+            bg=self.UI["surface"],
+            highlightbackground=border,
+            highlightthickness=1,
+            bd=0,
+            padx=18,
+            pady=15,
+        )
+        card.grid(row=0, column=column, sticky="nsew", padx=(0, 7) if column == 0 else (7, 0))
+
+        top = tk.Frame(card, bg=self.UI["surface"])
+        top.pack(fill="x")
+        tk.Label(
+            top,
+            text=self.SKILL_INITIALS[skill],
+            bg=self.UI["soft_green"] if state == "ready" else (self.UI["soft_amber"] if state == "sending" else self.UI["soft_gray"]),
+            fg=self.UI["green"] if state == "ready" else (self.UI["amber"] if state == "sending" else self.UI["muted"]),
+            font=("Segoe UI", 12, "bold"),
+            width=3,
+            pady=5,
+        ).pack(side="left", padx=(0, 10))
+        name_stack = tk.Frame(top, bg=self.UI["surface"])
+        name_stack.pack(side="left")
+        tk.Label(name_stack, text=f"{SKILL_LABELS[skill]} report", bg=self.UI["surface"], fg=self.UI["text"], font=("Segoe UI", 12, "bold")).pack(anchor="w")
+        tk.Label(name_stack, text=f"Cambridge 16 · Test {test_number}", bg=self.UI["surface"], fg=self.UI["muted"], font=("Segoe UI", 8)).pack(anchor="w")
+        pill_holder = tk.Frame(top, bg=self.UI["surface"])
+        pill_holder.pack(side="right")
+        self._make_pill(pill_holder, title, variant)
+
+        tk.Label(
+            card,
+            text=title,
+            bg=self.UI["surface"],
+            fg=self.UI["navy"],
+            font=("Segoe UI", 17, "bold"),
+        ).pack(anchor="w", pady=(18, 5))
+        tk.Label(
+            card,
+            text=description,
+            bg=self.UI["surface"],
+            fg=self.UI["muted"],
+            font=("Segoe UI", 9),
+            wraplength=390,
+            justify="left",
+        ).pack(anchor="w")
+
+        action_area = tk.Frame(card, bg=self.UI["surface"])
+        action_area.pack(fill="x", side="bottom", pady=(15, 0))
+        if state == "ready":
+            filename = f"Cambridge16_Test{test_number}_{SKILL_LABELS[skill]}_Report.docx"
+            tk.Label(
+                action_area,
+                text=filename,
+                bg=self.UI["soft_green"],
+                fg=self.UI["teal"],
+                font=("Segoe UI", 8, "bold"),
+                padx=9,
+                pady=6,
+            ).pack(fill="x", pady=(0, 9))
+            ttk.Button(
+                action_area,
+                text="Download Word",
+                style="Primary.TButton",
+                command=lambda: self._preview_report_action("Download Word report", skill, test_number),
+            ).pack(side="left")
+            ttk.Button(
+                action_area,
+                text="Open in Word",
+                style="Secondary.TButton",
+                command=lambda: self._preview_report_action("Open Word report", skill, test_number),
+            ).pack(side="left", padx=(8, 0))
+        elif state == "sending":
+            progress = ttk.Progressbar(action_area, mode="indeterminate")
+            progress.pack(fill="x", pady=(0, 7))
+            progress.start(12)
+            tk.Label(
+                action_area,
+                text="Please wait—report actions are disabled while delivery is in progress.",
+                bg=self.UI["surface"],
+                fg=self.UI["amber"],
+                font=("Segoe UI", 8, "bold"),
+            ).pack(anchor="w")
+        else:
+            ttk.Button(action_area, text="Report not available", style="Secondary.TButton", state="disabled").pack(anchor="w")
+
     def refresh_progress(self) -> None:
         try:
             self.progress = self.progress_client.get_progress()
@@ -1108,8 +1384,11 @@ class Cambridge16DesktopApp(tk.Tk):
         self.render_tests()
         self.render_skills()
         self.render_results()
+        self.render_report_status()
         if self.active_page == "results":
             self.status_var.set("Viewing your saved test results.")
+        elif self.active_page == "reports":
+            self.status_var.set("Viewing Writing and Speaking report delivery status.")
 
     def _test_status(self, test_number: int) -> dict[str, Any]:
         assert self.progress is not None
@@ -1250,11 +1529,22 @@ class Cambridge16DesktopApp(tk.Tk):
         skills_grid = tk.Frame(self.skills_frame, bg=self.UI["surface"])
         skills_grid.pack(fill="both", expand=True)
         skills_grid.columnconfigure(0, weight=1)
+        skills_grid.columnconfigure(1, weight=1)
+        skills_grid.rowconfigure(0, weight=1)
+        skills_grid.rowconfigure(1, weight=1)
 
         for index, skill in enumerate(SKILLS):
             completed = skill in test["completed_skills"]
             locked = not test["is_unlocked"] or test["is_complete"]
-            self._build_skill_card(skills_grid, test_number, skill, completed, locked, index, 0)
+            self._build_skill_card(
+                skills_grid,
+                test_number,
+                skill,
+                completed,
+                locked,
+                index // 2,
+                index % 2,
+            )
 
     def _notice_card(self, title: str, text: str, variant: str) -> tk.Frame:
         colors = {
@@ -1299,7 +1589,13 @@ class Cambridge16DesktopApp(tk.Tk):
             padx=14,
             pady=8,
         )
-        card.grid(row=row, column=col, sticky="ew", padx=0, pady=(0, 8))
+        card.grid(
+            row=row,
+            column=col,
+            sticky="nsew",
+            padx=(0, 5) if col == 0 else (5, 0),
+            pady=(0, 5) if row == 0 else (5, 0),
+        )
         badge = tk.Label(
             card,
             text=self.SKILL_INITIALS[skill],
@@ -1314,7 +1610,9 @@ class Cambridge16DesktopApp(tk.Tk):
 
         action_area = tk.Frame(card, bg=card_bg)
         action_area.pack(side="right", anchor="center", padx=(12, 0))
-        self._make_pill(action_area, status_text, status_variant)
+        pill_row = tk.Frame(action_area, bg=card_bg)
+        pill_row.pack(anchor="e", pady=(0, 6))
+        self._make_pill(pill_row, status_text, status_variant)
         button_text = "Done" if completed else ("Locked" if locked else "Start")
         start_button = ttk.Button(
             action_area,
@@ -1323,14 +1621,14 @@ class Cambridge16DesktopApp(tk.Tk):
             command=lambda s=skill, t=test_number: self.start_skill(t, s),
             state=state,
         )
-        start_button.pack(side="right", padx=(8, 0))
+        start_button.pack(anchor="e")
         if skill == "speaking" and completed:
             ttk.Button(
                 action_area,
                 text="Review",
                 style="Secondary.TButton",
                 command=lambda t=test_number: self.show_speaking_report(t),
-            ).pack(side="right", padx=(8, 0))
+            ).pack(anchor="e", pady=(6, 0))
 
         title_area = tk.Frame(card, bg=card_bg)
         title_area.pack(side="left", fill="both", expand=True)
@@ -1347,7 +1645,7 @@ class Cambridge16DesktopApp(tk.Tk):
             bg=card_bg,
             fg=self.UI["muted"],
             font=("Segoe UI", 9),
-            wraplength=540,
+            wraplength=330,
             justify="left",
         ).pack(anchor="w", pady=(2, 0))
 

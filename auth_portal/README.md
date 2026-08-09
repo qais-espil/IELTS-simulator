@@ -18,6 +18,7 @@
   - The Tkinter app reads that embedded session and opens automatically.
 - Progress tracking for Cambridge IELTS Academic 16 tests and skills.
 - A native desktop Results view with per-test skill scores, estimated bands, completion dates, and speaking-feedback access.
+- A desktop Report Status UI preview for Writing and Speaking delivery states and future Word download/open actions.
 - Optional FastAPI backend so downloaded desktop apps can use a hosted auth/progress service.
 - Account-specific desktop download button that serves a prebuilt Windows `.exe` only.
 
