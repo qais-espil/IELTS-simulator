@@ -173,15 +173,29 @@ def cancel_after_job(window: tk.Misc, owner: Any, attr_name: str) -> None:
     setattr(owner, attr_name, None)
 
 
-def run_listening(test_number: int) -> bool:
+def run_listening(test_number: int) -> dict[str, Any] | None:
     module = load_module(TESTS[test_number]["listening"], f"cam16_listening_{test_number}")
-    submitted = {"done": False}
+    submitted: dict[str, Any] = {"done": False, "result": None}
     original_submit = module.ListeningApp._submit
 
     def submit_and_close(self):
         if submitted["done"]:
             return
         original_submit(self)
+        score = sum(
+            1
+            for question_number in range(1, 41)
+            if self._is_correct(
+                question_number,
+                self.answers[question_number].get().strip(),
+                module.ANSWER_KEY[question_number],
+            )
+        )
+        submitted["result"] = {
+            "score": score,
+            "total": 40,
+            "band": self._band(score),
+        }
         submitted["done"] = True
         close_method = getattr(self, "_on_close", self.destroy)
         self.after(150, close_method)
@@ -189,18 +203,45 @@ def run_listening(test_number: int) -> bool:
     module.ListeningApp._submit = submit_and_close
     app = module.ListeningApp()
     wait_for_window(app)
-    return submitted["done"]
+    return submitted["result"] if submitted["done"] else None
 
 
-def run_reading(test_number: int) -> bool:
+def academic_reading_band(score: int) -> str:
+    """Return the commonly used IELTS Academic Reading conversion estimate."""
+    thresholds = (
+        (39, "9.0"), (37, "8.5"), (35, "8.0"), (33, "7.5"),
+        (30, "7.0"), (27, "6.5"), (23, "6.0"), (19, "5.5"),
+        (15, "5.0"),
+    )
+    for minimum, band in thresholds:
+        if score >= minimum:
+            return band
+    return "Below 5.0"
+
+
+def run_reading(test_number: int) -> dict[str, Any] | None:
     module = load_module(TESTS[test_number]["reading"], f"cam16_reading_{test_number}")
-    submitted = {"done": False}
+    submitted: dict[str, Any] = {"done": False, "result": None}
     original_submit = module.IELTSReadingApp._submit
 
     def submit_and_close(self):
         if submitted["done"]:
             return
         original_submit(self)
+        answered = sum(
+            1
+            for part_answers in self.answers.values()
+            for value in part_answers.values()
+            if str(value).strip()
+        )
+        correct, _checked, _details = self._score_answers()
+        total = len(module.ANSWER_KEY) or 40
+        submitted["result"] = {
+            "score": correct,
+            "total": total,
+            "answered": answered,
+            "band": academic_reading_band(correct),
+        }
         submitted["done"] = True
         cancel_after_job(self, self, "timer_job")
         self.after(150, self.destroy)
@@ -214,10 +255,10 @@ def run_reading(test_number: int) -> bool:
 
     app.protocol("WM_DELETE_WINDOW", close_without_submit)
     wait_for_window(app)
-    return submitted["done"]
+    return submitted["result"] if submitted["done"] else None
 
 
-def run_writing(test_number: int) -> bool:
+def run_writing(test_number: int) -> dict[str, Any] | None:
     module = load_module(TESTS[test_number]["writing"], f"cam16_writing_{test_number}")
     submitted = {"done": False}
     original_submit = module.IELTSWritingSimulator.submit_answer
@@ -254,10 +295,10 @@ def run_writing(test_number: int) -> bool:
 
     app.root.protocol("WM_DELETE_WINDOW", close_without_submit)
     wait_for_window(app.root)
-    return submitted["done"]
+    return {} if submitted["done"] else None
 
 
-def run_speaking(test_number: int) -> bool:
+def run_speaking(test_number: int) -> dict[str, Any] | None:
     script_path = TESTS[test_number]["speaking"]
     if not script_path.exists():
         raise FileNotFoundError(f"Required speaking file was not found:\n{script_path}")
@@ -280,7 +321,7 @@ def run_speaking(test_number: int) -> bool:
             env=env,
             check=False,
         )
-        return completed.returncode == 0 and marker_path.exists()
+        return {} if completed.returncode == 0 and marker_path.exists() else None
 
 
 def run_speaking_child(test_number: int, marker_path: Path) -> bool:
@@ -316,7 +357,7 @@ def speaking_child_exit_code(argv: list[str]) -> int | None:
         return 1
 
 
-RUNNERS: dict[str, Callable[[int], bool]] = {
+RUNNERS: dict[str, Callable[[int], dict[str, Any] | None]] = {
     "listening": run_listening,
     "reading": run_reading,
     "writing": run_writing,
@@ -1074,16 +1115,16 @@ class Cambridge16DesktopApp(tk.Tk):
         runner = RUNNERS[skill]
         self.status_var.set(f"Running Test {test_number} {SKILL_LABELS[skill]}...")
         self.withdraw()
-        completed = False
+        result: dict[str, Any] | None = None
         try:
-            completed = runner(test_number)
+            result = runner(test_number)
         except Exception as exc:
             messagebox.showerror("Skill error", str(exc))
         finally:
             self.deiconify()
             self.lift()
 
-        if not completed:
+        if result is None:
             self.status_var.set(f"Test {test_number} {SKILL_LABELS[skill]} was not completed.")
             messagebox.showinfo(
                 "Not completed",
@@ -1105,6 +1146,7 @@ class Cambridge16DesktopApp(tk.Tk):
                     "source": "ielts_cambridge_16_app.py",
                     "skill": skill,
                     "test_number": test_number,
+                    "result": result,
                 },
             )
         except (AccessDenied, AuthError) as exc:

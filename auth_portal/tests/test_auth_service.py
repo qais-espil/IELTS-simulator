@@ -127,6 +127,26 @@ class AuthServiceTests(unittest.TestCase):
             with self.assertRaises(AccessDenied):
                 record_skill_completion(user.id, 16, 1, "listening", db_path=db_path)
 
+    def test_progress_includes_persisted_skill_results(self):
+        with TemporaryDirectory() as tmpdir:
+            db_path = Path(tmpdir) / "auth.sqlite"
+            user = create_test_user("results@gmail.com", db_path=db_path)
+
+            progress = record_skill_completion(
+                user.id,
+                16,
+                1,
+                "listening",
+                metadata={"result": {"score": 34, "total": 40, "band": "7.5"}},
+                db_path=db_path,
+            )
+
+            listening = progress["tests"][0]["skill_results"]["listening"]
+            self.assertEqual(listening["result"]["score"], 34)
+            self.assertEqual(listening["result"]["total"], 40)
+            self.assertEqual(listening["result"]["band"], "7.5")
+            self.assertTrue(listening["completed_at"])
+
     def test_signup_rejects_unapproved_email_domains(self):
         with TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "auth.sqlite"

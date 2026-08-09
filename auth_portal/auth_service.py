@@ -1138,23 +1138,36 @@ def _validate_exam_parts(book_number: int, test_number: int, skill: str | None =
     return normalized_skill
 
 
-def _completed_skill_map(conn: sqlite3.Connection, user_id: int) -> dict[int, set[str]]:
+def _completion_map(conn: sqlite3.Connection, user_id: int) -> dict[int, dict[str, dict[str, Any]]]:
     rows = conn.execute(
         """
-        SELECT test_number, skill
+        SELECT test_number, skill, metadata, completed_at
         FROM skill_completions
         WHERE user_id = ?
           AND book_number = ?
         """,
         (user_id, CAMBRIDGE_BOOK_NUMBER),
     ).fetchall()
-    completed = {test_number: set() for test_number in TEST_NUMBERS}
+    completions: dict[int, dict[str, dict[str, Any]]] = {
+        test_number: {} for test_number in TEST_NUMBERS
+    }
     for row in rows:
         test_number = int(row["test_number"])
         skill = str(row["skill"]).lower()
-        if test_number in completed and skill in SKILLS:
-            completed[test_number].add(skill)
-    return completed
+        if test_number not in completions or skill not in SKILLS:
+            continue
+        try:
+            metadata = json.loads(str(row["metadata"] or "{}"))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            metadata = {}
+        if not isinstance(metadata, dict):
+            metadata = {}
+        result = metadata.get("result")
+        completions[test_number][skill] = {
+            "completed_at": str(row["completed_at"]),
+            "result": result if isinstance(result, dict) else {},
+        }
+    return completions
 
 
 def get_user_progress(user_id: int, db_path: Path | None = None) -> dict[str, Any]:
@@ -1166,14 +1179,14 @@ def get_user_progress(user_id: int, db_path: Path | None = None) -> dict[str, An
         raise AccessDenied("This account is inactive.")
 
     with db_connection(db_path) as conn:
-        completed = _completed_skill_map(conn, user.id)
+        completions = _completion_map(conn, user.id)
 
     tests: list[dict[str, Any]] = []
     current_test: int | None = None
     for test_number in TEST_NUMBERS:
-        previous_complete = test_number == 1 or len(completed[test_number - 1]) == len(SKILLS)
-        completed_skills = [skill for skill in SKILLS if skill in completed[test_number]]
-        remaining_skills = [skill for skill in SKILLS if skill not in completed[test_number]]
+        previous_complete = test_number == 1 or len(completions[test_number - 1]) == len(SKILLS)
+        completed_skills = [skill for skill in SKILLS if skill in completions[test_number]]
+        remaining_skills = [skill for skill in SKILLS if skill not in completions[test_number]]
         is_complete = len(completed_skills) == len(SKILLS)
         is_unlocked = bool(previous_complete)
         if is_unlocked and not is_complete and current_test is None:
@@ -1185,6 +1198,7 @@ def get_user_progress(user_id: int, db_path: Path | None = None) -> dict[str, An
                 "is_complete": is_complete,
                 "completed_skills": completed_skills,
                 "remaining_skills": remaining_skills,
+                "skill_results": completions[test_number],
             }
         )
 
