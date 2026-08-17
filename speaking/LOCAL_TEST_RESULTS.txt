@@ -1,0 +1,19 @@
+IELTS Speaking Modal package - local validation
+
+PASS - Python compileall for every source file.
+PASS - FastAPI session integration: start, upload-only, missing-answer block, finalize, job reuse, status lookup, manifest validation.
+PASS - All four speaking manifests and question-to-WAV mappings.
+PASS - All 220 bundled audio files match the original speaking archive byte-for-byte.
+PASS - Ollama artifact-cleaning guard keeps hesitation fillers as fluency evidence while removing selected ASR/alignment artifacts.
+PASS - KittenTTS final-WAV generation path using a local stub model.
+PASS - Short and detailed CSV layouts match the uploaded column structures.
+PASS - Full speaking_result.json is preserved when local CSV/HTML reports are created.
+PASS - Student client modules import without the Modal SDK.
+
+Not run in this environment:
+- A real deployment in the owner's Modal workspace.
+- Live ElevenLabs and Ollama Cloud requests using the owner's secrets.
+- Real L4 pronunciation inference.
+- Real microphone and Windows audio playback.
+
+Those four items require deployment and one end-to-end test in the owner's environment.

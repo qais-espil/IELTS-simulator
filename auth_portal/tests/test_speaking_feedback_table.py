@@ -1,36 +1,43 @@
+import tempfile
 import unittest
+from pathlib import Path
 
-from speaking_feedback_table import extractOverallFeedback
+from speaking.speaking_feedback_table import build_feedback_rows, save_feedback_reports
 
 
 class SpeakingFeedbackTableTests(unittest.TestCase):
-    def test_overall_after_suggestions_is_used_for_short_table(self):
-        feedback = """
-Overall: This is the first content-level overall and should not be used.
-Fluency & Coherence: Clear enough.
-Lexical Resource: Some range.
-Grammar: Some slips.
-Suggestions: Practise articles and linking.
-Overall: This is the final overall after suggestions and should be used.
-"""
-        self.assertEqual(
-            extractOverallFeedback(feedback),
-            "This is the final overall after suggestions and should be used.",
-        )
+    def test_rows_keep_local_audio_and_structured_feedback(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            folder = Path(tmpdir)
+            answers = [
+                {
+                    "answer_index": 0,
+                    "question": "Where do you live?",
+                    "transcript": "I live in Damascus.",
+                    "feedback": {
+                        "short_feedback": "Clear answer.",
+                        "proofread_version": "I live in Damascus.",
+                        "grammar": "Accurate.",
+                    },
+                }
+            ]
+            short_rows, long_rows = build_feedback_rows(answers, folder)
 
-    def test_second_overall_is_used_when_no_suggestions_label_is_between(self):
-        feedback = """
-Overall: First overall.
-Grammar: Accurate.
-Overall: Second overall.
-"""
-        self.assertEqual(extractOverallFeedback(feedback), "Second overall.")
+        self.assertEqual(short_rows[0]["voice record"], str(folder / "answer_0.wav"))
+        self.assertEqual(short_rows[0]["feedback"], "Clear answer.")
+        self.assertEqual(long_rows[0]["grammar"], "Accurate.")
 
-    def test_single_overall_still_works(self):
-        self.assertEqual(
-            extractOverallFeedback("Grammar: Fine.\nOverall: Only overall."),
-            "Only overall.",
-        )
+    def test_saved_report_uses_current_feedback_2_filenames(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            reports = save_feedback_reports(
+                tmpdir,
+                [{"answer_index": 0, "question": "Question", "feedback": {}}],
+                "Overall summary",
+            )
+
+            self.assertEqual(Path(reports["feedback_csv"]).name, "feedback_2_table.csv")
+            self.assertEqual(Path(reports["feedback_long_csv"]).name, "feedback_2_table_long.csv")
+            self.assertTrue(Path(reports["feedback_txt"]).is_file())
 
 
 if __name__ == "__main__":

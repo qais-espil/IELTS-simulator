@@ -6,9 +6,130 @@ import unittest
 from unittest.mock import patch
 
 import ielts_cambridge_16_app as desktop_app
+from auth_portal import build_desktop_exe
 
 
 class DesktopPackagingTests(unittest.TestCase):
+    def test_speaking_paths_and_build_inputs_use_the_word_report_pipeline(self):
+        for test_number, test in desktop_app.TESTS.items():
+            self.assertEqual(test["speaking"].parent, desktop_app.SPEAKING_DIR)
+            self.assertEqual(test["speaking"].name, f"16 cam speaking test {test_number}.py")
+
+        args = SimpleNamespace(
+            name="IELTSTest",
+            dist_dir=str(Path(tempfile.gettempdir()) / "ielts-dist"),
+            console=False,
+        )
+        command = build_desktop_exe.pyinstaller_command(args, Path("desktop.env"))
+        self.assertIn(str(build_desktop_exe.SPEAKING_DIR), command)
+        self.assertIn("speaking_app", command)
+        self.assertIn("speaking_word_report", command)
+        self.assertIn("openpyxl", command)
+        self.assertIn(
+            build_desktop_exe.add_data_value(build_desktop_exe.SPEAKING_DIR / "audio", "audio"),
+            command,
+        )
+        for wrapper in build_desktop_exe.SPEAKING_WRAPPERS:
+            self.assertIn(build_desktop_exe.add_data_value(wrapper, "speaking"), command)
+
+    def test_writing_path_resolves_to_existing_simulator(self):
+        self.assertTrue(desktop_app.WRITING_APP_PATH.is_file())
+        for test in desktop_app.TESTS.values():
+            self.assertEqual(test["writing"], desktop_app.WRITING_APP_PATH)
+
+    def test_writing_stays_open_at_time_up_and_closes_after_valid_submit(self):
+        events = []
+        instance = None
+
+        class FakeRoot:
+            def __init__(self):
+                self.destroyed = False
+
+            def after(self, _delay, callback):
+                callback()
+
+            def destroy(self):
+                self.destroyed = True
+                events.append("destroy")
+
+            def protocol(self, *_args):
+                return None
+
+        class FakeWritingSimulator:
+            def __init__(self, **_kwargs):
+                nonlocal instance
+                self.root = FakeRoot()
+                instance = self
+
+            def submit_answer(self):
+                events.append("submit")
+                return True
+
+            def time_up(self):
+                events.append("time_up")
+
+            def stop_timer_callback(self):
+                events.append("stop_timer")
+
+        module = SimpleNamespace(IELTSWritingSimulator=FakeWritingSimulator)
+
+        def fake_wait(root):
+            instance.time_up()
+            self.assertFalse(root.destroyed)
+            self.assertTrue(instance.submit_answer())
+
+        with patch("ielts_cambridge_16_app.load_module", return_value=module):
+            with patch("ielts_cambridge_16_app.wait_for_window", side_effect=fake_wait):
+                result = desktop_app.run_writing(1)
+
+        self.assertEqual(result, {})
+        self.assertEqual(events, ["time_up", "submit", "stop_timer", "destroy"])
+
+    def test_writing_rejected_submit_does_not_close_or_complete(self):
+        instance = None
+
+        class FakeRoot:
+            def __init__(self):
+                self.destroyed = False
+
+            def after(self, _delay, callback):
+                callback()
+
+            def destroy(self):
+                self.destroyed = True
+
+            def protocol(self, *_args):
+                return None
+
+        class FakeWritingSimulator:
+            def __init__(self, **_kwargs):
+                nonlocal instance
+                self.root = FakeRoot()
+                self.timer_stopped = False
+                instance = self
+
+            def submit_answer(self):
+                return False
+
+            def time_up(self):
+                return None
+
+            def stop_timer_callback(self):
+                self.timer_stopped = True
+
+        module = SimpleNamespace(IELTSWritingSimulator=FakeWritingSimulator)
+
+        def fake_wait(root):
+            self.assertFalse(instance.submit_answer())
+            self.assertFalse(root.destroyed)
+
+        with patch("ielts_cambridge_16_app.load_module", return_value=module):
+            with patch("ielts_cambridge_16_app.wait_for_window", side_effect=fake_wait):
+                result = desktop_app.run_writing(1)
+
+        self.assertIsNone(result)
+        self.assertFalse(instance.timer_stopped)
+
     def test_main_without_embedded_session_shows_download_message(self):
         with patch("ielts_cambridge_16_app.speaking_child_exit_code", return_value=None):
             with patch("ielts_cambridge_16_app.embedded_session_account", return_value=None):
@@ -58,14 +179,17 @@ class DesktopPackagingTests(unittest.TestCase):
             Path(command[-1]).write_text("completed", encoding="utf-8")
             return SimpleNamespace(returncode=0)
 
-        with patch.object(desktop_app.sys, "frozen", True, create=True):
-            with patch("ielts_cambridge_16_app.subprocess.run", side_effect=fake_run):
-                expected_answers_dir = desktop_app.get_answers_dir()
-                expected_working_dir = desktop_app.get_working_dir()
-                self.assertTrue(desktop_app.run_speaking(1))
+        with tempfile.TemporaryDirectory() as tmpdir:
+            expected_executable = str(Path(tmpdir) / "IELTSCambridge16Desktop.exe")
+            with patch.object(desktop_app.sys, "frozen", True, create=True):
+                with patch.object(desktop_app.sys, "executable", expected_executable):
+                    with patch("ielts_cambridge_16_app.subprocess.run", side_effect=fake_run):
+                        expected_answers_dir = desktop_app.get_answers_dir()
+                        expected_working_dir = desktop_app.get_working_dir()
+                        self.assertEqual(desktop_app.run_speaking(1), {})
 
         command = captured["command"]
-        self.assertEqual(command[0], desktop_app.sys.executable)
+        self.assertEqual(command[0], expected_executable)
         self.assertEqual(command[1], desktop_app.SPEAKING_CHILD_ARG)
         self.assertEqual(command[2], "1")
         self.assertIn("IELTS_AUTH_DISABLE_GATE", captured["env"])

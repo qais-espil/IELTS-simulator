@@ -7,15 +7,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import uuid
 from datetime import datetime
 from pathlib import Path
 from types import ModuleType
 from typing import Any, Callable
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 BASE_DIR = Path(__file__).resolve().parent
+SPEAKING_DIR = BASE_DIR / "speaking"
 BOOK_NUMBER = 16
 BOOK_LABEL = "Cambridge IELTS Academic 16"
 SKILLS = ("listening", "reading", "writing", "speaking")
@@ -41,6 +43,10 @@ def get_answers_dir() -> Path:
 
 def get_speaking_test_answers_dir(test_number: int) -> Path:
     return get_answers_dir() / f"test{test_number}"
+
+
+def get_writing_test_answers_dir(test_number: int) -> Path:
+    return get_answers_dir() / f"test{test_number}" / "writing"
 
 
 def get_working_dir() -> Path:
@@ -104,38 +110,66 @@ def load_desktop_env() -> None:
 load_desktop_env()
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
+if str(SPEAKING_DIR) not in sys.path:
+    sys.path.insert(0, str(SPEAKING_DIR))
 
 from auth_portal.api_client import AuthApiClient, get_api_url  # noqa: E402
 from auth_portal.auth_service import AccessDenied, AuthError, authorize_session, record_use  # noqa: E402
 from auth_portal.progress_client import ProgressClient  # noqa: E402
-from speaking_feedback_table import parse_feedback_text  # noqa: E402
-from speaking_results_window import show_speaking_results  # noqa: E402
+from ielts_report_utils import (  # noqa: E402
+    load_speaking_result,
+    load_writing_result,
+    round_to_half,
+)
+from overall_summary_report import (  # noqa: E402
+    SUMMARY_AUDIO_FILENAME,
+    SUMMARY_FILENAME,
+    build_spoken_summary,
+    create_overall_summary_workbook,
+    generate_overall_summary_tts,
+)
+from speaking_results_window import play_feedback_audio, show_speaking_results  # noqa: E402
+
+
+WRITING_APP_CANDIDATES = (
+    BASE_DIR / "IELTS_Cambridge_16" / "writing" / "ielts_writing_simulator.py",
+    BASE_DIR
+    / "IELTS_Cambridge_16"
+    / "writing"
+    / "IELTS_Cambridge_16"
+    / "writing"
+    / "ielts_writing_simulator.py",
+)
+WRITING_APP_PATH = next(
+    (candidate for candidate in WRITING_APP_CANDIDATES if candidate.is_file()),
+    WRITING_APP_CANDIDATES[0],
+)
 
 
 TESTS: dict[int, dict[str, Path]] = {
     1: {
         "listening": BASE_DIR / "cambridge-ielts-16-academic-listening-test-1-fixed-part4.py",
         "reading": BASE_DIR / "IELTS_Cambridge_16" / "reading" / "cambridge-ielts-16-academic-reading-test-1-v5.py",
-        "writing": BASE_DIR / "IELTS_Cambridge_16" / "writing" / "ielts_writing_simulator.py",
-        "speaking": BASE_DIR / "IELTS_Cambridge_16" / "speaking" / "16 cam speaking test 1.py",
+        "writing": WRITING_APP_PATH,
+        "speaking": SPEAKING_DIR / "16 cam speaking test 1.py",
     },
     2: {
         "listening": BASE_DIR / "IELTS_Cambridge_16" / "listening" / "cambridge-ielts-16-academic-listening-test-2-fixed-v2.py",
         "reading": BASE_DIR / "IELTS_Cambridge_16" / "reading" / "cambridge-ielts-16-academic-reading-test-2-fixed.py",
-        "writing": BASE_DIR / "IELTS_Cambridge_16" / "writing" / "ielts_writing_simulator.py",
-        "speaking": BASE_DIR / "IELTS_Cambridge_16" / "speaking" / "16 cam speaking test 2.py",
+        "writing": WRITING_APP_PATH,
+        "speaking": SPEAKING_DIR / "16 cam speaking test 2.py",
     },
     3: {
         "listening": BASE_DIR / "IELTS_Cambridge_16" / "listening" / "cambridge-ielts-16-academic-listening-test-3-fixed.py",
         "reading": BASE_DIR / "IELTS_Cambridge_16" / "reading" / "cambridge-ielts-16-academic-reading-test-3-fixed.py",
-        "writing": BASE_DIR / "IELTS_Cambridge_16" / "writing" / "ielts_writing_simulator.py",
-        "speaking": BASE_DIR / "IELTS_Cambridge_16" / "speaking" / "16 cam speaking test 3.py",
+        "writing": WRITING_APP_PATH,
+        "speaking": SPEAKING_DIR / "16 cam speaking test 3.py",
     },
     4: {
         "listening": BASE_DIR / "cambridge-ielts-16-academic-listening-test-4-fixed.py",
         "reading": BASE_DIR / "IELTS_Cambridge_16" / "reading" / "cambridge-ielts-16-academic-reading-test-4 (3).py",
-        "writing": BASE_DIR / "IELTS_Cambridge_16" / "writing" / "ielts_writing_simulator.py",
-        "speaking": BASE_DIR / "IELTS_Cambridge_16" / "speaking" / "16 cam speaking test 4.py",
+        "writing": WRITING_APP_PATH,
+        "speaking": SPEAKING_DIR / "16 cam speaking test 4.py",
     },
 }
 
@@ -260,43 +294,82 @@ def run_reading(test_number: int) -> dict[str, Any] | None:
 
 
 def run_writing(test_number: int) -> dict[str, Any] | None:
-    module = load_module(TESTS[test_number]["writing"], f"cam16_writing_{test_number}")
-    submitted = {"done": False}
-    original_submit = module.IELTSWritingSimulator.submit_answer
-    original_time_up = module.IELTSWritingSimulator.time_up
+    output_dir = get_writing_test_answers_dir(test_number)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    previous_output_dir = os.environ.get("IELTS_WRITING_OUTPUT_DIR")
+    os.environ["IELTS_WRITING_OUTPUT_DIR"] = str(output_dir)
+    submitted: dict[str, Any] = {"accepted": False, "ready": False, "result": {}}
+    try:
+        module = load_module(TESTS[test_number]["writing"], f"cam16_writing_{test_number}")
+        original_submit = module.IELTSWritingSimulator.submit_answer
 
-    def submit_and_close(self):
-        if submitted["done"]:
-            return
-        original_submit(self)
-        submitted["done"] = True
-        self.stop_timer_callback()
-        self.root.after(150, self.root.destroy)
+        def submit_and_close(self):
+            if submitted["accepted"]:
+                return False
+            if not original_submit(self):
+                return False
+            submitted["accepted"] = True
+            self.stop_timer_callback()
 
-    def time_up_and_close(self):
-        if submitted["done"]:
-            return
-        original_time_up(self)
-        submitted["done"] = True
-        self.stop_timer_callback()
-        self.root.after(150, self.root.destroy)
+            answers = getattr(self, "answers", {})
+            expected_reports: list[Path] = []
+            if isinstance(answers, dict) and str(answers.get("task1", "")).strip():
+                expected_reports.append(output_dir / "latest_task1_detailed_report.docx")
+            if isinstance(answers, dict) and str(answers.get("task2", "")).strip():
+                expected_reports.append(output_dir / "latest_task2_detailed_report.docx")
 
-    module.IELTSWritingSimulator.submit_answer = submit_and_close
-    module.IELTSWritingSimulator.time_up = time_up_and_close
-    app = module.IELTSWritingSimulator(
-        default_book="Cambridge_16",
-        default_test=f"test_{test_number}",
-        default_mode="together",
-        default_task="task1",
-    )
+            def finish_when_word_reports_exist() -> None:
+                if expected_reports and not all(path.is_file() for path in expected_reports):
+                    try:
+                        self.root.after(1000, finish_when_word_reports_exist)
+                    except tk.TclError:
+                        pass
+                    return
+                try:
+                    parsed_result = load_writing_result(output_dir)
+                except (OSError, ValueError) as exc:
+                    messagebox.showerror(
+                        "Writing report",
+                        "The Word report was saved but its final band could not be read.\n\n"
+                        f"{exc}",
+                    )
+                    return
+                if expected_reports and not parsed_result:
+                    messagebox.showerror(
+                        "Writing report",
+                        "The Word report was saved, but it does not contain a readable final band.",
+                    )
+                    return
+                submitted["result"] = parsed_result
+                submitted["ready"] = True
+                try:
+                    self.root.destroy()
+                except tk.TclError:
+                    pass
 
-    def close_without_submit() -> None:
-        app.stop_timer_callback()
-        app.root.destroy()
+            self.root.after(150, finish_when_word_reports_exist)
+            return True
 
-    app.root.protocol("WM_DELETE_WINDOW", close_without_submit)
-    wait_for_window(app.root)
-    return {} if submitted["done"] else None
+        module.IELTSWritingSimulator.submit_answer = submit_and_close
+        app = module.IELTSWritingSimulator(
+            default_book="Cambridge_16",
+            default_test=f"test_{test_number}",
+            default_mode="together",
+            default_task="task1",
+        )
+
+        def close_without_submit() -> None:
+            app.stop_timer_callback()
+            app.root.destroy()
+
+        app.root.protocol("WM_DELETE_WINDOW", close_without_submit)
+        wait_for_window(app.root)
+    finally:
+        if previous_output_dir is None:
+            os.environ.pop("IELTS_WRITING_OUTPUT_DIR", None)
+        else:
+            os.environ["IELTS_WRITING_OUTPUT_DIR"] = previous_output_dir
+    return submitted["result"] if submitted["ready"] else None
 
 
 def run_speaking(test_number: int) -> dict[str, Any] | None:
@@ -322,7 +395,10 @@ def run_speaking(test_number: int) -> dict[str, Any] | None:
             env=env,
             check=False,
         )
-        return {} if completed.returncode == 0 and marker_path.exists() else None
+        if completed.returncode != 0 or not marker_path.exists():
+            return None
+        loaded = load_speaking_result(answers_dir, test_number)
+        return loaded[0] if loaded is not None else {}
 
 
 def run_speaking_child(test_number: int, marker_path: Path) -> bool:
@@ -338,7 +414,10 @@ def run_speaking_child(test_number: int, marker_path: Path) -> bool:
     os.environ["IELTS_AUTH_DISABLE_GATE"] = "1"
     os.environ["IELTS_SKILL_COMPLETION_MARKER"] = str(marker_path)
     os.environ.setdefault("IELTS_ANSWERS_DIR", str(answers_dir))
-    load_module(script_path, f"cam16_speaking_child_{test_number}")
+    module = load_module(script_path, f"cam16_speaking_child_{test_number}")
+    run_test = getattr(module, "run_speaking_test", None)
+    if callable(run_test):
+        run_test(test_number)
     return marker_path.exists()
 
 
@@ -455,7 +534,8 @@ class Cambridge16DesktopApp(tk.Tk):
         self.selected_test = tk.IntVar(value=1)
         self.results_test = tk.IntVar(value=1)
         self.report_test = tk.IntVar(value=1)
-        self.report_demo_mode = tk.BooleanVar(value=True)
+        self._summary_tts_busy = False
+        self._summary_tts_error = ""
         self.active_page = "practice"
         self.status_var = tk.StringVar(value="Loading progress...")
         self.title("IELTS Cambridge 16 Desktop")
@@ -752,84 +832,62 @@ class Cambridge16DesktopApp(tk.Tk):
         for widget in frame.winfo_children():
             widget.destroy()
 
-    def _speaking_report_path_set(self, answers_folder: Path) -> dict[str, Path]:
-        return {
-            "feedback_txt": answers_folder / "feedback.txt",
-            "feedback_csv": answers_folder / "feedback_table.csv",
-            "feedback_html": answers_folder / "feedback_table.html",
-            "feedback_long_csv": answers_folder / "feedback_table_long.csv",
-            "feedback_long_html": answers_folder / "feedback_table_long.html",
-        }
-
-    def _generic_speaking_report_paths(self) -> dict[str, Path]:
-        return self._speaking_report_path_set(get_answers_dir())
-
-    def _archived_speaking_report_paths(self, test_number: int) -> dict[str, Path]:
-        answers_folder = get_speaking_test_answers_dir(test_number)
-        return self._speaking_report_path_set(answers_folder)
-
-    def _legacy_archived_speaking_report_paths(self, test_number: int) -> dict[str, Path]:
-        answers_folder = get_answers_dir()
-        return {
-            "feedback_txt": answers_folder / f"speaking_test_{test_number}_feedback.txt",
-            "feedback_csv": answers_folder / f"speaking_test_{test_number}_feedback_table.csv",
-            "feedback_html": answers_folder / f"speaking_test_{test_number}_feedback_table.html",
-            "feedback_long_csv": answers_folder / f"speaking_test_{test_number}_feedback_table_long.csv",
-            "feedback_long_html": answers_folder / f"speaking_test_{test_number}_feedback_table_long.html",
-        }
-
-    def _speaking_report_paths(self, test_number: int) -> dict[str, Path]:
-        archived = self._archived_speaking_report_paths(test_number)
-        if archived["feedback_txt"].exists():
-            return archived
-        legacy_archived = self._legacy_archived_speaking_report_paths(test_number)
-        if legacy_archived["feedback_txt"].exists():
-            return legacy_archived
-        return self._generic_speaking_report_paths()
-
-    def _archive_speaking_report(self, test_number: int) -> bool:
-        destination_paths = self._archived_speaking_report_paths(test_number)
-        if destination_paths["feedback_txt"].exists():
-            return True
-
-        source_paths = self._generic_speaking_report_paths()
-        if not source_paths["feedback_txt"].exists():
-            return False
-
-        destination_paths["feedback_txt"].parent.mkdir(parents=True, exist_ok=True)
-        for key, source_path in source_paths.items():
-            if source_path.exists():
-                shutil.copy2(source_path, destination_paths[key])
-        return True
-
     def _load_speaking_report(
         self,
         test_number: int,
         *,
         show_errors: bool = True,
-    ) -> tuple[list[dict[str, str]], dict[str, Path]] | None:
-        report_paths = self._speaking_report_paths(test_number)
-        feedback_path = report_paths["feedback_txt"]
-        if not feedback_path.exists():
-            if show_errors:
-                messagebox.showwarning(
-                    "Speaking report",
-                    "No speaking report was found yet.\n\n"
-                    f"Expected file:\n{feedback_path}\n\n"
-                    "Complete the speaking test again with the updated desktop app.",
-                )
-            return None
+    ) -> tuple[dict[str, Any], dict[str, Path]] | None:
+        search_roots = (
+            get_speaking_test_answers_dir(test_number),
+            get_answers_dir(),
+            SPEAKING_DIR / "answers",
+        )
+        errors: list[str] = []
+        for search_root in search_roots:
+            try:
+                loaded = load_speaking_result(search_root, test_number)
+            except (OSError, ValueError) as exc:
+                errors.append(str(exc))
+                continue
+            if loaded is not None:
+                return loaded
 
-        try:
-            entries, _final_report = parse_feedback_text(
-                feedback_path.read_text(encoding="utf-8", errors="replace")
+        if show_errors:
+            detail = f"\n\n{errors[-1]}" if errors else ""
+            messagebox.showwarning(
+                "Speaking report",
+                "No complete Speaking Word report was found yet.\n\n"
+                f"Searched under:\n{get_speaking_test_answers_dir(test_number)}\n\n"
+                "The report becomes available when the Word, result, audio, and bundle files finish saving."
+                + detail,
             )
-        except OSError as exc:
-            if show_errors:
-                messagebox.showerror("Speaking report", str(exc))
-            return None
+        return None
 
-        return entries, report_paths
+    def _load_writing_report(
+        self,
+        test_number: int,
+        *,
+        show_errors: bool = False,
+    ) -> dict[str, Any] | None:
+        search_roots = (get_writing_test_answers_dir(test_number),)
+        errors: list[str] = []
+        for search_root in search_roots:
+            try:
+                result = load_writing_result(search_root)
+            except (OSError, ValueError) as exc:
+                errors.append(str(exc))
+                continue
+            if result:
+                return result
+        if show_errors:
+            detail = f"\n\n{errors[-1]}" if errors else ""
+            messagebox.showwarning(
+                "Writing report",
+                "No readable Writing Word report was found yet.\n\n"
+                f"Searched under:\n{get_writing_test_answers_dir(test_number)}" + detail,
+            )
+        return None
 
     def _has_speaking_report(self, test_number: int) -> bool:
         return self._load_speaking_report(test_number, show_errors=False) is not None
@@ -839,15 +897,20 @@ class Cambridge16DesktopApp(tk.Tk):
         if loaded is None:
             return
 
-        entries, report_paths = loaded
-        window = tk.Toplevel(self)
-        window.transient(self)
-        show_speaking_results(window, entries, report_paths)
+        result, report_paths = loaded
+        window = show_speaking_results(self, result, report_paths)
         try:
             window.lift()
             window.focus_force()
         except tk.TclError:
             pass
+
+    def show_writing_report(self, test_number: int) -> None:
+        files = self._report_files("writing", test_number)
+        if not files:
+            self._load_writing_report(test_number, show_errors=True)
+            return
+        self._open_report_files(files)
 
     def _overall_completion(self) -> tuple[int, int]:
         if self.progress is None:
@@ -916,19 +979,38 @@ class Cambridge16DesktopApp(tk.Tk):
             return "Completion date unavailable"
         return f"Completed {parsed.strftime('%d %b %Y')}"
 
+    def _result_for_skill(self, test: dict[str, Any], skill: str) -> dict[str, Any]:
+        test_number = int(test["test_number"])
+        if skill == "speaking":
+            loaded = self._load_speaking_report(test_number, show_errors=False)
+            return loaded[0] if loaded is not None else {}
+        if skill == "writing":
+            return self._load_writing_report(test_number, show_errors=False) or {}
+
+        completion = test.get("skill_results", {}).get(skill, {})
+        result = completion.get("result", {}) if isinstance(completion, dict) else {}
+        return result if isinstance(result, dict) else {}
+
+    @staticmethod
+    def _numeric_band(result: dict[str, Any]) -> float | None:
+        for key in ("band", "overall_band"):
+            try:
+                band = float(result.get(key))
+            except (TypeError, ValueError):
+                continue
+            if 0 <= band <= 9:
+                return band
+        return None
+
     def _recorded_band_average(self) -> str:
         if not self.progress:
             return "—"
         bands: list[float] = []
         for test in self.progress["tests"]:
-            for completion in test.get("skill_results", {}).values():
-                result = completion.get("result", {})
-                if not isinstance(result, dict):
-                    continue
-                try:
-                    bands.append(float(result.get("band")))
-                except (TypeError, ValueError):
-                    continue
+            for skill in SKILLS:
+                band = self._numeric_band(self._result_for_skill(test, skill))
+                if band is not None:
+                    bands.append(band)
         return f"{sum(bands) / len(bands):.1f}" if bands else "—"
 
     def render_results(self) -> None:
@@ -1016,7 +1098,7 @@ class Cambridge16DesktopApp(tk.Tk):
 
         tk.Label(
             self.results_page,
-            text="Band figures are estimates. Writing and Speaking show as submitted until a numeric assessment is recorded.",
+            text="Writing and Speaking bands are read directly from their local Word reports.",
             bg=self.UI["bg"],
             fg=self.UI["muted"],
             font=("Segoe UI", 8),
@@ -1033,9 +1115,7 @@ class Cambridge16DesktopApp(tk.Tk):
         completed = skill in test["completed_skills"]
         available = bool(test["is_unlocked"])
         completion = test.get("skill_results", {}).get(skill, {})
-        result = completion.get("result", {}) if isinstance(completion, dict) else {}
-        if not isinstance(result, dict):
-            result = {}
+        result = self._result_for_skill(test, skill)
 
         score = result.get("score")
         total = result.get("total")
@@ -1043,9 +1123,17 @@ class Cambridge16DesktopApp(tk.Tk):
         if completed and score is not None and total:
             value = f"{score} / {total}"
             detail = f"Estimated band {band}" if band else "Score recorded"
-        elif completed and band:
+        elif completed and band is not None:
             value = f"Band {band}"
-            detail = "Result recorded"
+            detail = "Read from Word report" if skill in {"writing", "speaking"} else "Result recorded"
+        elif completed and skill == "writing" and (result.get("task1_band") is not None or result.get("task2_band") is not None):
+            available_tasks = []
+            if result.get("task1_band") is not None:
+                available_tasks.append(f"Task 1 band {result['task1_band']}")
+            if result.get("task2_band") is not None:
+                available_tasks.append(f"Task 2 band {result['task2_band']}")
+            value = "Word report ready"
+            detail = " · ".join(available_tasks) + " · Overall needs both tasks"
         elif completed:
             value = "Submitted"
             detail = "No numeric result is available for this skill yet"
@@ -1095,26 +1183,225 @@ class Cambridge16DesktopApp(tk.Tk):
                 fg=self.UI["muted"],
                 font=("Segoe UI", 8),
             ).pack(anchor="w", pady=(4, 0))
-        if skill == "speaking" and completed and self._has_speaking_report(int(test["test_number"])):
+        if skill in {"writing", "speaking"} and completed and self._report_files(skill, int(test["test_number"])):
             ttk.Button(
                 card,
-                text="Review feedback",
+                text="Review Word report" if skill == "writing" else "Review feedback",
                 style="Secondary.TButton",
-                command=lambda number=int(test["test_number"]): self.show_speaking_report(number),
+                command=(
+                    (lambda number=int(test["test_number"]): self.show_writing_report(number))
+                    if skill == "writing"
+                    else (lambda number=int(test["test_number"]): self.show_speaking_report(number))
+                ),
             ).pack(anchor="e", pady=(5, 0))
 
-    def _preview_report_action(self, action: str, skill: str, test_number: int) -> None:
-        messagebox.showinfo(
-            "Report UI preview",
-            f"{action} for Test {test_number} {SKILL_LABELS[skill]} will be connected "
-            "when the report backend is implemented.\n\nNo file is created or opened in this UI-only preview.",
+    def _report_files(self, skill: str, test_number: int) -> list[Path]:
+        if skill == "speaking":
+            loaded = self._load_speaking_report(test_number, show_errors=False)
+            if loaded is None:
+                return []
+            word_path = loaded[1].get("word_report")
+            return [Path(word_path)] if word_path and Path(word_path).is_file() else []
+
+        result = self._load_writing_report(test_number, show_errors=False)
+        reports = result.get("reports", {}) if result else {}
+        paths = [
+            Path(path)
+            for key, path in reports.items()
+            if key.endswith("_word") and Path(path).is_file()
+        ]
+        return sorted(paths, key=lambda path: path.name)
+
+    def _report_audio(self, test_number: int) -> Path | None:
+        loaded = self._load_speaking_report(test_number, show_errors=False)
+        if loaded is None:
+            return None
+        audio_path = loaded[1].get("final_audio")
+        return Path(audio_path) if audio_path and Path(audio_path).is_file() else None
+
+    def _open_report_files(self, files: list[Path]) -> None:
+        if not files:
+            messagebox.showwarning("Open report", "No local Word report is available yet.")
+            return
+        for path in files:
+            try:
+                target = str(path.resolve())
+                if sys.platform.startswith("win"):
+                    os.startfile(target)  # type: ignore[attr-defined]
+                elif sys.platform == "darwin":
+                    subprocess.Popen(["open", target])
+                else:
+                    subprocess.Popen(["xdg-open", target])
+            except Exception as exc:
+                messagebox.showerror("Open report", f"Could not open:\n{path}\n\n{exc}")
+                return
+
+    @staticmethod
+    def _unused_copy_path(destination: Path) -> Path:
+        if not destination.exists():
+            return destination
+        for index in range(2, 1000):
+            candidate = destination.with_name(f"{destination.stem} ({index}){destination.suffix}")
+            if not candidate.exists():
+                return candidate
+        raise OSError(f"Could not choose a free filename beside {destination}")
+
+    def _save_report_copies(self, files: list[Path]) -> None:
+        if not files:
+            messagebox.showwarning("Save report", "No local Word report is available yet.")
+            return
+        try:
+            if len(files) == 1:
+                selected = filedialog.asksaveasfilename(
+                    parent=self,
+                    title="Save Word report",
+                    initialfile=files[0].name,
+                    defaultextension=".docx",
+                    filetypes=(("Word document", "*.docx"), ("All files", "*.*")),
+                )
+                if not selected:
+                    return
+                shutil.copy2(files[0], Path(selected))
+                saved_to = Path(selected)
+            else:
+                selected_dir = filedialog.askdirectory(parent=self, title="Choose a folder for both Word reports")
+                if not selected_dir:
+                    return
+                destination_dir = Path(selected_dir)
+                saved_paths = []
+                for source in files:
+                    destination = self._unused_copy_path(destination_dir / source.name)
+                    shutil.copy2(source, destination)
+                    saved_paths.append(destination)
+                saved_to = destination_dir
+            messagebox.showinfo("Report saved", f"Saved to:\n{saved_to}")
+        except OSError as exc:
+            messagebox.showerror("Save report", str(exc))
+
+    def _summary_paths(self) -> tuple[Path, Path]:
+        answers_dir = get_answers_dir()
+        return answers_dir / SUMMARY_FILENAME, answers_dir / SUMMARY_AUDIO_FILENAME
+
+    def _summary_tts_is_current(self, spoken_text: str | None = None) -> bool:
+        _workbook_path, audio_path = self._summary_paths()
+        script_path = audio_path.with_suffix(".txt")
+        if not audio_path.is_file() or not script_path.is_file():
+            return False
+        if spoken_text is None:
+            spoken_text = build_spoken_summary(self._summary_rows())
+        try:
+            return script_path.read_text(encoding="utf-8") == spoken_text
+        except OSError:
+            return False
+
+    def _summary_rows(self) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        if not self.progress:
+            return rows
+        for test in self.progress.get("tests", []):
+            values: dict[str, float | None] = {}
+            for skill in SKILLS:
+                values[skill] = self._numeric_band(self._result_for_skill(test, skill))
+            numeric = [values[skill] for skill in SKILLS]
+            overall = round_to_half(sum(numeric) / 4) if all(value is not None for value in numeric) else None
+            test_number = int(test["test_number"])
+            writing_files = self._report_files("writing", test_number)
+            speaking_files = self._report_files("speaking", test_number)
+            rows.append(
+                {
+                    "test_number": test_number,
+                    **values,
+                    "overall": overall,
+                    "writing_report": writing_files[-1] if writing_files else None,
+                    "speaking_report": speaking_files[0] if speaking_files else None,
+                }
+            )
+        return rows
+
+    def _create_overall_summary(self, *, show_errors: bool = False) -> Path | None:
+        workbook_path, audio_path = self._summary_paths()
+        try:
+            return create_overall_summary_workbook(
+                self._summary_rows(),
+                workbook_path,
+                audio_path=audio_path,
+            )
+        except Exception as exc:
+            if show_errors:
+                messagebox.showerror("Overall Summary", f"Could not create the Excel report.\n\n{exc}")
+            return None
+
+    def _save_overall_summary_copy(self) -> None:
+        workbook_path = self._create_overall_summary(show_errors=True)
+        if workbook_path is None:
+            return
+        selected = filedialog.asksaveasfilename(
+            parent=self,
+            title="Save Overall Summary",
+            initialfile=SUMMARY_FILENAME,
+            defaultextension=".xlsx",
+            filetypes=(("Excel workbook", "*.xlsx"), ("All files", "*.*")),
         )
+        if not selected:
+            return
+        try:
+            shutil.copy2(workbook_path, Path(selected))
+        except OSError as exc:
+            messagebox.showerror("Overall Summary", str(exc))
+            return
+        messagebox.showinfo("Overall Summary", f"Saved to:\n{selected}")
+
+    def _start_overall_summary_tts(self, *, play_when_ready: bool, silent: bool = False) -> None:
+        _workbook_path, audio_path = self._summary_paths()
+        rows = self._summary_rows()
+        spoken_text = build_spoken_summary(rows)
+        if self._summary_tts_is_current(spoken_text):
+            if play_when_ready:
+                play_feedback_audio(audio_path)
+            return
+        if self._summary_tts_busy:
+            if not silent:
+                messagebox.showinfo("Overall Summary TTS", "The spoken summary is being created.")
+            return
+        if silent and self._summary_tts_error:
+            return
+
+        self._summary_tts_busy = True
+        self._summary_tts_error = ""
+
+        def worker() -> None:
+            error = ""
+            try:
+                generate_overall_summary_tts(spoken_text, audio_path)
+                audio_path.with_suffix(".txt").write_text(spoken_text, encoding="utf-8")
+            except Exception as exc:
+                error = str(exc)
+
+            def finished() -> None:
+                self._summary_tts_busy = False
+                self._summary_tts_error = error
+                self._create_overall_summary(show_errors=False)
+                if self.active_page == "reports":
+                    self.render_report_status()
+                if error and not silent:
+                    messagebox.showerror("Overall Summary TTS", f"Could not create the spoken summary.\n\n{error}")
+                elif play_when_ready and audio_path.is_file():
+                    play_feedback_audio(audio_path)
+
+            try:
+                self.after(0, finished)
+            except tk.TclError:
+                pass
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def _report_states(self, test: dict[str, Any]) -> dict[str, str]:
-        if self.report_demo_mode.get():
-            return {"writing": "ready", "speaking": "sending"}
         return {
-            skill: "sending" if skill in test["completed_skills"] else "awaiting"
+            skill: (
+                "ready"
+                if self._report_files(skill, int(test["test_number"]))
+                else ("preparing" if skill in test["completed_skills"] else "awaiting")
+            )
             for skill in ("writing", "speaking")
         }
 
@@ -1141,47 +1428,6 @@ class Cambridge16DesktopApp(tk.Tk):
             fg=self.UI["muted"],
             font=("Segoe UI", 10),
         ).pack(anchor="w", pady=(2, 0))
-
-        preview_toggle = tk.Checkbutton(
-            header,
-            text="Show example statuses",
-            variable=self.report_demo_mode,
-            command=self.render_report_status,
-            bg=self.UI["bg"],
-            activebackground=self.UI["bg"],
-            fg=self.UI["text"],
-            activeforeground=self.UI["text"],
-            selectcolor=self.UI["surface"],
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
-        )
-        preview_toggle.pack(side="right", anchor="ne", pady=(5, 0))
-
-        if self.report_demo_mode.get():
-            preview_notice = tk.Frame(
-                self.report_status_page,
-                bg=self.UI["soft_amber"],
-                highlightbackground="#f3d59b",
-                highlightthickness=1,
-                bd=0,
-                padx=12,
-                pady=7,
-            )
-            preview_notice.pack(fill="x", pady=(0, 9))
-            tk.Label(
-                preview_notice,
-                text="UI preview",
-                bg=self.UI["soft_amber"],
-                fg=self.UI["amber"],
-                font=("Segoe UI", 9, "bold"),
-            ).pack(side="left")
-            tk.Label(
-                preview_notice,
-                text="  Example delivery states are shown. Report generation, sending, downloading, and Word opening are not connected yet.",
-                bg=self.UI["soft_amber"],
-                fg=self.UI["text"],
-                font=("Segoe UI", 9),
-            ).pack(side="left")
 
         test_bar = tk.Frame(
             self.report_status_page,
@@ -1223,6 +1469,61 @@ class Cambridge16DesktopApp(tk.Tk):
 
         test = self._test_status(int(self.report_test.get()))
         states = self._report_states(test)
+
+        workbook_path = self._create_overall_summary(show_errors=False)
+        tts_current = self._summary_tts_is_current()
+        if workbook_path is not None and not tts_current:
+            self._start_overall_summary_tts(play_when_ready=False, silent=True)
+        summary_bar = tk.Frame(
+            self.report_status_page,
+            bg=self.UI["surface"],
+            highlightbackground=self.UI["blue"],
+            highlightthickness=1,
+            bd=0,
+            padx=12,
+            pady=8,
+        )
+        summary_bar.pack(fill="x", pady=(0, 9))
+        summary_text = tk.Frame(summary_bar, bg=self.UI["surface"])
+        summary_text.pack(side="left", fill="x", expand=True)
+        tk.Label(
+            summary_text,
+            text="Overall Summary.xlsx",
+            bg=self.UI["surface"],
+            fg=self.UI["navy"],
+            font=("Segoe UI", 10, "bold"),
+        ).pack(anchor="w")
+        tts_status = "TTS ready" if tts_current else (
+            "Creating TTS…" if self._summary_tts_busy else "TTS unavailable" if self._summary_tts_error else "TTS pending"
+        )
+        tk.Label(
+            summary_text,
+            text=f"All four tests · Word-derived Writing/Speaking · {tts_status}",
+            bg=self.UI["surface"],
+            fg=self.UI["muted"],
+            font=("Segoe UI", 8),
+        ).pack(anchor="w")
+        ttk.Button(
+            summary_bar,
+            text="Open Excel",
+            style="Secondary.TButton",
+            state="normal" if workbook_path is not None else "disabled",
+            command=lambda path=workbook_path: self._open_report_files([path] if path else []),
+        ).pack(side="left", padx=(8, 0))
+        ttk.Button(
+            summary_bar,
+            text="Save copy",
+            style="Secondary.TButton",
+            state="normal" if workbook_path is not None else "disabled",
+            command=self._save_overall_summary_copy,
+        ).pack(side="left", padx=(8, 0))
+        ttk.Button(
+            summary_bar,
+            text="Play TTS" if tts_current else "Update TTS",
+            style="Primary.TButton",
+            command=lambda: self._start_overall_summary_tts(play_when_ready=True),
+        ).pack(side="left", padx=(8, 0))
+
         cards = tk.Frame(self.report_status_page, bg=self.UI["bg"])
         cards.pack(fill="both", expand=True)
         cards.columnconfigure(0, weight=1)
@@ -1248,7 +1549,7 @@ class Cambridge16DesktopApp(tk.Tk):
             fg=self.UI["text"],
             font=("Segoe UI", 9, "bold"),
         ).pack(side="left", padx=(0, 14))
-        for index, step in enumerate(("Test submitted", "Report prepared", "Report sent", "Word file ready")):
+        for index, step in enumerate(("Test submitted", "Evaluation completed", "Word saved locally", "Report ready")):
             if index:
                 tk.Label(workflow, text="→", bg=self.UI["surface"], fg=self.UI["muted"], font=("Segoe UI", 12)).pack(side="left", padx=7)
             tk.Label(workflow, text=step, bg=self.UI["surface"], fg=self.UI["muted"], font=("Segoe UI", 8, "bold")).pack(side="left")
@@ -1264,12 +1565,12 @@ class Cambridge16DesktopApp(tk.Tk):
         state_content = {
             "ready": (
                 "Word report ready",
-                "Your report has been sent successfully. Download the Word file or open it to review your feedback.",
+                "Your report is saved locally. Save a copy or open the Word file to review your feedback.",
                 "completed",
             ),
-            "sending": (
-                "Report is being sent",
-                "Your feedback is ready and delivery is in progress. Please wait here; the Word actions will appear when sending finishes.",
+            "preparing": (
+                "Preparing Word report",
+                "The test was submitted. The Word actions will appear here as soon as the local report finishes saving.",
                 "warning",
             ),
             "awaiting": (
@@ -1279,7 +1580,7 @@ class Cambridge16DesktopApp(tk.Tk):
             ),
         }
         title, description, variant = state_content[state]
-        border = self.UI["green"] if state == "ready" else (self.UI["amber"] if state == "sending" else self.UI["border"])
+        border = self.UI["green"] if state == "ready" else (self.UI["amber"] if state == "preparing" else self.UI["border"])
         card = tk.Frame(
             parent,
             bg=self.UI["surface"],
@@ -1296,8 +1597,8 @@ class Cambridge16DesktopApp(tk.Tk):
         tk.Label(
             top,
             text=self.SKILL_INITIALS[skill],
-            bg=self.UI["soft_green"] if state == "ready" else (self.UI["soft_amber"] if state == "sending" else self.UI["soft_gray"]),
-            fg=self.UI["green"] if state == "ready" else (self.UI["amber"] if state == "sending" else self.UI["muted"]),
+            bg=self.UI["soft_green"] if state == "ready" else (self.UI["soft_amber"] if state == "preparing" else self.UI["soft_gray"]),
+            fg=self.UI["green"] if state == "ready" else (self.UI["amber"] if state == "preparing" else self.UI["muted"]),
             font=("Segoe UI", 12, "bold"),
             width=3,
             pady=5,
@@ -1330,7 +1631,8 @@ class Cambridge16DesktopApp(tk.Tk):
         action_area = tk.Frame(card, bg=self.UI["surface"])
         action_area.pack(fill="x", side="bottom", pady=(15, 0))
         if state == "ready":
-            filename = f"Cambridge16_Test{test_number}_{SKILL_LABELS[skill]}_Report.docx"
+            report_files = self._report_files(skill, test_number)
+            filename = "\n".join(path.name for path in report_files)
             tk.Label(
                 action_area,
                 text=filename,
@@ -1342,23 +1644,31 @@ class Cambridge16DesktopApp(tk.Tk):
             ).pack(fill="x", pady=(0, 9))
             ttk.Button(
                 action_area,
-                text="Download Word",
+                text="Save Word copy" if len(report_files) == 1 else "Save Word copies",
                 style="Primary.TButton",
-                command=lambda: self._preview_report_action("Download Word report", skill, test_number),
+                command=lambda files=report_files: self._save_report_copies(files),
             ).pack(side="left")
             ttk.Button(
                 action_area,
                 text="Open in Word",
                 style="Secondary.TButton",
-                command=lambda: self._preview_report_action("Open Word report", skill, test_number),
+                command=lambda files=report_files: self._open_report_files(files),
             ).pack(side="left", padx=(8, 0))
-        elif state == "sending":
+            audio_path = self._report_audio(test_number) if skill == "speaking" else None
+            if audio_path is not None:
+                ttk.Button(
+                    action_area,
+                    text="Play TTS",
+                    style="Secondary.TButton",
+                    command=lambda path=audio_path: play_feedback_audio(path),
+                ).pack(side="left", padx=(8, 0))
+        elif state == "preparing":
             progress = ttk.Progressbar(action_area, mode="indeterminate")
             progress.pack(fill="x", pady=(0, 7))
             progress.start(12)
             tk.Label(
                 action_area,
-                text="Please wait—report actions are disabled while delivery is in progress.",
+                text="Refresh progress after report generation completes.",
                 bg=self.UI["surface"],
                 fg=self.UI["amber"],
                 font=("Segoe UI", 8, "bold"),
@@ -1622,12 +1932,16 @@ class Cambridge16DesktopApp(tk.Tk):
             state=state,
         )
         start_button.pack(anchor="e")
-        if skill == "speaking" and completed:
+        if skill in {"writing", "speaking"} and completed and self._report_files(skill, test_number):
             ttk.Button(
                 action_area,
-                text="Review",
+                text="Open Word" if skill == "writing" else "Review",
                 style="Secondary.TButton",
-                command=lambda t=test_number: self.show_speaking_report(t),
+                command=(
+                    (lambda t=test_number: self.show_writing_report(t))
+                    if skill == "writing"
+                    else (lambda t=test_number: self.show_speaking_report(t))
+                ),
             ).pack(anchor="e", pady=(6, 0))
 
         title_area = tk.Frame(card, bg=card_bg)
@@ -1689,10 +2003,6 @@ class Cambridge16DesktopApp(tk.Tk):
             self.refresh_progress()
             return
 
-        report_ready = False
-        if skill == "speaking":
-            report_ready = self._archive_speaking_report(test_number)
-
         try:
             self.progress = self.progress_client.record_skill_completion(
                 book_number=BOOK_NUMBER,
@@ -1732,14 +2042,13 @@ class Cambridge16DesktopApp(tk.Tk):
             messagebox.showinfo("Skill complete", f"Skill completed. Remaining skills: {remaining}.")
 
         if skill == "speaking":
-            if report_ready or self._has_speaking_report(test_number):
+            if self._has_speaking_report(test_number):
                 self.show_speaking_report(test_number)
             else:
                 messagebox.showwarning(
                     "Speaking report",
-                    "Speaking was marked complete, but the report file was not created. "
-                    f"Expected file:\n{get_speaking_test_answers_dir(test_number) / 'feedback.txt'}\n\n"
-                    "Please rebuild and re-download the desktop app, then run the speaking test again.",
+                    "Speaking was marked complete, but the Word report bundle was not found under:\n"
+                    f"{get_speaking_test_answers_dir(test_number)}",
                 )
 
 def main() -> int:

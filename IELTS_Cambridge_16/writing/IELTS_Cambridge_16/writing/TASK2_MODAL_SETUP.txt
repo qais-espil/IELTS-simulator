@@ -1,0 +1,40 @@
+TASK 2 MODAL SETUP
+==================
+
+Task 2 LoRA source provided by you:
+https://drive.google.com/drive/folders/1SgW_9gOxB-aoZ8RiTXCZ9ju1Cs7fXG1Q?usp=sharing
+
+1) Download that Google Drive folder to Windows.
+   The folder should contain adapter_config.json plus adapter weight file(s).
+
+2) From the project root, upload the WHOLE LoRA directory to the existing
+   Modal Volume "ielts-models":
+
+   .\.venv\Scripts\python.exe -m modal volume put ielts-models "C:\PATH\TO\ielts_gptoss_lora" /task2_lora
+
+3) Verify:
+
+   .\.venv\Scripts\python.exe -m modal volume ls ielts-models /task2_lora
+
+4) Deploy the new Task 2 server:
+
+   .\.venv\Scripts\python.exe -m modal deploy .\IELTS_Cambridge_16\writing\modal_task2_api.py
+
+5) Run Tkinter normally.
+
+TASK 2 INPUT FORMAT (IMPORTANT)
+-------------------------------
+Task 2 is NOT Task 1. It sends:
+
+  topic
+  subject
+  content
+
+It does NOT send image_description.
+
+The desktop submits once, gets a job ID, then polls the same Modal job.
+No essay resubmission is used when the model takes a long time.
+
+After Stage 1 finishes, the L4 can scale down. Stage 2 then runs from a CPU
+Modal function using Ollama Cloud and the server-side custom-secret /
+OLLAMA_API_KEY.

@@ -1,0 +1,23 @@
+filename,type,part,time_range,text
+audio_part_1_intro.wav,part_intro,Part 1,,In the first part of the exam I will ask you some personal questions.
+audio_part_2_intro.wav,part_intro,Part 2,,"In this part I'm going to give you a topic and I would like you to talk about this topic for two minutes, but before that you will have one minute to think about what you're going to say."
+audio_part_3_intro.wav,part_intro,Part 3,,We've been talking about a quiz program or game show on TV that you like. Now I would like to ask you some questions related to this topic.
+audio_part_1_topic_intro_first_i_d_like_to_ask_you_about_studying.wav,topic_intro,Part 1,,First I'd like to ask you about studying.
+audio_q01_part_1_what_do_you_study.wav,question,Part 1,20-30 seconds,What do you study?
+audio_q02_part_1_do_you_like_that_subject.wav,question,Part 1,20-30 seconds,Do you like that subject?
+audio_q03_part_1_what_was_your_first_day_like_in_this_subject.wav,question,Part 1,20-30 seconds,What was your first day like in this subject?
+audio_part_1_topic_intro_now_let_s_move_on_to_talk_about_music.wav,topic_intro,Part 1,,Now let's move on to talk about music.
+audio_q04_part_1_what_s_your_favorite_type_of_music.wav,question,Part 1,20-30 seconds,What's your favorite type of music?
+audio_q05_part_1_can_you_sing.wav,question,Part 1,20-30 seconds,Can you sing?
+audio_part_1_topic_intro_now_let_s_talk_about_neighbors_and_neighborho.wav,topic_intro,Part 1,,Now let's talk about neighbors and neighborhood.
+audio_q06_part_1_do_you_like_your_neighbors.wav,question,Part 1,20-30 seconds,Do you like your neighbors?
+audio_q07_part_1_aren_t_your_neighbors_usually_close_to_each_other_in_your_co.wav,question,Part 1,20-30 seconds,Aren't your neighbors usually close to each other in your country?
+audio_q08_part_1_what_is_your_neighborhood_like.wav,question,Part 1,20-30 seconds,What is your neighborhood like?
+audio_q09_part_2_describe_a_quiz_program_or_game_show_on_tv_that_you_like.wav,question,Part 2,90-120 seconds,Describe a quiz program or game show on TV that you like. You should say: What it is; How you know it; What it is like; And explain why you like it.
+audio_part_3_topic_intro_so_let_s_consider_television.wav,topic_intro,Part 3,,So let's consider television.
+audio_q10_part_3_do_people_in_your_country_like_to_watch_tv.wav,question,Part 3,40-60 seconds,Do people in your country like to watch TV?
+audio_q11_part_3_tell_me_about_the_types_of_programs_that_are_generally_on_te.wav,question,Part 3,40-60 seconds,Tell me about the types of programs that are generally on television in your country.
+audio_q12_part_3_how_about_you_do_you_like_such_quiz_shows_on_tv.wav,question,Part 3,40-60 seconds,"How about you, do you like such quiz shows on TV?"
+audio_q13_part_3_why_do_some_people_like_to_watch_tv_on_their_computer.wav,question,Part 3,40-60 seconds,Why do some people like to watch TV on their computer?
+audio_q14_part_3_what_is_the_difference_between_young_people_and_old_people_s.wav,question,Part 3,40-60 seconds,What is the difference between young people and old people's favorite TV drama?
+audio_q15_part_3_why_do_they_like_to_watch_romantic_movies.wav,question,Part 3,40-60 seconds,Why do they like to watch romantic movies?

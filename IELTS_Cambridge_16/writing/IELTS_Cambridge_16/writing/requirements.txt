@@ -1,0 +1,5 @@
+Pillow
+requests
+modal
+ollama
+python-docx

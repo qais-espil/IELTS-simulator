@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 APP_SCRIPT = ROOT_DIR / "ielts_cambridge_16_app.py"
+SPEAKING_DIR = ROOT_DIR / "speaking"
 DEFAULT_APP_NAME = "IELTSCambridge16Desktop"
 
 DATA_FILES = (
@@ -18,6 +19,11 @@ DATA_FILES = (
 )
 DATA_DIRS = (
     ROOT_DIR / "IELTS_Cambridge_16",
+    SPEAKING_DIR / "audio",
+)
+SPEAKING_WRAPPERS = tuple(
+    SPEAKING_DIR / f"16 cam speaking test {test_number}.py"
+    for test_number in range(1, 5)
 )
 HIDDEN_IMPORTS = (
     "auth_portal.api_client",
@@ -25,20 +31,32 @@ HIDDEN_IMPORTS = (
     "auth_portal.entrypoint_gate",
     "auth_portal.progress_client",
     "auth_portal.tkinter_client",
+    "docx",
     "elevenlabs",
     "langchain_core.prompts",
     "numpy",
     "ollama",
+    "openpyxl",
     "PIL",
     "PIL.Image",
     "pyttsx3",
     "requests",
+    "ielts_report_utils",
+    "overall_summary_report",
+    "speaking_app",
+    "speaking_audio_manifest",
     "speaking_feedback_table",
+    "speaking_modal_client",
     "speaking_results_window",
+    "speaking_submission_window",
+    "speaking_ui_theme",
+    "speaking_word_report",
     "sounddevice",
     "soundfile",
 )
 COLLECT_PACKAGES = (
+    "docx",
+    "openpyxl",
     "pyttsx3",
     "sounddevice",
     "soundfile",
@@ -81,7 +99,11 @@ def add_data_value(source: Path, destination: str) -> str:
 
 
 def require_build_inputs() -> None:
-    missing = [path for path in (APP_SCRIPT, *DATA_FILES, *DATA_DIRS) if not path.exists()]
+    missing = [
+        path
+        for path in (APP_SCRIPT, *DATA_FILES, *DATA_DIRS, *SPEAKING_WRAPPERS)
+        if not path.exists()
+    ]
     if missing:
         formatted = "\n".join(f"- {path}" for path in missing)
         raise SystemExit(f"Cannot build. Required files are missing:\n{formatted}")
@@ -119,12 +141,16 @@ def pyinstaller_command(args: argparse.Namespace, env_path: Path) -> list[str]:
         str(ROOT_DIR / "build" / "pyinstaller-spec"),
         "--paths",
         str(ROOT_DIR),
+        "--paths",
+        str(SPEAKING_DIR),
     ]
     command.append("--console" if args.console else "--windowed")
 
     command.extend(["--add-data", add_data_value(env_path, ".")])
     for path in DATA_FILES:
         command.extend(["--add-data", add_data_value(path, ".")])
+    for path in SPEAKING_WRAPPERS:
+        command.extend(["--add-data", add_data_value(path, "speaking")])
     for path in DATA_DIRS:
         command.extend(["--add-data", add_data_value(path, path.name)])
     for import_name in HIDDEN_IMPORTS:

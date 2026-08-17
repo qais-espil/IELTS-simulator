@@ -1,0 +1,349 @@
+{
+  "topic": "Multiple Line Graphs",
+  "subject": "The charts below show the changes in ownership of electrical appliances and amount of time spent doing housework in households in one country between 1920 and 2019.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.\n\nYou should spend about 20 minutes on this task. Write at least 150 words.",
+  "image_description": "The image contains two line graphs covering 1920, 1940, 1960, 1980, 2000 and 2019. The upper graph shows the percentage of households owning three electrical appliances. Washing-machine ownership is approximately 40%, 60%, 70%, 65%, 70% and 75% respectively. Refrigerator ownership is 0%, about 55%, 90%, 100%, 100% and 100%. Vacuum-cleaner ownership is 30%, 50%, 70%, 90%, 100% and 100%. The lower graph shows average weekly housework per household falling from 50 hours in 1920 to 35 in 1940, 20 in 1960, 15 in 1980, 15 in 2000 and 10 in 2019.",
+  "student_answer": "The charts illustrate changes in the proportion of households owning three electrical appliances—washing machines, refrigerators and vacuum cleaners—in one country between 1920 and 2019, as well as the average amount of time spent on housework per household each week.\n\nOverall, ownership of all three appliances increased considerably over the period. Refrigerators and vacuum cleaners eventually became almost universal, while washing machines experienced a slight decline at one point. Meanwhile, the number of hours devoted to housework fell dramatically.\n\nIn 1920, washing machines were the most common appliance, being owned by 40% of households, compared with 30% for vacuum cleaners, while refrigerators were virtually nonexistent. By 1940, the figures for washing machines and refrigerators had risen to around 60% and 55% respectively, whereas half of households owned a vacuum cleaner. Refrigerator ownership then climbed sharply to 90% in 1960 and reached 100% by 1980. Vacuum cleaners followed a similar upward trend, reaching full ownership in 2000. By contrast, washing-machine ownership rose to 70% in 1960, dipped slightly to 65% in 1980, and subsequently recovered to approximately 75% in 2019.\n\nAt the same time, weekly housework hours decreased steadily from 50 hours in 1920 to 35 in 1940 and just 20 in 1960. The figure then fell to 15 hours in 1980, remained unchanged in 2000, and finally declined to only 10 hours per week in 2019.",
+  "api_url": "https://moonlit101--ielts-writing-task1-api-ieltsmodel-evaluate.modal.run",
+  "job_id": "fc-01M05485ECVFVZKVV2HJSRWAA8",
+  "status": "modal_done_stage2_save_failed",
+  "elapsed_seconds": 332.57,
+  "server_response": {
+    "ok": true,
+    "status": "done",
+    "job_id": "fc-01M05485ECVFVZKVV2HJSRWAA8",
+    "evaluation": "IELTS Writing Task 1 Evaluation\n\nTask Response Score: 9.0\nTask Response Feedback: The report provides a comprehensive and accurate summary of the main features of the charts, highlighting the changes in ownership of electrical appliances and the amount of time spent on housework over the specified period. The comparisons between the different appliances and the trends in housework hours are well-presented.\n\nCoherence and Cohesion Score: 9.0\nCoherence and Cohesion Feedback: The report is well-structured with clear paragraphing and a logical flow of information. The use of cohesive devices is effective, ensuring a smooth transition between ideas and supporting the overall coherence of the report.\n\nLexical Resource Score: 9.0\nLexical Resource Feedback: A wide range of vocabulary is used accurately and appropriately to describe the data presented in the charts. The report demonstrates a sophisticated control of lexical features, contributing to the clarity and precision of the description.\n\nGrammatical Range and Accuracy Score: 9.0\nGrammatical Range and Accuracy Feedback: The report exhibits a wide range of grammatical structures used with flexibility and control. Punctuation and grammar are consistently accurate, enhancing the overall clarity and coherence of the report.\n\nFinal Band Score:",
+    "model": "unsloth/gpt-oss-20b-unsloth-bnb-4bit + IELTS Task 1 LoRA",
+    "detailed_report": {
+      "report_title": "IELTS Writing Task 1 Detailed Report",
+      "task_type": "Academic Writing Task 1",
+      "topic": "The charts illustrate changes in the proportion of households owning three electrical appliances (washing machines, refrigerators and vacuum cleaners) and the amount of time spent on housework in households in one country between 1920 and 2019.",
+      "simple_explanation": {
+        "task_response": "You need to describe the main trends shown in the graphs, give accurate figures, and make relevant comparisons. Ensure you cover all key data points and do not add information that isn’t in the chart.",
+        "coherence_and_cohesion": "Your essay should be organised into clear paragraphs: an introduction, an overview of the main trends, and detailed paragraphs for each graph. Use linking words (e.g., ‘by contrast’, ‘meanwhile’, ‘overall’) to guide the reader.",
+        "lexical_resource": "Use a range of vocabulary to talk about increase, decrease, reach, peak, etc. Avoid repeating the same words; vary your expressions (e.g., ‘almost universal’, ‘nearly all households’).",
+        "grammatical_range_and_accuracy": "Show different sentence structures – simple, compound and complex. Pay attention to noun‑verb agreement, correct use of articles, and hyphenation of compound nouns like ‘washing‑machine’. Include all necessary units (e.g., ‘hours’)."
+      },
+      "corrected_essay": "The charts illustrate changes in the proportion of households owning three electrical appliances—washing machines, refrigerators and vacuum cleaners—in one country between 1920 and 2019, as well as the average amount of time spent on housework per household per week.\n\nOverall, ownership of all three appliances increased considerably over the period. Refrigerators and vacuum cleaners eventually became almost universal, while washing‑machine ownership experienced a slight decline at one point. Meanwhile, the number of hours devoted to housework fell dramatically.\n\nIn 1920, washing machines were the most common appliance, being owned by 40% of households, compared with 30% for vacuum cleaners, while refrigerators were virtually nonexistent. By 1940, the figures for washing machines and refrigerators had risen to around 60% and 55% respectively, whereas half of all households owned a vacuum cleaner. Refrigerator ownership then climbed sharply to 90% in 1960 and reached 100% by 1980. Vacuum cleaners followed a similar upward trend, reaching full ownership in 2000. By contrast, washing‑machine ownership rose to 70% in 1960, dipped slightly to 65% in 1980, and subsequently recovered to approximately 75% in 2019.\n\nAt the same time, weekly housework hours decreased steadily from 50 hours in 1920 to 35 in 1940 and just 20 hours in 1960. The figure then fell to 15 hours in 1980, remained unchanged in 2000, and finally declined to only 10 hours per week in 2019.",
+      "sentence_analysis": [
+        {
+          "sentence_number": 1,
+          "original_sentence": "The charts illustrate changes in the proportion of households owning three electrical appliances—washing machines, refrigerators and vacuum cleaners—in one country between 1920 and 2019, as well as the average amount of time spent on housework per household each week.",
+          "status": "problematic",
+          "problems": [
+            "redundant phrase ‘per household each week’",
+            "missing hyphen in ‘washing‑machines’ (optional)"
+          ],
+          "correction": "The charts illustrate changes in the proportion of households owning three electrical appliances—washing machines, refrigerators and vacuum cleaners—in one country between 1920 and 2019, as well as the average amount of time spent on housework per household per week.",
+          "why_better": "Removes redundancy (each week = per week) and improves precision; the hyphenated form is optional but makes the compound adjective clearer."
+        },
+        {
+          "sentence_number": 2,
+          "original_sentence": "Overall, ownership of all three appliances increased considerably over the period.",
+          "status": "good",
+          "problems": [],
+          "correction": "",
+          "why_better": ""
+        },
+        {
+          "sentence_number": 3,
+          "original_sentence": "Refrigerators and vacuum cleaners eventually became almost universal, while washing machines experienced a slight decline at one point.",
+          "status": "good",
+          "problems": [],
+          "correction": "",
+          "why_better": ""
+        },
+        {
+          "sentence_number": 4,
+          "original_sentence": "Meanwhile, the number of hours devoted to housework fell dramatically.",
+          "status": "good",
+          "problems": [],
+          "correction": "",
+          "why_better": ""
+        },
+        {
+          "sentence_number": 5,
+          "original_sentence": "In 1920, washing machines were the most common appliance, being owned by 40% of households, compared with 30% for vacuum cleaners, while refrigerators were virtually nonexistent.",
+          "status": "good",
+          "problems": [],
+          "correction": "",
+          "why_better": ""
+        },
+        {
+          "sentence_number": 6,
+          "original_sentence": "By 1940, the figures for washing machines and refrigerators had risen to around 60% and 55% respectively, whereas half of households owned a vacuum cleaner.",
+          "status": "problematic",
+          "problems": [
+            "‘half of households’ is less idiomatic than ‘half of all households’"
+          ],
+          "correction": "By 1940, the figures for washing machines and refrigerators had risen to around 60% and 55% respectively, whereas half of all households owned a vacuum cleaner.",
+          "why_better": "Adds the word ‘all’ for a more natural, precise expression."
+        },
+        {
+          "sentence_number": 7,
+          "original_sentence": "Refrigerator ownership then climbed sharply to 90% in 1960 and reached 100% by 1980.",
+          "status": "good",
+          "problems": [],
+          "correction": "",
+          "why_better": ""
+        },
+        {
+          "sentence_number": 8,
+          "original_sentence": "Vacuum cleaners followed a similar upward trend, reaching full ownership in 2000.",
+          "status": "good",
+          "problems": [],
+          "correction": "",
+          "why_better": ""
+        },
+        {
+          "sentence_number": 9,
+          "original_sentence": "By contrast, washing-machine ownership rose to 70% in 1960, dipped slightly to 65% in 1980, and subsequently recovered to approximately 75% in 2019.",
+          "status": "problematic",
+          "problems": [
+            "missing hyphen in ‘washing‑machine’"
+          ],
+          "correction": "By contrast, washing‑machine ownership rose to 70% in 1960, dipped slightly to 65% in 1980, and subsequently recovered to approximately 75% in 2019.",
+          "why_better": "Hyphenates the compound noun correctly, improving readability."
+        },
+        {
+          "sentence_number": 10,
+          "original_sentence": "At the same time, weekly housework hours decreased steadily from 50 hours in 1920 to 35 in 1940 and just 20 in 1960.",
+          "status": "problematic",
+          "problems": [
+            "missing unit ‘hours’ after ‘20’"
+          ],
+          "correction": "At the same time, weekly housework hours decreased steadily from 50 hours in 1920 to 35 hours in 1940 and just 20 hours in 1960.",
+          "why_better": "Ensures the unit is repeated for clarity and consistency."
+        },
+        {
+          "sentence_number": 11,
+          "original_sentence": "The figure then fell to 15 hours in 1980, remained unchanged in 2000, and finally declined to only 10 hours per week in 2019.",
+          "status": "good",
+          "problems": [],
+          "correction": "",
+          "why_better": ""
+        }
+      ],
+      "mistakes_by_category": {
+        "task_response": [
+          {
+            "quoted_text": "Refrigerator ownership then climbed sharply to 90% in 1960 and reached 100% by 1980.",
+            "problem": "The essay does not state explicitly that refrigerator ownership stayed at 100% in 2000 and 2019.",
+            "fix": "Add a brief clause such as ‘and remained at 100% through 2000 and 2019.’"
+          }
+        ],
+        "coherence_and_cohesion": [],
+        "lexical_resource": [
+          {
+            "quoted_text": "fell dramatically",
+            "problem": "‘Dramatically’ is acceptable but could be replaced with a more precise adverb like ‘significantly’ to avoid repetition of ‘dramatically’ elsewhere.",
+            "fix": "Use ‘significantly’ or ‘sharply’ for variety."
+          }
+        ],
+        "grammatical_range_and_accuracy": [
+          {
+            "quoted_text": "at one point",
+            "problem": "Vague expression; could be more specific (e.g., ‘in 1980’).",
+            "fix": "Replace with ‘in 1980’ for clarity."
+          },
+          {
+            "quoted_text": "washing-machine ownership",
+            "problem": "Missing hyphen.",
+            "fix": "Use ‘washing‑machine ownership’."
+          },
+          {
+            "quoted_text": "just 20 in 1960",
+            "problem": "Missing unit ‘hours’ after ‘20’.",
+            "fix": "Write ‘just 20 hours in 1960’."
+          },
+          {
+            "quoted_text": "half of households",
+            "problem": "Less idiomatic.",
+            "fix": "Write ‘half of all households’."
+          }
+        ]
+      },
+      "biggest_score_reducing_mistakes": [
+        {
+          "mistake": "Missing unit after ‘20’ (sentence 10)",
+          "why_it_hurt": "Omission of the unit can lead to ambiguity and may be marked as a grammatical inaccuracy, which could lower the Grammatical Range and Accuracy score if it were more frequent."
+        }
+      ],
+      "improved_full_essay": "The given line graphs compare the percentage of households that owned washing machines, refrigerators and vacuum cleaners with the average weekly time spent on housework in one country from 1920 to 2019.\n\nOverall, ownership of all three appliances rose markedly over the 99‑year period, while the amount of time devoted to housework fell sharply. By the end of the period, refrigerators and vacuum cleaners were owned by virtually every household, whereas washing‑machine ownership increased more gradually, experiencing a brief dip in the 1980s.\n\nIn 1920, washing machines were the most prevalent appliance, with 40% of households possessing one, compared with 30% for vacuum cleaners, while refrigerators were virtually absent. By 1940, ownership of washing machines and refrigerators had climbed to about 60% and 55% respectively, and half of all households owned a vacuum cleaner. Refrigerator ownership surged to 90% in 1960 and reached a full 100% by 1980, a level that remained unchanged through 2000 and 2019. Vacuum‑cleaner ownership followed a similar upward trajectory, reaching universal ownership in 2000. Washing‑machine ownership, however, rose to 70% in 1960, fell slightly to 65% in 1980, and then recovered to roughly 75% by 2019.\n\nCorrespondingly, the average weekly housework time dropped from 50 hours in 1920 to 35 hours in 1940, then to just 20 hours in 1960. The figure continued to fall to 15 hours in 1980, stayed steady at 15 hours in 2000, and finally decreased to only 10 hours per week in 2019. This clear inverse relationship illustrates how the diffusion of household appliances has dramatically reduced the labour required for domestic chores over the past century.",
+      "practical_advice": [
+        "Always repeat the relevant unit (e.g., ‘hours’) after each numerical datum to avoid ambiguity.",
+        "Hyphenate compound nouns such as ‘washing‑machine’ when they appear before a noun.",
+        "Use precise time references instead of vague phrases like ‘at one point’.",
+        "When stating that a value stays the same over several years, explicitly mention the later years (e.g., ‘remained at 100% through 2000 and 2019’).",
+        "Vary your linking expressions (e.g., ‘in contrast’, ‘simultaneously’) to demonstrate a wide range of cohesive devices."
+      ]
+    },
+    "stage2_model": "gpt-oss:120b",
+    "stage2_provider": "Ollama Cloud"
+  },
+  "modal_evaluation": "IELTS Writing Task 1 Evaluation\n\nTask Response Score: 9.0\nTask Response Feedback: The report provides a comprehensive and accurate summary of the main features of the charts, highlighting the changes in ownership of electrical appliances and the amount of time spent on housework over the specified period. The comparisons between the different appliances and the trends in housework hours are well-presented.\n\nCoherence and Cohesion Score: 9.0\nCoherence and Cohesion Feedback: The report is well-structured with clear paragraphing and a logical flow of information. The use of cohesive devices is effective, ensuring a smooth transition between ideas and supporting the overall coherence of the report.\n\nLexical Resource Score: 9.0\nLexical Resource Feedback: A wide range of vocabulary is used accurately and appropriately to describe the data presented in the charts. The report demonstrates a sophisticated control of lexical features, contributing to the clarity and precision of the description.\n\nGrammatical Range and Accuracy Score: 9.0\nGrammatical Range and Accuracy Feedback: The report exhibits a wide range of grammatical structures used with flexibility and control. Punctuation and grammar are consistently accurate, enhancing the overall clarity and coherence of the report.\n\nFinal Band Score:",
+  "detailed_report": {
+    "report_title": "IELTS Writing Task 1 Detailed Report",
+    "task_type": "Academic Writing Task 1",
+    "topic": "The charts illustrate changes in the proportion of households owning three electrical appliances (washing machines, refrigerators and vacuum cleaners) and the amount of time spent on housework in households in one country between 1920 and 2019.",
+    "simple_explanation": {
+      "task_response": "You need to describe the main trends shown in the graphs, give accurate figures, and make relevant comparisons. Ensure you cover all key data points and do not add information that isn’t in the chart.",
+      "coherence_and_cohesion": "Your essay should be organised into clear paragraphs: an introduction, an overview of the main trends, and detailed paragraphs for each graph. Use linking words (e.g., ‘by contrast’, ‘meanwhile’, ‘overall’) to guide the reader.",
+      "lexical_resource": "Use a range of vocabulary to talk about increase, decrease, reach, peak, etc. Avoid repeating the same words; vary your expressions (e.g., ‘almost universal’, ‘nearly all households’).",
+      "grammatical_range_and_accuracy": "Show different sentence structures – simple, compound and complex. Pay attention to noun‑verb agreement, correct use of articles, and hyphenation of compound nouns like ‘washing‑machine’. Include all necessary units (e.g., ‘hours’)."
+    },
+    "corrected_essay": "The charts illustrate changes in the proportion of households owning three electrical appliances—washing machines, refrigerators and vacuum cleaners—in one country between 1920 and 2019, as well as the average amount of time spent on housework per household per week.\n\nOverall, ownership of all three appliances increased considerably over the period. Refrigerators and vacuum cleaners eventually became almost universal, while washing‑machine ownership experienced a slight decline at one point. Meanwhile, the number of hours devoted to housework fell dramatically.\n\nIn 1920, washing machines were the most common appliance, being owned by 40% of households, compared with 30% for vacuum cleaners, while refrigerators were virtually nonexistent. By 1940, the figures for washing machines and refrigerators had risen to around 60% and 55% respectively, whereas half of all households owned a vacuum cleaner. Refrigerator ownership then climbed sharply to 90% in 1960 and reached 100% by 1980. Vacuum cleaners followed a similar upward trend, reaching full ownership in 2000. By contrast, washing‑machine ownership rose to 70% in 1960, dipped slightly to 65% in 1980, and subsequently recovered to approximately 75% in 2019.\n\nAt the same time, weekly housework hours decreased steadily from 50 hours in 1920 to 35 in 1940 and just 20 hours in 1960. The figure then fell to 15 hours in 1980, remained unchanged in 2000, and finally declined to only 10 hours per week in 2019.",
+    "sentence_analysis": [
+      {
+        "sentence_number": 1,
+        "original_sentence": "The charts illustrate changes in the proportion of households owning three electrical appliances—washing machines, refrigerators and vacuum cleaners—in one country between 1920 and 2019, as well as the average amount of time spent on housework per household each week.",
+        "status": "problematic",
+        "problems": [
+          "redundant phrase ‘per household each week’",
+          "missing hyphen in ‘washing‑machines’ (optional)"
+        ],
+        "correction": "The charts illustrate changes in the proportion of households owning three electrical appliances—washing machines, refrigerators and vacuum cleaners—in one country between 1920 and 2019, as well as the average amount of time spent on housework per household per week.",
+        "why_better": "Removes redundancy (each week = per week) and improves precision; the hyphenated form is optional but makes the compound adjective clearer."
+      },
+      {
+        "sentence_number": 2,
+        "original_sentence": "Overall, ownership of all three appliances increased considerably over the period.",
+        "status": "good",
+        "problems": [],
+        "correction": "",
+        "why_better": ""
+      },
+      {
+        "sentence_number": 3,
+        "original_sentence": "Refrigerators and vacuum cleaners eventually became almost universal, while washing machines experienced a slight decline at one point.",
+        "status": "good",
+        "problems": [],
+        "correction": "",
+        "why_better": ""
+      },
+      {
+        "sentence_number": 4,
+        "original_sentence": "Meanwhile, the number of hours devoted to housework fell dramatically.",
+        "status": "good",
+        "problems": [],
+        "correction": "",
+        "why_better": ""
+      },
+      {
+        "sentence_number": 5,
+        "original_sentence": "In 1920, washing machines were the most common appliance, being owned by 40% of households, compared with 30% for vacuum cleaners, while refrigerators were virtually nonexistent.",
+        "status": "good",
+        "problems": [],
+        "correction": "",
+        "why_better": ""
+      },
+      {
+        "sentence_number": 6,
+        "original_sentence": "By 1940, the figures for washing machines and refrigerators had risen to around 60% and 55% respectively, whereas half of households owned a vacuum cleaner.",
+        "status": "problematic",
+        "problems": [
+          "‘half of households’ is less idiomatic than ‘half of all households’"
+        ],
+        "correction": "By 1940, the figures for washing machines and refrigerators had risen to around 60% and 55% respectively, whereas half of all households owned a vacuum cleaner.",
+        "why_better": "Adds the word ‘all’ for a more natural, precise expression."
+      },
+      {
+        "sentence_number": 7,
+        "original_sentence": "Refrigerator ownership then climbed sharply to 90% in 1960 and reached 100% by 1980.",
+        "status": "good",
+        "problems": [],
+        "correction": "",
+        "why_better": ""
+      },
+      {
+        "sentence_number": 8,
+        "original_sentence": "Vacuum cleaners followed a similar upward trend, reaching full ownership in 2000.",
+        "status": "good",
+        "problems": [],
+        "correction": "",
+        "why_better": ""
+      },
+      {
+        "sentence_number": 9,
+        "original_sentence": "By contrast, washing-machine ownership rose to 70% in 1960, dipped slightly to 65% in 1980, and subsequently recovered to approximately 75% in 2019.",
+        "status": "problematic",
+        "problems": [
+          "missing hyphen in ‘washing‑machine’"
+        ],
+        "correction": "By contrast, washing‑machine ownership rose to 70% in 1960, dipped slightly to 65% in 1980, and subsequently recovered to approximately 75% in 2019.",
+        "why_better": "Hyphenates the compound noun correctly, improving readability."
+      },
+      {
+        "sentence_number": 10,
+        "original_sentence": "At the same time, weekly housework hours decreased steadily from 50 hours in 1920 to 35 in 1940 and just 20 in 1960.",
+        "status": "problematic",
+        "problems": [
+          "missing unit ‘hours’ after ‘20’"
+        ],
+        "correction": "At the same time, weekly housework hours decreased steadily from 50 hours in 1920 to 35 hours in 1940 and just 20 hours in 1960.",
+        "why_better": "Ensures the unit is repeated for clarity and consistency."
+      },
+      {
+        "sentence_number": 11,
+        "original_sentence": "The figure then fell to 15 hours in 1980, remained unchanged in 2000, and finally declined to only 10 hours per week in 2019.",
+        "status": "good",
+        "problems": [],
+        "correction": "",
+        "why_better": ""
+      }
+    ],
+    "mistakes_by_category": {
+      "task_response": [
+        {
+          "quoted_text": "Refrigerator ownership then climbed sharply to 90% in 1960 and reached 100% by 1980.",
+          "problem": "The essay does not state explicitly that refrigerator ownership stayed at 100% in 2000 and 2019.",
+          "fix": "Add a brief clause such as ‘and remained at 100% through 2000 and 2019.’"
+        }
+      ],
+      "coherence_and_cohesion": [],
+      "lexical_resource": [
+        {
+          "quoted_text": "fell dramatically",
+          "problem": "‘Dramatically’ is acceptable but could be replaced with a more precise adverb like ‘significantly’ to avoid repetition of ‘dramatically’ elsewhere.",
+          "fix": "Use ‘significantly’ or ‘sharply’ for variety."
+        }
+      ],
+      "grammatical_range_and_accuracy": [
+        {
+          "quoted_text": "at one point",
+          "problem": "Vague expression; could be more specific (e.g., ‘in 1980’).",
+          "fix": "Replace with ‘in 1980’ for clarity."
+        },
+        {
+          "quoted_text": "washing-machine ownership",
+          "problem": "Missing hyphen.",
+          "fix": "Use ‘washing‑machine ownership’."
+        },
+        {
+          "quoted_text": "just 20 in 1960",
+          "problem": "Missing unit ‘hours’ after ‘20’.",
+          "fix": "Write ‘just 20 hours in 1960’."
+        },
+        {
+          "quoted_text": "half of households",
+          "problem": "Less idiomatic.",
+          "fix": "Write ‘half of all households’."
+        }
+      ]
+    },
+    "biggest_score_reducing_mistakes": [
+      {
+        "mistake": "Missing unit after ‘20’ (sentence 10)",
+        "why_it_hurt": "Omission of the unit can lead to ambiguity and may be marked as a grammatical inaccuracy, which could lower the Grammatical Range and Accuracy score if it were more frequent."
+      }
+    ],
+    "improved_full_essay": "The given line graphs compare the percentage of households that owned washing machines, refrigerators and vacuum cleaners with the average weekly time spent on housework in one country from 1920 to 2019.\n\nOverall, ownership of all three appliances rose markedly over the 99‑year period, while the amount of time devoted to housework fell sharply. By the end of the period, refrigerators and vacuum cleaners were owned by virtually every household, whereas washing‑machine ownership increased more gradually, experiencing a brief dip in the 1980s.\n\nIn 1920, washing machines were the most prevalent appliance, with 40% of households possessing one, compared with 30% for vacuum cleaners, while refrigerators were virtually absent. By 1940, ownership of washing machines and refrigerators had climbed to about 60% and 55% respectively, and half of all households owned a vacuum cleaner. Refrigerator ownership surged to 90% in 1960 and reached a full 100% by 1980, a level that remained unchanged through 2000 and 2019. Vacuum‑cleaner ownership followed a similar upward trajectory, reaching universal ownership in 2000. Washing‑machine ownership, however, rose to 70% in 1960, fell slightly to 65% in 1980, and then recovered to roughly 75% by 2019.\n\nCorrespondingly, the average weekly housework time dropped from 50 hours in 1920 to 35 hours in 1940, then to just 20 hours in 1960. The figure continued to fall to 15 hours in 1980, stayed steady at 15 hours in 2000, and finally decreased to only 10 hours per week in 2019. This clear inverse relationship illustrates how the diffusion of household appliances has dramatically reduced the labour required for domestic chores over the past century.",
+    "practical_advice": [
+      "Always repeat the relevant unit (e.g., ‘hours’) after each numerical datum to avoid ambiguity.",
+      "Hyphenate compound nouns such as ‘washing‑machine’ when they appear before a noun.",
+      "Use precise time references instead of vague phrases like ‘at one point’.",
+      "When stating that a value stays the same over several years, explicitly mention the later years (e.g., ‘remained at 100% through 2000 and 2019’).",
+      "Vary your linking expressions (e.g., ‘in contrast’, ‘simultaneously’) to demonstrate a wide range of cohesive devices."
+    ]
+  },
+  "stage2_error": "Stage 2 completed on Modal/Ollama Cloud, but the local JSON/Word report could not be saved: ValueError: Modal evaluation does not match the required IELTS Task 1 format. Stage 2 was not started and no scores were changed."
+}
