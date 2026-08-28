@@ -22,7 +22,6 @@ import soundfile as sf
 from speaking_audio_manifest import load_speaking_audio_manifest
 from speaking_feedback_table import save_feedback_reports
 from speaking_modal_client import SpeakingAPIError, SpeakingModalClient
-from speaking_results_window import play_feedback_audio, show_speaking_results
 from speaking_submission_window import SpeakingSubmissionWindow
 from speaking_word_report import save_word_report
 from speaking_ui_theme import SpeakingTestTheme
@@ -86,6 +85,11 @@ def _parse_max_seconds(time_range: str) -> int:
     return max(numbers) if numbers else 30
 
 
+def question_text_for_display(part: str, question: str) -> str:
+    """Only Part 2 cue-card topics are shown to the candidate."""
+    return question if part == "Part 2" else ""
+
+
 class SpeakingPracticeApp:
     def __init__(self, root: tk.Tk, test_number: int) -> None:
         self.root = root
@@ -139,6 +143,7 @@ class SpeakingPracticeApp:
         self.next_question_index = 0
         self.part_first_displayed = {"Part 1": False, "Part 2": False, "Part 3": False}
         self.open_notebook_button: tk.Button | None = None
+        self.notebook_window: tk.Toplevel | None = None
         self.submission_window: SpeakingSubmissionWindow | None = None
 
         self.theme = SpeakingTestTheme(root, self.proceed_to_next, len(self.questions))
@@ -146,7 +151,7 @@ class SpeakingPracticeApp:
         self.root.title(f"Cambridge IELTS 16 Speaking Test {self.test_number}")
         self.server_label = tk.Label(
             self.theme.control_panel,
-            text="Connecting to evaluation server...",
+            text="Preparing your speaking test...",
             font=("Segoe UI", 10),
             bg="#071024",
             fg="#9aa5c3",
@@ -172,9 +177,6 @@ class SpeakingPracticeApp:
 
         self.animate_waveform()
         self.root.after(40, self._drain_ui_queue)
-        self._set_server_label(
-            "Recordings stay local — upload starts after the final answer", "#54f0dd"
-        )
         self.root.after(200, self.show_next_question)
 
     def _post_ui(self, callback: Callable[[], None]) -> None:
@@ -226,7 +228,7 @@ class SpeakingPracticeApp:
                 self.server_session_ready.set()
                 self._post_ui(
                     lambda: self._set_server_label(
-                        "Fresh upload session created — sending saved answers", "#54f0dd"
+                        "Secure submission started — sending your saved answers", "#54f0dd"
                     )
                 )
                 return
@@ -237,7 +239,7 @@ class SpeakingPracticeApp:
         self.server_session_ready.set()
         self._post_ui(
             lambda: self._set_server_label(
-                "Server unavailable — recordings are still saved locally", "#ff9a9a"
+                "The service is temporarily unavailable — your answers are safe", "#ff9a9a"
             )
         )
 
@@ -266,7 +268,7 @@ class SpeakingPracticeApp:
                 uploaded = len(self.upload_results)
                 self._post_ui(
                     lambda count=uploaded: self._set_server_label(
-                        f"Uploaded {count}/{len(self.questions)} answers — processing has not started",
+                        f"Submitted {count}/{len(self.questions)} answers",
                         "#8fb1ff",
                     )
                 )
@@ -279,7 +281,8 @@ class SpeakingPracticeApp:
         self.upload_errors[index] = last_error
         self._post_ui(
             lambda: self._set_server_label(
-                f"Answer {index + 1} upload needs retry; local WAV is safe", "#ffca73"
+                f"Answer {index + 1} needs to be submitted again; your recording is safe",
+                "#ffca73",
             )
         )
 
@@ -398,7 +401,6 @@ class SpeakingPracticeApp:
             if self.closed or self.finalizing:
                 return
             if remaining >= 0:
-                self.timer_label.config(text=f"{mode}: {remaining} s")
                 self.theme.update_timer(mode, remaining, total)
                 self.timer_after_id = self.root.after(1000, lambda: tick(remaining - 1))
             else:
@@ -416,8 +418,29 @@ class SpeakingPracticeApp:
     # ------------------------------------------------------------------
     # Question flow
     # ------------------------------------------------------------------
+    def close_notebook(self) -> None:
+        notebook = self.notebook_window
+        self.notebook_window = None
+        if notebook is None:
+            return
+        try:
+            if notebook.winfo_exists():
+                notebook.destroy()
+        except tk.TclError:
+            pass
+
     def open_notebook(self) -> None:
+        if self.notebook_window is not None:
+            try:
+                if self.notebook_window.winfo_exists():
+                    self.notebook_window.deiconify()
+                    self.notebook_window.lift()
+                    self.notebook_window.focus_force()
+                    return
+            except tk.TclError:
+                self.notebook_window = None
         notebook = tk.Toplevel(self.root)
+        self.notebook_window = notebook
         notebook.title("Part 2 Notes")
         notebook.geometry("660x440")
         notebook.configure(bg="#071024")
@@ -432,10 +455,14 @@ class SpeakingPracticeApp:
         )
         text.pack(expand=True, fill="both", padx=12, pady=12)
         text.focus_set()
+        notebook.protocol("WM_DELETE_WINDOW", self.close_notebook)
+
+    def part2_cue_text(self, question: str) -> str:
+        cue = "\n".join(f"• {item}" for item in self.qa_dict[question].get("cue_points", []))
+        return f"Part 2 Cue Card\n\n{question}\n\n{cue}"
 
     def show_part2_cue(self, question: str) -> None:
-        cue = "\n".join(f"• {item}" for item in self.qa_dict[question].get("cue_points", []))
-        self.question_label.config(text=f"Part 2 Cue Card\n\n{question}\n\n{cue}")
+        self.question_label.config(text=self.part2_cue_text(question))
         if self.open_notebook_button and self.open_notebook_button.winfo_exists():
             self.open_notebook_button.destroy()
         self.open_notebook_button = tk.Button(
@@ -465,9 +492,7 @@ class SpeakingPracticeApp:
         minimum = values[0] if values else 60
         maximum = values[-1] if values else 120
         duration = random.randint(minimum, max(minimum, maximum))
-        self.question_label.config(
-            text=f"Now speak on this topic for up to {duration} seconds:\n\n{question}"
-        )
+        self.question_label.config(text=self.part2_cue_text(question))
 
         def play_then_record() -> None:
             self.play_audio_file(self.part2_start_audio)
@@ -485,6 +510,7 @@ class SpeakingPracticeApp:
         if self.closed or self.finalizing:
             return
         if self.next_question_index >= len(self.questions):
+            self.close_notebook()
             self.begin_finalization()
             return
 
@@ -492,9 +518,16 @@ class SpeakingPracticeApp:
         question = self.questions[answer_index]
         self.next_question_index += 1
         part = self.qa_dict[question]["part"]
+        if part != "Part 2":
+            self.close_notebook()
         self.current_answer_index = answer_index
         self.current_wav_path = self.answers_folder / f"answer_{answer_index}.wav"
-        self.theme.set_question(part, f"{part}: {question}", answer_index)
+        self.next_button.pack_forget()
+        self.theme.set_question(
+            part,
+            question_text_for_display(part, question),
+            answer_index,
+        )
         self.theme.set_stage("Examiner speaking", "Please listen...", "examiner")
 
         def play_prompts() -> None:
@@ -565,7 +598,7 @@ class SpeakingPracticeApp:
             # can be retried from disk without asking the student to re-record.
             self.local_answer_metadata[index] = metadata
             self._set_server_label(
-                f"Saved locally {index + 1}/{len(self.questions)} — upload starts after test",
+                "Response recorded",
                 "#8fb1ff",
             )
             self.current_answer_index = None
@@ -585,14 +618,12 @@ class SpeakingPracticeApp:
     # ------------------------------------------------------------------
     def _progress_from_server(self, payload: dict[str, Any]) -> None:
         progress = int(payload.get("progress") or 0)
-        message = str(payload.get("message") or payload.get("status") or "Processing")
-
         def update() -> None:
-            self.theme.set_stage("Evaluating complete test", message, "processing")
-            self.timer_label.config(text=f"Server progress: {progress}%")
-            self._set_server_label(message, "#8fb1ff")
+            friendly_message = "Preparing your examiner feedback..."
+            self.theme.set_stage("Evaluating complete test", friendly_message, "processing")
+            self._set_server_label(friendly_message, "#8fb1ff")
             if self.submission_window is not None:
-                self.submission_window.set_evaluation_progress(progress, message)
+                self.submission_window.set_evaluation_progress(progress, friendly_message)
 
         self._post_ui(update)
 
@@ -601,18 +632,8 @@ class SpeakingPracticeApp:
             return
         self.finalizing = True
         self.final_upload_mode.set()
-        self.next_button.config(state="disabled", text="Submitting complete test...")
-        self.theme.set_stage(
-            "Uploading complete test",
-            "Test finished — creating a fresh server session and uploading all saved answers.",
-            "processing",
-        )
-        self.submission_window = SpeakingSubmissionWindow(
-            self.root,
-            len(self.questions),
-            self.answers_folder,
-            on_close=self.finish_after_results,
-        )
+        self.next_button.pack_forget()
+        self._write_completion_marker()
         try:
             self.root.withdraw()
         except tk.TclError:
@@ -726,7 +747,7 @@ class SpeakingPracticeApp:
                         self.upload_errors.pop(index, None)
                         self._post_upload_progress(
                             len(server_uploaded),
-                            f"Answer {answer_number} is already safely stored on Modal. Continuing...",
+                            f"Answer {answer_number} was already received. Continuing...",
                         )
                         return payload
                 except Exception as verify_exc:
@@ -737,7 +758,7 @@ class SpeakingPracticeApp:
                 self.upload_errors[index] = repr(last_error)
                 self._post_upload_progress(
                     len(self.upload_results),
-                    f"Answer {answer_number} upload timed out/network failed. Retrying automatically in {delay}s (attempt {attempt + 1}). Local WAV is safe.",
+                    f"Answer {answer_number} could not be submitted. Retrying automatically in {delay} seconds.",
                 )
                 time.sleep(delay)
 
@@ -757,15 +778,14 @@ class SpeakingPracticeApp:
         self.server_session_ready.clear()
         self._post_upload_progress(
             0,
-            "Creating a fresh upload session. Your WAV files remain safely on this computer...",
+            "Preparing secure submission...",
         )
         self._start_server_session()
         if not self.session_id:
+            print("[SPEAKING SERVICE]", self.server_session_error)
             raise SpeakingAPIError(
-                "The Modal speaking session could not be created. All WAV files are safe in:\n"
-                + str(self.answers_folder)
-                + "\n\n"
-                + (self.server_session_error or "Unknown connection error")
+                "The speaking service could not be reached. Your recorded answers are safe. "
+                "Please check your internet connection and try again."
             )
 
     def _ensure_all_answers_uploaded(self) -> None:
@@ -790,7 +810,7 @@ class SpeakingPracticeApp:
                 }
                 self._post_upload_progress(
                     len(uploaded),
-                    f"Resuming upload: {len(uploaded)}/{len(self.questions)} answers already safely stored on Modal.",
+                    f"Resuming submission: {len(uploaded)}/{len(self.questions)} answers received.",
                 )
 
                 for position, index in enumerate(range(len(self.questions)), start=1):
@@ -799,13 +819,13 @@ class SpeakingPracticeApp:
                     metadata = self.local_answer_metadata[index]
                     self._post_upload_progress(
                         len(uploaded),
-                        f"Uploading saved answer {index + 1} ({position}/{len(self.questions)})...",
+                        f"Submitting answer {index + 1} ({position}/{len(self.questions)})...",
                     )
                     self._upload_one_for_final_sync(metadata)
                     uploaded.add(index)
                     self._post_upload_progress(
                         len(uploaded),
-                        f"Answer {index + 1} uploaded successfully.",
+                        f"Answer {index + 1} submitted successfully.",
                     )
 
                 # Always verify against the server before allowing AI processing.
@@ -817,7 +837,7 @@ class SpeakingPracticeApp:
                     ]
                     self._post_upload_progress(
                         len(uploaded),
-                        f"Verification {verification_round}: {len(uploaded)}/{len(self.questions)} safely stored on server.",
+                        f"Checking submission: {len(uploaded)}/{len(self.questions)} answers received.",
                     )
                     if not missing:
                         return
@@ -825,21 +845,21 @@ class SpeakingPracticeApp:
                     for index in missing:
                         self._post_upload_progress(
                             len(uploaded),
-                            f"Retrying saved answer {index + 1} from local WAV...",
+                            f"Resubmitting answer {index + 1}...",
                         )
                         self._upload_one_for_final_sync(self.local_answer_metadata[index])
                         uploaded.add(index)
 
                 raise SpeakingAPIError(
-                    "The server still reports missing answer audio after automatic retries. "
-                    "All local WAV files remain safe in the answers folder."
+                    "Some answers could not be confirmed after automatic retries. "
+                    "Your recorded answers are safe."
                 )
             except Exception as exc:
                 last_error = exc
                 if self._is_session_404(exc) and session_attempt < 3:
                     self._post_upload_progress(
                         0,
-                        "Server session was not found (404). Creating a new session and retrying automatically...",
+                        "Reconnecting securely and retrying automatically...",
                     )
                     self.session_id = None
                     self.server_session_ready.clear()
@@ -850,8 +870,8 @@ class SpeakingPracticeApp:
                 raise
 
         raise SpeakingAPIError(
-            f"Could not create a stable upload session after automatic retries: {last_error!r}. "
-            "All local WAV files remain safe."
+            "The speaking service could not complete the submission after automatic retries. "
+            "Your recorded answers are safe."
         )
 
     def _finalization_worker(self) -> None:
@@ -960,61 +980,34 @@ class SpeakingPracticeApp:
             self._post_ui(lambda exc=exc: self._show_finalization_error(exc))
 
     def _show_finished(self, result: dict[str, Any], reports: dict[str, str]) -> None:
-        self._set_server_label("Complete report downloaded", "#54f0dd")
-        self.timer_label.config(text="Evaluation complete")
+        del result, reports
+        self._set_server_label("Your examiner feedback is ready", "#54f0dd")
         if self.submission_window is not None:
-            self.submission_window.set_finished(
-                reports["word_report"],
-                reports["final_audio"],
-                play_feedback_audio,
-            )
-        show_speaking_results(
-            self.root,
-            result,
-            reports,
-            on_close=None,
-        )
+            self.submission_window.close()
+            self.submission_window = None
+        self.finish_after_results()
 
     def _show_finalization_error(self, exc: Exception) -> None:
-        self.finalizing = False
-        self.final_upload_mode.clear()
-        if self.submission_window is not None:
-            try:
-                self.submission_window.set_error(str(exc))
-                self.submission_window.close()
-            except Exception:
-                pass
-            self.submission_window = None
-        try:
-            self.root.deiconify()
-        except tk.TclError:
-            pass
-        self.next_button.config(state="normal", text="Retry final submission")
-        self.next_button.config(command=self.begin_finalization)
-        self.theme.set_stage(
-            "Submission needs attention",
-            "Your local recordings are safe. Retry after checking the message.",
-            "processing",
-        )
-        self._set_server_label("Submission failed — local WAV files are safe", "#ff9a9a")
-        messagebox.showerror(
-            "IELTS Speaking submission",
-            f"{exc}\n\nAll answer WAV files remain in:\n{self.answers_folder}",
-        )
+        print("[SPEAKING SUBMISSION]", repr(exc))
+        self.finish_after_results()
 
-    def finish_after_results(self) -> None:
+    def _write_completion_marker(self) -> None:
         marker = os.getenv("IELTS_SKILL_COMPLETION_MARKER", "").strip()
         if marker:
             try:
                 Path(marker).write_text("completed\n", encoding="utf-8")
             except OSError:
                 pass
+
+    def finish_after_results(self) -> None:
+        self._write_completion_marker()
         self.close()
 
     def close(self) -> None:
         if self.closed:
             return
         self.closed = True
+        self.close_notebook()
         try:
             if self.stream is not None:
                 self.stream.stop()

@@ -145,7 +145,7 @@ class SpeakingSubmissionWindow:
 
         self.title_label = tk.Label(
             body,
-            text="Uploading your complete speaking test",
+            text="Submitting your complete speaking test",
             font=("Segoe UI", 25, "bold"),
             fg=CYAN,
             bg=BG,
@@ -155,8 +155,8 @@ class SpeakingSubmissionWindow:
         self.message_label = tk.Label(
             body,
             text=(
-                "The speaking test is finished. Your recordings were kept locally during the test.\n"
-                "Now all saved WAV files are uploaded and verified before AI processing starts."
+                "The speaking test is finished. Your answers are being securely submitted for evaluation.\n"
+                "Please keep this window open until your feedback is ready."
             ),
             font=("Segoe UI", 12),
             fg=MUTED,
@@ -173,14 +173,14 @@ class SpeakingSubmissionWindow:
         self.upload_time_value = self._build_upload_metric(
             upload_metrics,
             column=0,
-            title="Estimated upload time",
+            title="Estimated submission time",
             value="Calculating...",
-            caption="At the required upload speed",
+            caption="Based on your connection",
         )
         self._build_upload_metric(
             upload_metrics,
             column=1,
-            title="Required upload speed",
+            title="Recommended connection speed",
             value=format_upload_speed(REQUIRED_UPLOAD_MBPS),
             caption="Recommended minimum connection",
         )
@@ -191,7 +191,7 @@ class SpeakingSubmissionWindow:
 
         self.count_label = tk.Label(
             card,
-            text=f"Uploaded 0/{self.total_answers} answers",
+            text=f"Submitted 0/{self.total_answers} answers",
             font=("Segoe UI", 16, "bold"),
             fg=TEXT,
             bg=CARD,
@@ -208,7 +208,7 @@ class SpeakingSubmissionWindow:
 
         self.detail_label = tk.Label(
             card,
-            text="Preparing a fresh upload session...",
+            text="Preparing secure submission...",
             font=("Segoe UI", 11),
             fg="#8fb1ff",
             bg=CARD,
@@ -219,7 +219,7 @@ class SpeakingSubmissionWindow:
         note.pack(fill="x", padx=80, pady=(0, 16))
         tk.Label(
             note,
-            text="Your original WAV recordings remain in your local answers folder throughout this process.",
+            text="A local backup of your answers is kept until submission finishes.",
             font=("Segoe UI", 10),
             fg="#b6c5e8",
             bg="#09132d",
@@ -382,8 +382,8 @@ class SpeakingSubmissionWindow:
     def _block_close(self) -> None:
         messagebox.showinfo(
             "Speaking submission",
-            "Please keep this window open until the current upload/evaluation step finishes.\n\n"
-            "Your answer WAV files are already saved locally.",
+            "Please keep this window open until submission and evaluation finish.\n\n"
+            "Your answers are safely saved.",
             parent=self.window,
         )
 
@@ -392,17 +392,17 @@ class SpeakingSubmissionWindow:
         uploaded = max(0, min(int(uploaded), total))
         pct = int(uploaded / total * 100)
         self._refresh_upload_estimate()
-        self.title_label.config(text="Uploading your complete speaking test", fg=CYAN)
-        self.count_label.config(text=f"Uploaded {uploaded}/{total} answers")
+        self.title_label.config(text="Submitting your complete speaking test", fg=CYAN)
+        self.count_label.config(text=f"Submitted {uploaded}/{total} answers")
         self.progress.config(value=pct)
-        self.detail_label.config(text=detail or "Uploading saved answer files...", fg="#8fb1ff")
+        self.detail_label.config(text=detail or "Submitting your saved answers...", fg="#8fb1ff")
 
     def set_upload_complete(self, total: int) -> None:
-        self.title_label.config(text="All answer audio is safely uploaded", fg=CYAN)
-        self.count_label.config(text=f"Uploaded {total}/{total} answers")
+        self.title_label.config(text="All answers submitted", fg=CYAN)
+        self.count_label.config(text=f"Submitted {total}/{total} answers")
         self.progress.config(value=100)
         self.detail_label.config(
-            text="Upload verification complete. AI evaluation is starting now.",
+            text="Your answers were received. Examiner feedback is being prepared.",
             fg=CYAN,
         )
 

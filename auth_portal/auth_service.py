@@ -26,7 +26,7 @@ EMAIL_VERIFICATION_CODE_DIGITS = 6
 EMAIL_VERIFICATION_ATTEMPT_LIMIT = 5
 CAMBRIDGE_BOOK_NUMBER = 16
 TEST_NUMBERS = (1, 2, 3, 4)
-SKILLS = ("listening", "reading", "writing", "speaking")
+SKILLS = ("speaking", "listening", "reading", "writing")
 SESSION_TTL_HOURS = 24
 DESKTOP_LOGIN_REQUEST_TTL_MINUTES = 10
 PASSWORD_ITERATIONS = 260_000
@@ -1239,6 +1239,13 @@ def get_skill_start_status(
         return {
             "allowed": False,
             "reason": f"{normalized_skill.title()} for Test {test_number} has already been completed and cannot be retaken.",
+            "progress": progress,
+        }
+    available_skill = next(iter(test_status["remaining_skills"]), None)
+    if normalized_skill != available_skill:
+        return {
+            "allowed": False,
+            "reason": f"{normalized_skill.title()} is not available.",
             "progress": progress,
         }
     return {

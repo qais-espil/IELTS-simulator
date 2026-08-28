@@ -3,13 +3,23 @@ from types import SimpleNamespace
 import os
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import ielts_cambridge_16_app as desktop_app
 from auth_portal import build_desktop_exe
 
 
 class DesktopPackagingTests(unittest.TestCase):
+    def test_old_speaking_files_do_not_mark_a_reset_attempt_report_ready(self):
+        app = desktop_app.Cambridge16DesktopApp.__new__(desktop_app.Cambridge16DesktopApp)
+        app._report_files = Mock(return_value=[Path("old-report.docx")])
+
+        states = app._report_states(
+            {"test_number": 1, "completed_skills": []}
+        )
+
+        self.assertEqual(states["speaking"], "awaiting")
+
     def test_speaking_paths_and_build_inputs_use_the_word_report_pipeline(self):
         for test_number, test in desktop_app.TESTS.items():
             self.assertEqual(test["speaking"].parent, desktop_app.SPEAKING_DIR)
@@ -133,12 +143,43 @@ class DesktopPackagingTests(unittest.TestCase):
     def test_main_without_embedded_session_shows_download_message(self):
         with patch("ielts_cambridge_16_app.speaking_child_exit_code", return_value=None):
             with patch("ielts_cambridge_16_app.embedded_session_account", return_value=None):
-                with patch("ielts_cambridge_16_app.show_download_again_message") as show_message:
-                    with patch("ielts_cambridge_16_app.Cambridge16DesktopApp") as app_class:
-                        self.assertEqual(desktop_app.main(), 0)
+                with patch("ielts_cambridge_16_app.local_development_account", return_value=None):
+                    with patch("ielts_cambridge_16_app.show_download_again_message") as show_message:
+                        with patch("ielts_cambridge_16_app.Cambridge16DesktopApp") as app_class:
+                            self.assertEqual(desktop_app.main(), 0)
 
         show_message.assert_called_once()
         app_class.assert_not_called()
+
+    def test_main_uses_local_development_account(self):
+        account = {"user_id": 1, "email": "local.development@gmail.com"}
+        app = Mock()
+        with patch("ielts_cambridge_16_app.speaking_child_exit_code", return_value=None):
+            with patch("ielts_cambridge_16_app.embedded_session_account", return_value=None):
+                with patch(
+                    "ielts_cambridge_16_app.local_development_account",
+                    return_value=account,
+                ):
+                    with patch(
+                        "ielts_cambridge_16_app.Cambridge16DesktopApp",
+                        return_value=app,
+                    ) as app_class:
+                        self.assertEqual(desktop_app.main(), 0)
+
+        app_class.assert_called_once_with(account)
+        app.mainloop.assert_called_once_with()
+
+    def test_local_development_account_is_disabled_for_frozen_app(self):
+        with patch.dict(
+            desktop_app.os.environ,
+            {"IELTS_AUTH_DISABLE_GATE": "1"},
+            clear=True,
+        ):
+            with patch.object(desktop_app.sys, "frozen", True, create=True):
+                with patch("ielts_cambridge_16_app.get_user_by_email") as get_user:
+                    self.assertIsNone(desktop_app.local_development_account())
+
+        get_user.assert_not_called()
 
     def test_embedded_session_account_uses_token_without_browser_prompt(self):
         payload = {
@@ -171,11 +212,10 @@ class DesktopPackagingTests(unittest.TestCase):
     def test_frozen_speaking_runner_relaunches_exe_child_mode(self):
         captured = {}
 
-        def fake_run(command, cwd, env, check):
+        def fake_popen(command, cwd, env):
             captured["command"] = command
             captured["cwd"] = cwd
             captured["env"] = env
-            captured["check"] = check
             Path(command[-1]).write_text("completed", encoding="utf-8")
             return SimpleNamespace(returncode=0)
 
@@ -183,10 +223,13 @@ class DesktopPackagingTests(unittest.TestCase):
             expected_executable = str(Path(tmpdir) / "IELTSCambridge16Desktop.exe")
             with patch.object(desktop_app.sys, "frozen", True, create=True):
                 with patch.object(desktop_app.sys, "executable", expected_executable):
-                    with patch("ielts_cambridge_16_app.subprocess.run", side_effect=fake_run):
+                    with patch("ielts_cambridge_16_app.subprocess.Popen", side_effect=fake_popen):
                         expected_answers_dir = desktop_app.get_answers_dir()
                         expected_working_dir = desktop_app.get_working_dir()
-                        self.assertEqual(desktop_app.run_speaking(1), {})
+                        self.assertEqual(
+                            desktop_app.run_speaking(1),
+                            {"report_status": "processing"},
+                        )
 
         command = captured["command"]
         self.assertEqual(command[0], expected_executable)
@@ -195,7 +238,6 @@ class DesktopPackagingTests(unittest.TestCase):
         self.assertIn("IELTS_AUTH_DISABLE_GATE", captured["env"])
         self.assertEqual(Path(captured["env"]["IELTS_ANSWERS_DIR"]), expected_answers_dir / "test1")
         self.assertEqual(Path(captured["cwd"]), expected_working_dir)
-        self.assertFalse(captured["check"])
 
     def test_speaking_child_uses_executable_answers_dir(self):
         with tempfile.TemporaryDirectory() as tmpdir:

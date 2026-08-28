@@ -992,6 +992,8 @@ class ListeningApp(tk.Tk):
         if self.remaining_seconds > 0:
             self.remaining_seconds -= 1
             self.timer_job = self.after(1000, self._tick)
+        else:
+            self._submit()
 
     def _play_part_audio(self, part):
         if part in self.started_audio_parts:
@@ -1067,7 +1069,7 @@ class ListeningApp(tk.Tk):
                 message += f"\n...and {len(details) - 18} more."
         else:
             message += "Perfect score."
-        messagebox.showinfo("Results", message)
+        return None
 
     def _is_correct(self, q, user, correct):
         for group in ORDERLESS_GROUPS:

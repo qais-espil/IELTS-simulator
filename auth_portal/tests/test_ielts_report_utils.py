@@ -19,6 +19,7 @@ from ielts_report_utils import (
     load_writing_task1_word_result,
     load_writing_task2_word_result,
     round_to_half,
+    round_to_whole,
     weighted_writing_band,
 )
 
@@ -231,6 +232,11 @@ class IeltsReportUtilsTests(unittest.TestCase):
         self.assertEqual(round_to_half(6.74), 6.5)
         self.assertEqual(round_to_half(6.75), 7.0)
         self.assertEqual(weighted_writing_band(6.0, 7.0), 6.5)
+
+    def test_individual_writing_task_bands_round_to_whole_numbers(self):
+        self.assertEqual(round_to_whole(5.4), 5)
+        self.assertEqual(round_to_whole(5.5), 6)
+        self.assertEqual(round_to_whole(6.5), 7)
 
 
 if __name__ == "__main__":

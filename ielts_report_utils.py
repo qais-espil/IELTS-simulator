@@ -63,6 +63,13 @@ def round_to_half(value: Any) -> float:
     return float(rounded)
 
 
+def round_to_whole(value: Any) -> int:
+    """Round an individual Writing task band to a whole number."""
+
+    number = _decimal_value(value, label="value")
+    return int(number.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
 def weighted_writing_band(task1_band: Any, task2_band: Any) -> float:
     """Return the IELTS Writing band with Task 2 weighted twice Task 1."""
 
@@ -397,7 +404,7 @@ def load_writing_result(writing_dir: Path) -> dict[str, Any]:
         task1 = _merge_writing_detail(task1_json, word_result)
         task1_band = float(word_result["band"])
         result["task1"] = task1
-        result["task1_band"] = task1_band
+        result["task1_band"] = round_to_whole(task1_band)
         reports["task1_word"] = task1_word.resolve()
         if task1_json.is_file():
             reports["task1_json"] = task1_json.resolve()
@@ -407,7 +414,7 @@ def load_writing_result(writing_dir: Path) -> dict[str, Any]:
         task2 = _merge_writing_detail(task2_json, word_result)
         task2_band = float(word_result["band"])
         result["task2"] = task2
-        result["task2_band"] = task2_band
+        result["task2_band"] = round_to_whole(task2_band)
         reports["task2_word"] = task2_word.resolve()
         if task2_json.is_file():
             reports["task2_json"] = task2_json.resolve()
@@ -439,5 +446,6 @@ __all__ = [
     "load_writing_task1_word_result",
     "load_writing_task2_word_result",
     "round_to_half",
+    "round_to_whole",
     "weighted_writing_band",
 ]

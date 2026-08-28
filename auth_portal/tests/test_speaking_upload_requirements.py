@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import inspect
 import sys
 import tempfile
 import types
@@ -111,6 +112,64 @@ class SpeakingUploadRequirementTests(unittest.TestCase):
             app.configured_sample_rate({"IELTS_SPEAKING_SAMPLE_RATE": "fast"})
         with self.assertRaises(ValueError):
             app.configured_sample_rate({"IELTS_SPEAKING_SAMPLE_RATE": "4000"})
+
+    def test_only_part_two_question_text_is_visible(self):
+        app = _load_speaking_app_for_config_test()
+        self.assertEqual(app.question_text_for_display("Part 1", "Where do you live?"), "")
+        self.assertEqual(
+            app.question_text_for_display("Part 2", "Describe a helpful person."),
+            "Describe a helpful person.",
+        )
+        self.assertEqual(app.question_text_for_display("Part 3", "Why do people help?"), "")
+
+    def test_notebook_is_closed_and_reference_is_cleared(self):
+        app_module = _load_speaking_app_for_config_test()
+        app = app_module.SpeakingPracticeApp.__new__(app_module.SpeakingPracticeApp)
+        notebook = Mock()
+        notebook.winfo_exists.return_value = True
+        app.notebook_window = notebook
+
+        app.close_notebook()
+
+        notebook.destroy.assert_called_once_with()
+        self.assertIsNone(app.notebook_window)
+
+    def test_customer_facing_labels_do_not_use_tts_or_skip_next(self):
+        dashboard_source = (ROOT_DIR / "ielts_cambridge_16_app.py").read_text(encoding="utf-8")
+        app_source = (SPEAKING_DIR / "speaking_app.py").read_text(encoding="utf-8")
+        theme_source = (SPEAKING_DIR / "speaking_ui_theme.py").read_text(encoding="utf-8")
+        results_source = (SPEAKING_DIR / "speaking_results_window.py").read_text(encoding="utf-8")
+        self.assertNotIn('text="Play TTS"', dashboard_source)
+        self.assertNotIn('text="Skip / Next"', theme_source)
+        self.assertNotIn('self._icon_button(tools, "?", "Help")', theme_source)
+        self.assertNotIn('self._icon_button(tools, "*", "Settings")', theme_source)
+        self.assertNotIn('f"Answer saved {index + 1}/{len(self.questions)}"', app_source)
+        self.assertIn('"Response recorded"', app_source)
+        self.assertIn('text="Listen to examiner feedback"', dashboard_source)
+        self.assertNotIn("self.timer_label.pack", theme_source)
+        self.assertIn('("summary", "Assessment summary")', results_source)
+        self.assertIn('("detailed", "Detailed assessment")', results_source)
+        self.assertIn('text="Speaking test results"', results_source)
+        self.assertNotIn('("Open HTML"', results_source)
+        self.assertNotIn('("Open CSV"', results_source)
+        self.assertNotIn('("Open text"', results_source)
+        self.assertNotIn('("Open folder"', results_source)
+        self.assertNotIn('("Close / finish"', results_source)
+        self.assertIn('text="View full feedback"', results_source)
+        self.assertIn("class AudioTimelinePlayer", results_source)
+        self.assertIn("self.timeline = tk.Canvas", results_source)
+        self.assertIn("<B1-Motion>", results_source)
+        self.assertNotIn("self._resume_after_seek", results_source)
+        self.assertNotIn("text=str(path)", results_source)
+        self.assertIn('text="▶"', results_source)
+        self.assertIn('text="❚❚"', results_source)
+        self.assertNotIn("IELTS Speaking Assessment", results_source)
+
+    def test_finished_speaking_returns_to_dashboard_without_opening_results(self):
+        app = _load_speaking_app_for_config_test()
+        source = inspect.getsource(app.SpeakingPracticeApp._show_finished)
+        self.assertNotIn("show_speaking_results", source)
+        self.assertIn("self.finish_after_results()", source)
 
 
 if __name__ == "__main__":

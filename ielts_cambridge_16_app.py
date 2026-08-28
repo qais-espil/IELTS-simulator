@@ -4,9 +4,9 @@ import importlib.util
 import json
 import os
 import shutil
+import secrets
 import subprocess
 import sys
-import tempfile
 import threading
 import uuid
 from datetime import datetime
@@ -20,12 +20,12 @@ BASE_DIR = Path(__file__).resolve().parent
 SPEAKING_DIR = BASE_DIR / "speaking"
 BOOK_NUMBER = 16
 BOOK_LABEL = "Cambridge IELTS Academic 16"
-SKILLS = ("listening", "reading", "writing", "speaking")
+SKILLS = ("speaking", "listening", "reading", "writing")
 SKILL_LABELS = {
+    "speaking": "Speaking",
     "listening": "Listening",
     "reading": "Reading",
     "writing": "Writing",
-    "speaking": "Speaking",
 }
 SPEAKING_CHILD_ARG = "--ielts-run-speaking"
 PERSONALIZATION_MARKER = b"\n--IELTS-DESKTOP-CONFIG-V1--\n"
@@ -114,7 +114,15 @@ if str(SPEAKING_DIR) not in sys.path:
     sys.path.insert(0, str(SPEAKING_DIR))
 
 from auth_portal.api_client import AuthApiClient, get_api_url  # noqa: E402
-from auth_portal.auth_service import AccessDenied, AuthError, authorize_session, record_use  # noqa: E402
+from auth_portal.auth_service import (  # noqa: E402
+    AccessDenied,
+    AuthError,
+    account_payload_for_user,
+    authorize_session,
+    create_user,
+    get_user_by_email,
+    record_use,
+)
 from auth_portal.progress_client import ProgressClient  # noqa: E402
 from ielts_report_utils import (  # noqa: E402
     load_speaking_result,
@@ -294,6 +302,7 @@ def run_reading(test_number: int) -> dict[str, Any] | None:
 
 
 def run_writing(test_number: int) -> dict[str, Any] | None:
+    dashboard_root = tk._default_root
     output_dir = get_writing_test_answers_dir(test_number)
     output_dir.mkdir(parents=True, exist_ok=True)
     previous_output_dir = os.environ.get("IELTS_WRITING_OUTPUT_DIR")
@@ -306,10 +315,34 @@ def run_writing(test_number: int) -> dict[str, Any] | None:
         def submit_and_close(self):
             if submitted["accepted"]:
                 return False
+            report_paths = (
+                output_dir / "latest_task1_detailed_report.docx",
+                output_dir / "latest_task2_detailed_report.docx",
+            )
+
+            def report_signature(path: Path) -> tuple[int, int] | None:
+                try:
+                    stat = path.stat()
+                except FileNotFoundError:
+                    return None
+                return stat.st_mtime_ns, stat.st_size
+
+            previous_report_signatures = {
+                path: report_signature(path) for path in report_paths
+            }
+            self.silent_submission = True
             if not original_submit(self):
+                self.silent_submission = False
                 return False
             submitted["accepted"] = True
+            if dashboard_root is not None and hasattr(dashboard_root, "_set_skill_pending"):
+                dashboard_root._set_skill_pending(test_number, "writing", True)
             self.stop_timer_callback()
+            self.root.withdraw()
+            if dashboard_root is not None and dashboard_root.winfo_exists():
+                dashboard_root.deiconify()
+                dashboard_root.lift()
+                dashboard_root.focus_force()
 
             answers = getattr(self, "answers", {})
             expected_reports: list[Path] = []
@@ -319,7 +352,12 @@ def run_writing(test_number: int) -> dict[str, Any] | None:
                 expected_reports.append(output_dir / "latest_task2_detailed_report.docx")
 
             def finish_when_word_reports_exist() -> None:
-                if expected_reports and not all(path.is_file() for path in expected_reports):
+                fresh_reports_ready = all(
+                    path.is_file()
+                    and report_signature(path) != previous_report_signatures.get(path)
+                    for path in expected_reports
+                )
+                if expected_reports and not fresh_reports_ready:
                     try:
                         self.root.after(1000, finish_when_word_reports_exist)
                     except tk.TclError:
@@ -333,12 +371,20 @@ def run_writing(test_number: int) -> dict[str, Any] | None:
                         "The Word report was saved but its final band could not be read.\n\n"
                         f"{exc}",
                     )
+                    try:
+                        self.root.destroy()
+                    except tk.TclError:
+                        pass
                     return
                 if expected_reports and not parsed_result:
                     messagebox.showerror(
                         "Writing report",
                         "The Word report was saved, but it does not contain a readable final band.",
                     )
+                    try:
+                        self.root.destroy()
+                    except tk.TclError:
+                        pass
                     return
                 submitted["result"] = parsed_result
                 submitted["ready"] = True
@@ -376,29 +422,36 @@ def run_speaking(test_number: int) -> dict[str, Any] | None:
     script_path = TESTS[test_number]["speaking"]
     if not script_path.exists():
         raise FileNotFoundError(f"Required speaking file was not found:\n{script_path}")
-    with tempfile.TemporaryDirectory() as tmpdir:
-        marker_path = Path(tmpdir) / "speaking_completed.marker"
-        answers_dir = get_speaking_test_answers_dir(test_number)
-        answers_dir.mkdir(parents=True, exist_ok=True)
-        env = os.environ.copy()
-        env["IELTS_AUTH_DISABLE_GATE"] = "1"
-        env["IELTS_SKILL_COMPLETION_MARKER"] = str(marker_path)
-        env["IELTS_ANSWERS_DIR"] = str(answers_dir)
-        pythonpath = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = str(BASE_DIR) + (os.pathsep + pythonpath if pythonpath else "")
-        command = [sys.executable, str(script_path)]
-        if getattr(sys, "frozen", False):
-            command = [sys.executable, SPEAKING_CHILD_ARG, str(test_number), str(marker_path)]
-        completed = subprocess.run(
-            command,
-            cwd=str(get_working_dir()),
-            env=env,
-            check=False,
-        )
-        if completed.returncode != 0 or not marker_path.exists():
+    answers_dir = get_speaking_test_answers_dir(test_number)
+    answers_dir.mkdir(parents=True, exist_ok=True)
+    marker_path = answers_dir / f".speaking_test_{test_number}_completed.marker"
+    try:
+        marker_path.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+    env = os.environ.copy()
+    env["IELTS_AUTH_DISABLE_GATE"] = "1"
+    env["IELTS_SKILL_COMPLETION_MARKER"] = str(marker_path)
+    env["IELTS_ANSWERS_DIR"] = str(answers_dir)
+    pythonpath = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(BASE_DIR) + (os.pathsep + pythonpath if pythonpath else "")
+    command = [sys.executable, str(script_path)]
+    if getattr(sys, "frozen", False):
+        command = [sys.executable, SPEAKING_CHILD_ARG, str(test_number), str(marker_path)]
+    process = subprocess.Popen(
+        command,
+        cwd=str(get_working_dir()),
+        env=env,
+    )
+    while not marker_path.exists():
+        try:
+            return_code = process.wait(timeout=0.15)
+        except subprocess.TimeoutExpired:
+            continue
+        if return_code != 0 or not marker_path.exists():
             return None
-        loaded = load_speaking_result(answers_dir, test_number)
-        return loaded[0] if loaded is not None else {}
+    return {"report_status": "processing"}
 
 
 def run_speaking_child(test_number: int, marker_path: Path) -> bool:
@@ -479,6 +532,30 @@ def embedded_session_account() -> dict[str, Any] | None:
     return account
 
 
+def local_development_account() -> dict[str, Any] | None:
+    """Return a persistent local account only for an explicit source-code bypass."""
+    if getattr(sys, "frozen", False):
+        return None
+    bypass_enabled = os.environ.get("IELTS_AUTH_DISABLE_GATE", "").strip().lower()
+    if bypass_enabled not in {"1", "true", "yes", "on"}:
+        return None
+
+    email = "local.development@gmail.com"
+    user = get_user_by_email(email)
+    if user is None:
+        user = create_user(
+            email,
+            secrets.token_urlsafe(32),
+            full_name="Local development",
+            require_email_verification=False,
+        )
+
+    account = account_payload_for_user(user)
+    account["launch_granted"] = True
+    account["reason"] = "Local development bypass enabled."
+    return account
+
+
 def show_download_again_message() -> None:
     root = tk.Tk()
     root.withdraw()
@@ -513,12 +590,6 @@ class Cambridge16DesktopApp(tk.Tk):
         "soft_red": "#fff1f2",
         "soft_gray": "#f0f4f8",
     }
-    SKILL_DESCRIPTIONS = {
-        "listening": "Computer-based audio practice with locked completion.",
-        "reading": "Academic passages and question navigation.",
-        "writing": "Timed writing simulator for the selected test.",
-        "speaking": "Speaking test window with completion tracking.",
-    }
     SKILL_INITIALS = {
         "listening": "L",
         "reading": "R",
@@ -534,6 +605,7 @@ class Cambridge16DesktopApp(tk.Tk):
         self.selected_test = tk.IntVar(value=1)
         self.results_test = tk.IntVar(value=1)
         self.report_test = tk.IntVar(value=1)
+        self.pending_skills: set[tuple[int, str]] = set()
         self._summary_tts_busy = False
         self._summary_tts_error = ""
         self.active_page = "practice"
@@ -644,15 +716,8 @@ class Cambridge16DesktopApp(tk.Tk):
             fg=self.UI["text"],
             font=("Segoe UI", 13, "bold"),
         ).pack(anchor="w", padx=18, pady=(14, 1))
-        tk.Label(
-            tests_panel,
-            text="Complete tests in order.",
-            bg=self.UI["surface"],
-            fg=self.UI["muted"],
-            font=("Segoe UI", 9),
-        ).pack(anchor="w", padx=18, pady=(0, 6))
         self.tests_frame = tk.Frame(tests_panel, bg=self.UI["surface"])
-        self.tests_frame.pack(fill="both", expand=True, padx=14, pady=(0, 12))
+        self.tests_frame.pack(fill="both", expand=True, padx=14, pady=(6, 12))
 
         skills_panel = tk.Frame(
             self.body,
@@ -677,7 +742,6 @@ class Cambridge16DesktopApp(tk.Tk):
         footer.grid(row=3, column=0, sticky="ew", pady=(16, 0))
         footer.columnconfigure(0, weight=1)
         ttk.Label(footer, textvariable=self.status_var, style="Status.TLabel").grid(row=0, column=0, sticky="w")
-        ttk.Button(footer, text="Refresh progress", style="Secondary.TButton", command=self.refresh_progress).grid(row=0, column=1, sticky="e")
         self._show_page("practice")
 
     def _render_page_nav(self) -> None:
@@ -747,27 +811,7 @@ class Cambridge16DesktopApp(tk.Tk):
             bg=self.UI["navy"],
             fg="white",
             font=("Segoe UI", 21, "bold"),
-        ).pack(anchor="w", pady=(2, 4))
-        tk.Label(
-            left,
-            text="Computer-based IELTS desktop practice - listening, reading, writing, and speaking in one locked sequence.",
-            bg=self.UI["navy"],
-            fg="#dbeafe",
-            font=("Segoe UI", 11),
-            wraplength=820,
-            justify="left",
-        ).pack(anchor="w")
-
-        pill_row = tk.Frame(left, bg=self.UI["navy"])
-        pill_row.pack(anchor="w", pady=(8, 0))
-        for skill in SKILLS:
-            self._make_pill(
-                pill_row,
-                SKILL_LABELS[skill],
-                "hero",
-                padx=(0, 8),
-                font=("Segoe UI", 9, "bold"),
-            )
+        ).pack(anchor="w", pady=(2, 8))
 
         right = tk.Frame(hero, bg=self.UI["navy"], padx=24, pady=12)
         right.grid(row=1, column=1, sticky="ne")
@@ -905,8 +949,15 @@ class Cambridge16DesktopApp(tk.Tk):
         except tk.TclError:
             pass
 
-    def show_writing_report(self, test_number: int) -> None:
+    def show_writing_report(
+        self,
+        test_number: int,
+        task_number: int | None = None,
+    ) -> None:
         files = self._report_files("writing", test_number)
+        if task_number in (1, 2):
+            marker = f"task{task_number}"
+            files = [path for path in files if marker in path.name.lower()]
         if not files:
             self._load_writing_report(test_number, show_errors=True)
             return
@@ -1005,13 +1056,18 @@ class Cambridge16DesktopApp(tk.Tk):
     def _recorded_band_average(self) -> str:
         if not self.progress:
             return "—"
-        bands: list[float] = []
-        for test in self.progress["tests"]:
-            for skill in SKILLS:
-                band = self._numeric_band(self._result_for_skill(test, skill))
-                if band is not None:
-                    bands.append(band)
-        return f"{sum(bands) / len(bands):.1f}" if bands else "—"
+        selected_test = self._test_status(int(self.results_test.get()))
+        bands = [
+            band
+            for skill in SKILLS
+            if (band := self._numeric_band(self._result_for_skill(selected_test, skill)))
+            is not None
+        ]
+        if len(bands) != len(SKILLS):
+            return "—"
+        average = sum(bands) / len(bands)
+        overall_band = int((average * 2) + 0.5) / 2
+        return f"{overall_band:.1f}"
 
     def render_results(self) -> None:
         self._clear_frame(self.results_page)
@@ -1045,7 +1101,7 @@ class Cambridge16DesktopApp(tk.Tk):
         metrics = (
             (f"{completed_tests}/4", "Tests complete"),
             (f"{completed_skills}/16", "Skills complete"),
-            (self._recorded_band_average(), "Recorded band average"),
+            (self._recorded_band_average(), "IELTS overall band"),
         )
         for index, (value, label) in enumerate(metrics):
             overview.columnconfigure(index, weight=1)
@@ -1113,7 +1169,7 @@ class Cambridge16DesktopApp(tk.Tk):
         column: int,
     ) -> None:
         completed = skill in test["completed_skills"]
-        available = bool(test["is_unlocked"])
+        available = bool(test["is_unlocked"]) and skill == self._available_skill(test)
         completion = test.get("skill_results", {}).get(skill, {})
         result = self._result_for_skill(test, skill)
 
@@ -1142,7 +1198,7 @@ class Cambridge16DesktopApp(tk.Tk):
             detail = "Ready in Practice tests"
         else:
             value = "Locked"
-            detail = "Finish the previous test to unlock"
+            detail = "Not available"
 
         status_text = "Completed" if completed else ("Available" if available else "Locked")
         status_variant = "completed" if completed else ("available" if available else "locked")
@@ -1361,7 +1417,7 @@ class Cambridge16DesktopApp(tk.Tk):
             return
         if self._summary_tts_busy:
             if not silent:
-                messagebox.showinfo("Overall Summary TTS", "The spoken summary is being created.")
+                messagebox.showinfo("Examiner feedback audio", "Your spoken feedback is being prepared.")
             return
         if silent and self._summary_tts_error:
             return
@@ -1384,7 +1440,10 @@ class Cambridge16DesktopApp(tk.Tk):
                 if self.active_page == "reports":
                     self.render_report_status()
                 if error and not silent:
-                    messagebox.showerror("Overall Summary TTS", f"Could not create the spoken summary.\n\n{error}")
+                    messagebox.showerror(
+                        "Examiner feedback audio",
+                        "Could not prepare the spoken feedback. Please try again.",
+                    )
                 elif play_when_ready and audio_path.is_file():
                     play_feedback_audio(audio_path)
 
@@ -1396,11 +1455,16 @@ class Cambridge16DesktopApp(tk.Tk):
         threading.Thread(target=worker, daemon=True).start()
 
     def _report_states(self, test: dict[str, Any]) -> dict[str, str]:
+        test_number = int(test["test_number"])
         return {
             skill: (
-                "ready"
+                "preparing"
+                if (test_number, skill) in self.pending_skills
+                else "awaiting"
+                if skill not in test["completed_skills"]
+                else "ready"
                 if self._report_files(skill, int(test["test_number"]))
-                else ("preparing" if skill in test["completed_skills"] else "awaiting")
+                else "preparing"
             )
             for skill in ("writing", "speaking")
         }
@@ -1470,8 +1534,9 @@ class Cambridge16DesktopApp(tk.Tk):
         test = self._test_status(int(self.report_test.get()))
         states = self._report_states(test)
 
-        workbook_path = self._create_overall_summary(show_errors=False)
-        tts_current = self._summary_tts_is_current()
+        all_complete = bool(self.progress.get("all_complete"))
+        workbook_path = self._create_overall_summary(show_errors=False) if all_complete else None
+        tts_current = self._summary_tts_is_current() if all_complete else False
         if workbook_path is not None and not tts_current:
             self._start_overall_summary_tts(play_when_ready=False, silent=True)
         summary_bar = tk.Frame(
@@ -1483,7 +1548,8 @@ class Cambridge16DesktopApp(tk.Tk):
             padx=12,
             pady=8,
         )
-        summary_bar.pack(fill="x", pady=(0, 9))
+        if all_complete:
+            summary_bar.pack(fill="x", pady=(0, 9))
         summary_text = tk.Frame(summary_bar, bg=self.UI["surface"])
         summary_text.pack(side="left", fill="x", expand=True)
         tk.Label(
@@ -1493,12 +1559,16 @@ class Cambridge16DesktopApp(tk.Tk):
             fg=self.UI["navy"],
             font=("Segoe UI", 10, "bold"),
         ).pack(anchor="w")
-        tts_status = "TTS ready" if tts_current else (
-            "Creating TTS…" if self._summary_tts_busy else "TTS unavailable" if self._summary_tts_error else "TTS pending"
+        tts_status = "Feedback audio ready" if tts_current else (
+            "Preparing feedback audio…"
+            if self._summary_tts_busy
+            else "Feedback audio unavailable"
+            if self._summary_tts_error
+            else "Feedback audio pending"
         )
         tk.Label(
             summary_text,
-            text=f"All four tests · Word-derived Writing/Speaking · {tts_status}",
+            text=f"All four tests · Writing and Speaking feedback · {tts_status}",
             bg=self.UI["surface"],
             fg=self.UI["muted"],
             font=("Segoe UI", 8),
@@ -1519,7 +1589,7 @@ class Cambridge16DesktopApp(tk.Tk):
         ).pack(side="left", padx=(8, 0))
         ttk.Button(
             summary_bar,
-            text="Play TTS" if tts_current else "Update TTS",
+            text="Listen to examiner feedback",
             style="Primary.TButton",
             command=lambda: self._start_overall_summary_tts(play_when_ready=True),
         ).pack(side="left", padx=(8, 0))
@@ -1642,33 +1712,65 @@ class Cambridge16DesktopApp(tk.Tk):
                 padx=9,
                 pady=6,
             ).pack(fill="x", pady=(0, 9))
-            ttk.Button(
-                action_area,
-                text="Save Word copy" if len(report_files) == 1 else "Save Word copies",
-                style="Primary.TButton",
-                command=lambda files=report_files: self._save_report_copies(files),
-            ).pack(side="left")
-            ttk.Button(
-                action_area,
-                text="Open in Word",
-                style="Secondary.TButton",
-                command=lambda files=report_files: self._open_report_files(files),
-            ).pack(side="left", padx=(8, 0))
-            audio_path = self._report_audio(test_number) if skill == "speaking" else None
-            if audio_path is not None:
+            if skill == "speaking":
+                primary_actions = tk.Frame(action_area, bg=self.UI["surface"])
+                primary_actions.pack(fill="x")
+                audio_path = self._report_audio(test_number)
                 ttk.Button(
-                    action_area,
-                    text="Play TTS",
+                    primary_actions,
+                    text="Listen to examiner feedback",
+                    style="Primary.TButton",
+                    state="normal" if audio_path is not None else "disabled",
+                    command=lambda path=audio_path: play_feedback_audio(path) if path else None,
+                ).pack(side="left")
+                ttk.Button(
+                    primary_actions,
+                    text="Assessment summary",
                     style="Secondary.TButton",
-                    command=lambda path=audio_path: play_feedback_audio(path),
+                    command=lambda number=test_number: self.show_speaking_report(number),
                 ).pack(side="left", padx=(8, 0))
+                document_actions = tk.Frame(action_area, bg=self.UI["surface"])
+                document_actions.pack(fill="x", pady=(8, 0))
+                ttk.Button(
+                    document_actions,
+                    text="Save Word copy",
+                    style="Secondary.TButton",
+                    command=lambda files=report_files: self._save_report_copies(files),
+                ).pack(side="left")
+                ttk.Button(
+                    document_actions,
+                    text="Open in Word",
+                    style="Secondary.TButton",
+                    command=lambda files=report_files: self._open_report_files(files),
+                ).pack(side="left", padx=(8, 0))
+            else:
+                report_buttons = tk.Frame(action_area, bg=self.UI["surface"])
+                report_buttons.pack(fill="x")
+                for task_number in (1, 2):
+                    marker = f"task{task_number}"
+                    task_files = [
+                        path
+                        for path in report_files
+                        if marker in path.name.lower()
+                    ]
+                    ttk.Button(
+                        report_buttons,
+                        text=f"Task {task_number} report",
+                        style=(
+                            "Primary.TButton"
+                            if task_number == 1
+                            else "Secondary.TButton"
+                        ),
+                        state="normal" if task_files else "disabled",
+                        command=lambda files=task_files: self._open_report_files(files),
+                    ).pack(side="left", padx=(0, 8))
         elif state == "preparing":
             progress = ttk.Progressbar(action_area, mode="indeterminate")
             progress.pack(fill="x", pady=(0, 7))
             progress.start(12)
             tk.Label(
                 action_area,
-                text="Refresh progress after report generation completes.",
+                text="Report is being prepared.",
                 bg=self.UI["surface"],
                 fg=self.UI["amber"],
                 font=("Segoe UI", 8, "bold"),
@@ -1707,13 +1809,18 @@ class Cambridge16DesktopApp(tk.Tk):
                 return test
         raise KeyError(test_number)
 
+    @staticmethod
+    def _available_skill(test: dict[str, Any]) -> str | None:
+        completed = set(test["completed_skills"])
+        return next((skill for skill in SKILLS if skill not in completed), None)
+
     def _test_card_status(self, test: dict[str, Any]) -> tuple[str, str, str]:
         completed_count = len(test["completed_skills"])
         if test["is_complete"]:
             return "Completed", "completed", "All skills finished"
         if test["is_unlocked"]:
             return f"Available {completed_count}/4", "available", "Ready to continue"
-        return "Locked", "locked", "Finish the previous test first"
+        return "Locked", "locked", "Not available"
 
     def render_tests(self) -> None:
         self._clear_frame(self.tests_frame)
@@ -1773,13 +1880,6 @@ class Cambridge16DesktopApp(tk.Tk):
                 font=("Segoe UI", 8),
             ).pack(anchor="w", pady=(3, 4))
             self._draw_meter(card, completed_count, len(SKILLS), width=210, height=5, bg=card_bg, fill=self.UI["green"]).pack(anchor="w")
-            if "speaking" in test["completed_skills"]:
-                ttk.Button(
-                    card,
-                    text="Review speaking",
-                    style="Secondary.TButton",
-                    command=lambda t=test_number: self.show_speaking_report(t),
-                ).pack(anchor="w", pady=(6, 0))
 
     def render_skills(self) -> None:
         self._clear_frame(self.skills_frame)
@@ -1804,7 +1904,7 @@ class Cambridge16DesktopApp(tk.Tk):
         ).pack(anchor="w")
         tk.Label(
             title_block,
-            text="Choose an available skill. Once it is submitted or finished, it locks permanently.",
+            text="Choose the available skill. Once it is submitted or finished, it locks permanently.",
             bg=self.UI["surface"],
             fg=self.UI["muted"],
             font=("Segoe UI", 10),
@@ -1822,19 +1922,12 @@ class Cambridge16DesktopApp(tk.Tk):
             notice.pack(fill="x", pady=(0, 10))
         elif not test["is_unlocked"]:
             notice = self._notice_card(
-                f"Test {test_number} is locked.",
-                f"Finish all four skills in Test {test_number - 1} first.",
+                f"Test {test_number}",
+                "Not available.",
                 "locked",
             )
             notice.pack(fill="x", pady=(0, 10))
             return
-        else:
-            notice = self._notice_card(
-                "Current available test",
-                "Start with any available skill, then return here after submission to continue the sequence.",
-                "available",
-            )
-            notice.pack(fill="x", pady=(0, 10))
 
         skills_grid = tk.Frame(self.skills_frame, bg=self.UI["surface"])
         skills_grid.pack(fill="both", expand=True)
@@ -1843,18 +1936,38 @@ class Cambridge16DesktopApp(tk.Tk):
         skills_grid.rowconfigure(0, weight=1)
         skills_grid.rowconfigure(1, weight=1)
 
+        available_skill = self._available_skill(test)
         for index, skill in enumerate(SKILLS):
             completed = skill in test["completed_skills"]
-            locked = not test["is_unlocked"] or test["is_complete"]
+            pending = (test_number, skill) in self.pending_skills
+            locked = (
+                not test["is_unlocked"]
+                or test["is_complete"]
+                or pending
+                or (not completed and skill != available_skill)
+            )
             self._build_skill_card(
                 skills_grid,
                 test_number,
                 skill,
                 completed,
                 locked,
+                pending,
                 index // 2,
                 index % 2,
             )
+
+    def _set_skill_pending(self, test_number: int, skill: str, pending: bool) -> None:
+        key = (int(test_number), str(skill))
+        if pending:
+            self.pending_skills.add(key)
+            self.status_var.set(
+                f"Test {test_number} {SKILL_LABELS[skill]} submitted. Preparing the report..."
+            )
+        else:
+            self.pending_skills.discard(key)
+        self.render_skills()
+        self.render_report_status()
 
     def _notice_card(self, title: str, text: str, variant: str) -> tk.Frame:
         colors = {
@@ -1883,12 +1996,29 @@ class Cambridge16DesktopApp(tk.Tk):
         skill: str,
         completed: bool,
         locked: bool,
+        pending: bool,
         row: int,
         col: int,
     ) -> None:
         state = "disabled" if completed or locked else "normal"
-        status_text = "Completed" if completed else ("Locked" if locked else "Available")
-        status_variant = "completed" if completed else ("locked" if locked else "available")
+        status_text = (
+            "Completed"
+            if completed
+            else "Report pending"
+            if pending
+            else "Locked"
+            if locked
+            else "Available"
+        )
+        status_variant = (
+            "completed"
+            if completed
+            else "warning"
+            if pending
+            else "locked"
+            if locked
+            else "available"
+        )
         card_bg = self.UI["surface_alt"]
         card = tk.Frame(
             parent,
@@ -1923,7 +2053,15 @@ class Cambridge16DesktopApp(tk.Tk):
         pill_row = tk.Frame(action_area, bg=card_bg)
         pill_row.pack(anchor="e", pady=(0, 6))
         self._make_pill(pill_row, status_text, status_variant)
-        button_text = "Done" if completed else ("Locked" if locked else "Start")
+        button_text = (
+            "Done"
+            if completed
+            else "Submitted"
+            if pending
+            else "Locked"
+            if locked
+            else "Start"
+        )
         start_button = ttk.Button(
             action_area,
             text=button_text,
@@ -1932,18 +2070,6 @@ class Cambridge16DesktopApp(tk.Tk):
             state=state,
         )
         start_button.pack(anchor="e")
-        if skill in {"writing", "speaking"} and completed and self._report_files(skill, test_number):
-            ttk.Button(
-                action_area,
-                text="Open Word" if skill == "writing" else "Review",
-                style="Secondary.TButton",
-                command=(
-                    (lambda t=test_number: self.show_writing_report(t))
-                    if skill == "writing"
-                    else (lambda t=test_number: self.show_speaking_report(t))
-                ),
-            ).pack(anchor="e", pady=(6, 0))
-
         title_area = tk.Frame(card, bg=card_bg)
         title_area.pack(side="left", fill="both", expand=True)
         tk.Label(
@@ -1953,18 +2079,16 @@ class Cambridge16DesktopApp(tk.Tk):
             fg=self.UI["text"],
             font=("Segoe UI", 13, "bold"),
         ).pack(anchor="w")
-        tk.Label(
-            title_area,
-            text=self.SKILL_DESCRIPTIONS[skill],
-            bg=card_bg,
-            fg=self.UI["muted"],
-            font=("Segoe UI", 9),
-            wraplength=330,
-            justify="left",
-        ).pack(anchor="w", pady=(2, 0))
 
     def start_skill(self, test_number: int, skill: str) -> None:
         test = self._test_status(test_number)
+        if (test_number, skill) in self.pending_skills:
+            messagebox.showinfo(
+                "Report pending",
+                f"{SKILL_LABELS[skill]} for Test {test_number} was submitted. "
+                "Its report is still being prepared.",
+            )
+            return
         if not test["is_unlocked"]:
             messagebox.showwarning("Locked", f"Test {test_number} is locked.")
             return
@@ -1973,6 +2097,9 @@ class Cambridge16DesktopApp(tk.Tk):
                 "Already completed",
                 f"{SKILL_LABELS[skill]} for Test {test_number} has already been completed and cannot be retaken.",
             )
+            return
+        if skill != self._available_skill(test):
+            messagebox.showwarning("Unavailable", f"{SKILL_LABELS[skill]} is not available.")
             return
 
         if not messagebox.askyesno(
@@ -1995,6 +2122,7 @@ class Cambridge16DesktopApp(tk.Tk):
             self.lift()
 
         if result is None:
+            self._set_skill_pending(test_number, skill, False)
             self.status_var.set(f"Test {test_number} {SKILL_LABELS[skill]} was not completed.")
             messagebox.showinfo(
                 "Not completed",
@@ -2004,6 +2132,7 @@ class Cambridge16DesktopApp(tk.Tk):
             return
 
         try:
+            serializable_result = json.loads(json.dumps(result, default=str))
             self.progress = self.progress_client.record_skill_completion(
                 book_number=BOOK_NUMBER,
                 test_number=test_number,
@@ -2012,7 +2141,7 @@ class Cambridge16DesktopApp(tk.Tk):
                     "source": "ielts_cambridge_16_app.py",
                     "skill": skill,
                     "test_number": test_number,
-                    "result": result,
+                    "result": serializable_result,
                 },
             )
         except (AccessDenied, AuthError) as exc:
@@ -2024,6 +2153,7 @@ class Cambridge16DesktopApp(tk.Tk):
             self.refresh_progress()
             return
 
+        self.pending_skills.discard((test_number, skill))
         self.status_var.set(f"Completed Test {test_number} {SKILL_LABELS[skill]}.")
         self._render_summary()
         self.render_tests()
@@ -2031,32 +2161,18 @@ class Cambridge16DesktopApp(tk.Tk):
         refreshed_test = self._test_status(test_number)
         if refreshed_test["is_complete"]:
             if test_number < 4:
-                messagebox.showinfo(
-                    "Test complete",
-                    f"Test {test_number} is complete. Test {test_number + 1} is now unlocked.",
+                self.status_var.set(
+                    f"Test {test_number} is complete. Test {test_number + 1} is now available."
                 )
             else:
-                messagebox.showinfo("All done", "All four Cambridge 16 tests are complete.")
-        else:
-            remaining = ", ".join(SKILL_LABELS[s] for s in refreshed_test["remaining_skills"])
-            messagebox.showinfo("Skill complete", f"Skill completed. Remaining skills: {remaining}.")
-
-        if skill == "speaking":
-            if self._has_speaking_report(test_number):
-                self.show_speaking_report(test_number)
-            else:
-                messagebox.showwarning(
-                    "Speaking report",
-                    "Speaking was marked complete, but the Word report bundle was not found under:\n"
-                    f"{get_speaking_test_answers_dir(test_number)}",
-                )
+                self.status_var.set("All four Cambridge 16 tests are complete.")
 
 def main() -> int:
     child_exit_code = speaking_child_exit_code(sys.argv)
     if child_exit_code is not None:
         return child_exit_code
 
-    account = embedded_session_account()
+    account = embedded_session_account() or local_development_account()
     if account is None:
         show_download_again_message()
         return 0

@@ -3,6 +3,7 @@ import os
 import threading
 import time
 import tkinter as tk
+import uuid
 from datetime import datetime, timezone
 from http.client import RemoteDisconnected
 from tkinter import messagebox
@@ -53,7 +54,14 @@ DEFAULT_TASK2_API_URL = (
 # limit the model runtime; the client keeps polling the SAME job ID until done.
 TASK2_HTTP_TIMEOUT_SECONDS = 30
 TASK2_POLL_INTERVAL_SECONDS = 3
-TASK2_MAX_NEW_TOKENS = 300
+TASK2_MAX_NEW_TOKENS = 800
+
+RECOVERABLE_MODAL_JOB_STATUSES = {
+    "queued",
+    "running",
+    "temporarily unavailable",
+    "done",
+}
 
 FEEDBACK_RESPONSE_KEYS = (
     "model_output",
@@ -137,6 +145,8 @@ class IELTSWritingSimulator:
         self.task2_poll_generation = 0
         self.task2_submit_in_progress = False
         self.task2_polling_lock = threading.Lock()
+        self.silent_submission = False
+        self.session_id = uuid.uuid4().hex
 
         self.main_container = tk.Frame(self.root, bg="white")
         self.main_container.pack(fill="both", expand=True)
@@ -173,6 +183,18 @@ class IELTSWritingSimulator:
             except Exception:
                 pass
             self.timer_after_id = None
+
+    def schedule_ui(self, delay_ms, callback):
+        """Schedule a Tk callback without allowing UI state to stop a backend job."""
+        try:
+            return self.root.after(delay_ms, callback)
+        except (RuntimeError, tk.TclError):
+            if self.silent_submission and delay_ms == 0:
+                try:
+                    callback()
+                except (RuntimeError, tk.TclError):
+                    pass
+            return None
 
     def header(self, text):
         header = tk.Frame(self.main_container, bg="#fff4f5", height=58)
@@ -379,6 +401,7 @@ class IELTSWritingSimulator:
 
     def start_session(self, mode, first_task):
         self.stop_timer_callback()
+        self.session_id = uuid.uuid4().hex
         self.mode = mode
         self.active_task = first_task
         self.answers = {"task1": "", "task2": ""}
@@ -400,7 +423,7 @@ class IELTSWritingSimulator:
 
         top_row = tk.Frame(self.main_container, bg="white")
         top_row.pack(fill="x", pady=(10, 7))
-        self.timer_label = tk.Label(top_row, text="◷ 00:00:00", font=("Arial", 13, "bold"), bg="white", fg="black")
+        self.timer_label = tk.Label(top_row, text="00:00:00", font=("Arial", 13, "bold"), bg="white", fg="black")
         self.timer_label.pack()
 
         if self.mode == "together":
@@ -408,7 +431,7 @@ class IELTSWritingSimulator:
             nav.pack(fill="x", pady=(0, 8))
             self.task1_button = tk.Button(
                 nav,
-                text="Part 1",
+                text="Task 1",
                 font=("Arial", 11, "bold"),
                 width=12,
                 relief="flat",
@@ -418,7 +441,7 @@ class IELTSWritingSimulator:
 
             self.task2_button = tk.Button(
                 nav,
-                text="Part 2",
+                text="Task 2",
                 font=("Arial", 11, "bold"),
                 width=12,
                 relief="flat",
@@ -500,7 +523,7 @@ class IELTSWritingSimulator:
 
         self.submit_button = tk.Button(
             bottom_row,
-            text="Submit ➤",
+            text="Submit Writing Test",
             font=("Arial", 11, "bold"),
             bg="#008000",
             fg="white",
@@ -514,17 +537,6 @@ class IELTSWritingSimulator:
         )
         self.submit_button.pack(side="right")
 
-        self.api_status_label = tk.Label(
-            self.right,
-            text="Modal GPU API: will run after Submit for Task 1",
-            font=("Arial", 9, "italic"),
-            bg="white",
-            fg="#666666",
-            anchor="w",
-            justify="left",
-        )
-        self.api_status_label.grid(row=2, column=0, sticky="ew", pady=(6, 0))
-
         self.render_task()
 
     def configure_left_scroll(self, event=None):
@@ -533,7 +545,7 @@ class IELTSWritingSimulator:
         self.left_canvas.itemconfigure(self.left_window, width=canvas_width)
 
         # This fixes the problem where long question lines were cut off.
-        if self.prompt_label is not None:
+        if self.prompt_label is not None and self.prompt_label.winfo_exists():
             self.prompt_label.configure(wraplength=max(260, canvas_width - 34))
 
         # Keep Task 1 images fitted inside the visible left panel.
@@ -544,7 +556,8 @@ class IELTSWritingSimulator:
             return
 
         try:
-            img = Image.open(self.current_image_path)
+            with Image.open(self.current_image_path) as source_image:
+                img = source_image.convert("RGB")
             resample_filter = getattr(Image, "Resampling", Image).LANCZOS
 
             canvas_width = max(300, self.left_canvas.winfo_width())
@@ -552,11 +565,18 @@ class IELTSWritingSimulator:
             max_height = 720
 
             img.thumbnail((max_width, max_height), resample_filter)
-            self.loaded_photo = ImageTk.PhotoImage(img)
-            self.image_label.configure(image=self.loaded_photo)
+            self.loaded_photo = ImageTk.PhotoImage(img, master=self.root)
+            self.image_label.configure(image=self.loaded_photo, text="")
             self.left_canvas.configure(scrollregion=self.left_canvas.bbox("all"))
-        except Exception:
-            pass
+        except Exception as exc:
+            self.loaded_photo = None
+            self.image_label.configure(
+                image="",
+                text=f"Chart image could not be displayed.\n{exc}",
+                font=("Arial", 11),
+                fg="#b00020",
+                justify="left",
+            )
 
     def format_time(self, seconds):
         seconds = max(0, int(seconds))
@@ -569,7 +589,7 @@ class IELTSWritingSimulator:
         if not self.timer_running:
             return
 
-        self.timer_label.config(text=f"◷ {self.format_time(self.remaining_seconds)}")
+        self.timer_label.config(text=self.format_time(self.remaining_seconds))
 
         if self.remaining_seconds <= 0:
             self.time_up()
@@ -583,8 +603,9 @@ class IELTSWritingSimulator:
         self.finished = True
         self.save_current_text()
         self.answer_box.config(state="disabled")
+        self._auto_submitting = True
         self.submit_button.config(state="normal")
-        messagebox.showinfo("Time is up", "Time is finished. You can now submit your answer.")
+        self.submit_button.invoke()
 
     def switch_task(self, task_key):
         if self.active_task == task_key:
@@ -608,23 +629,20 @@ class IELTSWritingSimulator:
                 fg="white" if self.active_task == "task2" else "black",
             )
 
-        self.part_label.config(text=task["part"])
-        self.top_instruction_label.config(text=task["top_instruction"])
-        self.answer_frame.config(text=task["answer_title"])
+        task_number = "1" if self.active_task == "task1" else "2"
+        instruction = task["top_instruction"]
+        if self.mode == "together" and instruction.startswith("You should spend about "):
+            first_sentence_end = instruction.find(".")
+            if first_sentence_end >= 0:
+                instruction = instruction[first_sentence_end + 1:].lstrip()
+
+        self.part_label.config(text=f"Writing Task {task_number}")
+        self.top_instruction_label.config(text=instruction)
+        self.answer_frame.config(text=task["answer_title"].replace("Part", "Task"))
 
         for widget in self.left_content.winfo_children():
             widget.destroy()
-
-        self.prompt_label = tk.Label(
-            self.left_content,
-            text=task["text"],
-            font=("Arial", 13),
-            bg="white",
-            justify="left",
-            anchor="nw",
-            wraplength=max(260, self.left_canvas.winfo_width() - 34),
-        )
-        self.prompt_label.pack(anchor="w", fill="x", padx=12, pady=(14, 18))
+        self.prompt_label = None
 
         image_path = task.get("image")
         self.current_image_path = None
@@ -633,19 +651,27 @@ class IELTSWritingSimulator:
         if image_path:
             full_image_path = PROJECT_DIR / image_path
             try:
+                if not full_image_path.is_file():
+                    raise FileNotFoundError(full_image_path)
                 self.current_image_path = full_image_path
-                self.image_label = tk.Label(self.left_content, bg="white")
+                self.image_label = tk.Label(
+                    self.left_content,
+                    text="Loading chart...",
+                    font=("Arial", 11),
+                    bg="white",
+                    anchor="nw",
+                )
                 self.image_label.pack(anchor="w", padx=12, pady=(0, 18))
+                self.left_canvas.update_idletasks()
                 self.update_image_display()
-            except Exception:
+            except Exception as exc:
                 self.loaded_photo = None
                 self.current_image_path = None
                 self.image_label = tk.Label(
                     self.left_content,
                     text=(
                         "Chart image could not be opened.\n"
-                        "Expected image here:\n"
-                        f"{full_image_path}"
+                        f"{exc}"
                     ),
                     font=("Arial", 12),
                     bg="white",
@@ -657,6 +683,25 @@ class IELTSWritingSimulator:
         else:
             self.loaded_photo = None
 
+        self.prompt_label = tk.Label(
+            self.left_content,
+            text=task["text"],
+            font=("Arial", 13),
+            bg="white",
+            justify="left",
+            anchor="nw",
+            wraplength=max(260, self.left_canvas.winfo_width() - 34),
+        )
+        prompt_pack_options = {
+            "anchor": "w",
+            "fill": "x",
+            "padx": 12,
+            "pady": (14, 18),
+        }
+        if self.image_label is not None:
+            prompt_pack_options["before"] = self.image_label
+        self.prompt_label.pack(**prompt_pack_options)
+
         self.answer_box.config(state="normal")
         self.answer_box.delete("1.0", "end")
 
@@ -666,7 +711,8 @@ class IELTSWritingSimulator:
             self.answer_box.config(fg="black")
         else:
             self.placeholder_active[self.active_task] = True
-            self.answer_box.insert("1.0", task["placeholder"])
+            placeholder = task["placeholder"].replace("part 1", "Task 1").replace("Part 1", "Task 1")
+            self.answer_box.insert("1.0", placeholder)
             self.answer_box.config(fg="#777777")
 
         if self.finished:
@@ -674,6 +720,8 @@ class IELTSWritingSimulator:
 
         self.update_word_count()
         self.configure_left_scroll()
+        self.left_canvas.yview_moveto(0)
+        self.root.after_idle(self.update_image_display)
 
     def save_current_text(self):
         if not hasattr(self, "answer_box"):
@@ -734,7 +782,8 @@ class IELTSWritingSimulator:
 
         if not self.answer_box.get("1.0", "end").strip():
             task = self.current_tasks[self.active_task]
-            self.answer_box.insert("1.0", task["placeholder"])
+            placeholder = task["placeholder"].replace("part 1", "Task 1").replace("Part 1", "Task 1")
+            self.answer_box.insert("1.0", placeholder)
             self.answer_box.config(fg="#777777")
             self.placeholder_active[self.active_task] = True
             self.update_word_count()
@@ -746,20 +795,36 @@ class IELTSWritingSimulator:
 
         has_task1_answer = bool(self.answers.get("task1", "").strip())
         has_task2_answer = bool(self.answers.get("task2", "").strip())
+        auto_submitting = bool(getattr(self, "_auto_submitting", False))
 
-        if self.mode == "separate" and self.active_task == "task1" and not has_task1_answer:
+        if auto_submitting and not has_task1_answer and not has_task2_answer:
+            self.timer_running = False
+            self.finished = True
+            self.answer_box.config(state="disabled")
+            self.submit_button.config(state="disabled")
+            self.set_api_status("Time finished. No writing response was entered.")
+            return True
+
+        if not auto_submitting and self.mode == "separate" and self.active_task == "task1" and not has_task1_answer:
             self.set_api_status("Task 1 answer is empty; Modal evaluation was not sent.")
             messagebox.showwarning("Empty answer", "Please type your Task 1 answer before submitting.")
             return False
 
-        if self.mode == "separate" and self.active_task == "task2" and not has_task2_answer:
+        if not auto_submitting and self.mode == "separate" and self.active_task == "task2" and not has_task2_answer:
             self.set_api_status("Task 2 essay is empty; Modal evaluation was not sent.")
             messagebox.showwarning("Empty answer", "Please type your Task 2 essay before submitting.")
             return False
 
-        if self.mode == "together" and not has_task1_answer and not has_task2_answer:
-            self.set_api_status("No writing answers were submitted.")
-            messagebox.showwarning("Empty answers", "Please type at least one writing answer before submitting.")
+        if not auto_submitting and self.mode == "together" and (
+            not has_task1_answer or not has_task2_answer
+        ):
+            missing_task = "Task 1" if not has_task1_answer else "Task 2"
+            self.set_api_status(f"{missing_task} must be completed before submission.")
+            messagebox.showwarning(
+                "Complete both tasks",
+                f"Please complete {missing_task} before submitting the Writing test.",
+            )
+            self.switch_task("task1" if not has_task1_answer else "task2")
             return False
 
         self.timer_running = False
@@ -770,13 +835,13 @@ class IELTSWritingSimulator:
         if self.mode == "together":
             part1_words = len(self.answers["task1"].split())
             part2_words = len(self.answers["task2"].split())
-            messagebox.showinfo(
-                "Submit",
-                f"Submitted.\nTime left: {self.format_time(self.remaining_seconds)}\n"
-                f"Part 1 Word Count: {part1_words}\nPart 2 Word Count: {part2_words}\n\n"
-                "Task 1 and Task 2 will both be sent to Modal "
-                "when answers are present.",
-            )
+            if not auto_submitting and not self.silent_submission:
+                messagebox.showinfo(
+                    "Submit",
+                    f"Submitted.\nTime left: {self.format_time(self.remaining_seconds)}\n"
+                    f"Task 1 Word Count: {part1_words}\nTask 2 Word Count: {part2_words}\n\n"
+                    "Both answers will be submitted for assessment when present.",
+                )
             if has_task1_answer:
                 self.submit_task1_to_modal_after_submit()
             else:
@@ -785,15 +850,14 @@ class IELTSWritingSimulator:
             if has_task2_answer:
                 self.submit_task2_to_modal_after_submit()
             else:
-                self.show_task2_feedback_window(
-                    "Task 2 essay is empty; Task 2 evaluation was not sent."
-                )
+                self.set_api_status("Task 2 essay is empty; Task 2 evaluation was not sent.")
         else:
             words = len(self.answers[self.active_task].split())
-            messagebox.showinfo(
-                "Submit",
-                f"Submitted.\nTime left: {self.format_time(self.remaining_seconds)}\nWord Count: {words}",
-            )
+            if not auto_submitting and not self.silent_submission:
+                messagebox.showinfo(
+                    "Submit",
+                    f"Submitted.\nTime left: {self.format_time(self.remaining_seconds)}\nWord Count: {words}",
+                )
             if self.active_task == "task1":
                 self.submit_task1_to_modal_after_submit()
             else:
@@ -844,6 +908,24 @@ class IELTSWritingSimulator:
             self.submit_button.config(state="normal")
             return
 
+        saved_job = self.load_latest_task1_job() or {}
+        saved_status = str(saved_job.get("status") or "").strip().lower()
+        saved_endpoint = str(saved_job.get("api_url") or "").strip().rstrip("/")
+        saved_job_id = str(saved_job.get("job_id") or "").strip()
+        saved_report = self.writing_output_dir / "latest_task1_detailed_report.docx"
+        resume_saved_job = (
+            saved_status in RECOVERABLE_MODAL_JOB_STATUSES
+            and bool(saved_job_id)
+            and str(saved_job.get("session_id") or "") == self.session_id
+            and saved_endpoint == endpoint
+            and str(saved_job.get("subject") or "").strip() == payload["subject"]
+            and str(saved_job.get("image_description") or "").strip()
+            == payload["image_description"]
+            and str(saved_job.get("student_answer") or "").strip()
+            == payload["content"]
+            and not saved_report.is_file()
+        )
+
         with self.task1_polling_lock:
             if self.task1_polling_active:
                 job_text = self.current_task1_job_id or "not assigned yet"
@@ -855,10 +937,19 @@ class IELTSWritingSimulator:
                 )
                 return
             self.task1_polling_active = True
-            self.current_task1_job_id = None
+            self.current_task1_job_id = saved_job_id if resume_saved_job else None
             self.task1_poll_started_at = time.time()
 
         self.submit_button.config(state="disabled")
+        if resume_saved_job:
+            self.set_api_status("Restoring the existing Task 1 assessment...")
+            threading.Thread(
+                target=self._poll_task1_modal_job,
+                args=(saved_job_id, payload, endpoint, time.time()),
+                daemon=True,
+            ).start()
+            return
+
         self.set_api_status("Submitting Task 1 to Modal once...")
         self.show_feedback_window(
             "Submitting your Task 1 answer to Modal...\n\n"
@@ -918,7 +1009,7 @@ class IELTSWritingSimulator:
                 submitted_at=datetime.now(timezone.utc).isoformat(),
             )
 
-            self.root.after(
+            self.schedule_ui(
                 0,
                 lambda: (
                     self.set_api_status("Modal job queued; waiting for the model..."),
@@ -946,7 +1037,7 @@ class IELTSWritingSimulator:
                 elapsed=time.time() - started,
                 server_response=self.error_response_from_exception(exc),
             )
-            self.root.after(
+            self.schedule_ui(
                 0,
                 lambda: self._show_task1_modal_error(
                     message,
@@ -995,7 +1086,7 @@ class IELTSWritingSimulator:
 
             except Exception as exc:
                 if self.is_temporary_poll_error(exc):
-                    self.root.after(
+                    self.schedule_ui(
                         0,
                         lambda: self.set_api_status(
                             "Modal web connection interrupted; checking the same job again..."
@@ -1013,7 +1104,7 @@ class IELTSWritingSimulator:
                     elapsed=time.time() - started,
                     server_response=self.error_response_from_exception(exc),
                 )
-                self.root.after(
+                self.schedule_ui(
                     0,
                     lambda: self._show_task1_modal_error(
                         message,
@@ -1033,7 +1124,7 @@ class IELTSWritingSimulator:
                     elapsed=time.time() - started,
                     server_response={"result": data},
                 )
-                self.root.after(
+                self.schedule_ui(
                     0,
                     lambda: self._show_task1_modal_error(
                         message,
@@ -1058,7 +1149,7 @@ class IELTSWritingSimulator:
                     if last_status == "queued"
                     else "Modal is processing Task 1 (Stage 1 and server-side Stage 2)..."
                 )
-                self.root.after(
+                self.schedule_ui(
                     0,
                     lambda text=status_text: self.set_api_status(text),
                 )
@@ -1081,7 +1172,7 @@ class IELTSWritingSimulator:
                     elapsed=time.time() - started,
                     server_response=data,
                 )
-                self.root.after(
+                self.schedule_ui(
                     0,
                     lambda: self._show_task1_modal_error(
                         "[Modal evaluation failed]\n" + error_text,
@@ -1102,7 +1193,7 @@ class IELTSWritingSimulator:
                         elapsed=time.time() - started,
                         server_response=data,
                     )
-                    self.root.after(
+                    self.schedule_ui(
                         0,
                         lambda: self._show_task1_modal_error(
                             "[Invalid Modal response]\nModal returned an empty evaluation.",
@@ -1148,14 +1239,14 @@ class IELTSWritingSimulator:
                             "Stage 2 completed on Modal/Ollama Cloud, but the local "
                             f"JSON/Word report could not be saved: {type(exc).__name__}: {exc}"
                         )
-                        self.root.after(
+                        self.schedule_ui(
                             0,
                             lambda error=full_response["stage2_error"], saved=full_response: 
                                 self._show_modal_stage2_error(feedback, error, saved),
                         )
                         return
 
-                    self.root.after(
+                    self.schedule_ui(
                         0,
                         lambda saved=full_response: self._show_modal_pipeline_result(
                             feedback,
@@ -1176,7 +1267,7 @@ class IELTSWritingSimulator:
                     full_response["modal_evaluation"] = feedback
                     full_response["detailed_report"] = None
                     full_response["stage2_error"] = stage2_error
-                    self.root.after(
+                    self.schedule_ui(
                         0,
                         lambda error=stage2_error, saved=full_response: 
                             self._show_modal_stage2_error(feedback, error, saved),
@@ -1191,7 +1282,7 @@ class IELTSWritingSimulator:
                     elapsed=time.time() - started,
                     server_response=data,
                 )
-                self.root.after(
+                self.schedule_ui(
                     0,
                     lambda saved=full_response: self._show_modal_stage2_error(
                         feedback,
@@ -1211,7 +1302,7 @@ class IELTSWritingSimulator:
                 elapsed=time.time() - started,
                 server_response=data,
             )
-            self.root.after(
+            self.schedule_ui(
                 0,
                 lambda: self._show_task1_modal_error(
                     "[Unexpected Modal job status]\n"
@@ -1391,6 +1482,7 @@ class IELTSWritingSimulator:
             "api_url": api_url,
             "submitted_at": submitted_at or existing.get("submitted_at") or datetime.now(timezone.utc).isoformat(),
             "status": status,
+            "session_id": self.session_id,
         }
         if payload:
             data.update(
@@ -1460,6 +1552,8 @@ class IELTSWritingSimulator:
             self.submit_button.config(state="normal")
 
     def show_feedback_window(self, text):
+        if self.silent_submission:
+            return
         if self.feedback_window is None or not self.feedback_window.winfo_exists():
             self.feedback_window = tk.Toplevel(self.root)
             self.feedback_window.title("Task 1 Modal Model Feedback")
@@ -1529,6 +1623,23 @@ class IELTSWritingSimulator:
                 self.submit_button.config(state="normal")
             return
 
+
+        saved_job = self.load_latest_task2_job() or {}
+        saved_status = str(saved_job.get("status") or "").strip().lower()
+        saved_endpoint = str(saved_job.get("api_url") or "").strip().rstrip("/")
+        saved_job_id = str(saved_job.get("job_id") or "").strip()
+        saved_report = self.writing_output_dir / "latest_task2_detailed_report.docx"
+        resume_saved_job = (
+            saved_status in RECOVERABLE_MODAL_JOB_STATUSES
+            and bool(saved_job_id)
+            and str(saved_job.get("session_id") or "") == self.session_id
+            and saved_endpoint == endpoint
+            and str(saved_job.get("subject") or "").strip() == payload["subject"]
+            and str(saved_job.get("student_answer") or "").strip()
+            == payload["content"]
+            and not saved_report.is_file()
+        )
+
         with self.task2_polling_lock:
             if self.task2_submit_in_progress or self.task2_polling_active:
                 self.set_api_status("A Task 2 evaluation is already in progress.")
@@ -1543,12 +1654,21 @@ class IELTSWritingSimulator:
             self.task2_polling_active = True
             self.task2_poll_generation += 1
             generation = self.task2_poll_generation
-            self.task2_job_id = None
+            self.task2_job_id = saved_job_id if resume_saved_job else None
             self.task2_payload = payload
             self.task2_poll_started_at = time.time()
 
         if self.submit_button is not None:
             self.submit_button.config(state="disabled")
+        if resume_saved_job:
+            self.set_api_status("Restoring the existing Task 2 assessment...")
+            threading.Thread(
+                target=self._poll_task2_modal_job_thread,
+                args=(saved_job_id, payload, endpoint, generation),
+                daemon=True,
+            ).start()
+            return
+
         self.set_api_status("Submitting Task 2 to Modal once...")
         self.show_task2_feedback_window(
             "Submitting your Task 2 essay to Modal...\n\n"
@@ -1648,7 +1768,7 @@ class IELTSWritingSimulator:
                 submitted_at=datetime.now(timezone.utc).isoformat(),
             )
 
-            self.root.after(
+            self.schedule_ui(
                 0,
                 lambda: (
                     self.set_api_status("Task 2 Modal job queued; waiting for the model..."),
@@ -1672,7 +1792,7 @@ class IELTSWritingSimulator:
                 elapsed=elapsed,
                 server_response=self.error_response_from_exception(exc),
             )
-            self.root.after(
+            self.schedule_ui(
                 0,
                 lambda: self._show_task2_modal_error(
                     message, saved_response, generation, mark_finished=True
@@ -1719,7 +1839,7 @@ class IELTSWritingSimulator:
                         status=last_status,
                         payload=payload,
                     )
-                    self.root.after(
+                    self.schedule_ui(
                         0,
                         lambda: (
                             self.set_api_status(
@@ -1743,7 +1863,7 @@ class IELTSWritingSimulator:
                     elapsed=time.time() - started,
                     server_response=self.error_response_from_exception(exc),
                 )
-                self.root.after(
+                self.schedule_ui(
                     0,
                     lambda: self._show_task2_modal_error(
                         self.format_task2_modal_error(exc),
@@ -1763,7 +1883,7 @@ class IELTSWritingSimulator:
                     elapsed=time.time() - started,
                     server_response={"result": data},
                 )
-                self.root.after(
+                self.schedule_ui(
                     0,
                     lambda: self._show_task2_modal_error(
                         "[Invalid Task 2 Modal response]\nResult is not a JSON object.",
@@ -1788,7 +1908,7 @@ class IELTSWritingSimulator:
                     if last_status == "queued"
                     else "Modal is processing Task 2 (LoRA Stage 1 + server-side Ollama Stage 2)..."
                 )
-                self.root.after(
+                self.schedule_ui(
                     0,
                     lambda text=status_text: (
                         self.set_api_status(text),
@@ -1809,7 +1929,7 @@ class IELTSWritingSimulator:
                     elapsed=time.time() - started,
                     server_response=data,
                 )
-                self.root.after(
+                self.schedule_ui(
                     0,
                     lambda: self._show_task2_modal_error(
                         "[Task 2 Modal evaluation failed]\n" + error_text,
@@ -1831,7 +1951,7 @@ class IELTSWritingSimulator:
                         elapsed=time.time() - started,
                         server_response=data,
                     )
-                    self.root.after(
+                    self.schedule_ui(
                         0,
                         lambda: self._show_task2_modal_error(
                             "[Invalid Task 2 Modal response]\nModal returned an empty Stage 1 evaluation.",
@@ -1872,7 +1992,7 @@ class IELTSWritingSimulator:
                             "Stage 2 completed on Modal/Ollama Cloud, but the local report "
                             f"could not be saved: {type(exc).__name__}: {exc}"
                         )
-                        self.root.after(
+                        self.schedule_ui(
                             0,
                             lambda error=full_response["stage2_error"], saved=full_response:
                                 self._show_task2_modal_stage2_error(
@@ -1881,7 +2001,7 @@ class IELTSWritingSimulator:
                         )
                         return
 
-                    self.root.after(
+                    self.schedule_ui(
                         0,
                         lambda saved=full_response: self._show_task2_modal_pipeline_result(
                             feedback, saved, generation
@@ -1901,7 +2021,7 @@ class IELTSWritingSimulator:
                     full_response["stage1_evaluation"] = feedback
                     full_response["detailed_report"] = None
                     full_response["stage2_error"] = stage2_error
-                    self.root.after(
+                    self.schedule_ui(
                         0,
                         lambda error=stage2_error, saved=full_response:
                             self._show_task2_modal_stage2_error(
@@ -1918,7 +2038,7 @@ class IELTSWritingSimulator:
                     elapsed=time.time() - started,
                     server_response=data,
                 )
-                self.root.after(
+                self.schedule_ui(
                     0,
                     lambda saved=full_response: self._show_task2_modal_stage2_error(
                         feedback,
@@ -1937,7 +2057,7 @@ class IELTSWritingSimulator:
                 elapsed=time.time() - started,
                 server_response=data,
             )
-            self.root.after(
+            self.schedule_ui(
                 0,
                 lambda: self._show_task2_modal_error(
                     f"[Unexpected Task 2 Modal status]\n{status or '(missing)'}",
@@ -1963,6 +2083,7 @@ class IELTSWritingSimulator:
             "api_url": api_url,
             "submitted_at": submitted_at or existing.get("submitted_at") or datetime.now(timezone.utc).isoformat(),
             "status": status,
+            "session_id": self.session_id,
             "book": "Cambridge 16",
             "test": self.current_test.get("name", "").replace("Cambridge IELTS 16 ", ""),
             "task": "task2",
@@ -2167,6 +2288,8 @@ class IELTSWritingSimulator:
             self.submit_button.config(state="normal")
 
     def show_task2_feedback_window(self, text):
+        if self.silent_submission:
+            return
         if self.task2_feedback_window is None or not self.task2_feedback_window.winfo_exists():
             self.task2_feedback_window = tk.Toplevel(self.root)
             self.task2_feedback_window.title("Task 2 Modal Model Feedback")

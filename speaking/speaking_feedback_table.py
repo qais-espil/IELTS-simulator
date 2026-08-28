@@ -144,8 +144,18 @@ def save_feedback_reports(
 
     _write_csv(short_csv, short_rows, SHORT_COLUMNS)
     _write_csv(long_csv, long_rows, LONG_COLUMNS)
-    _write_html(short_html, short_rows, SHORT_COLUMNS, "IELTS Speaking Feedback — Short")
-    _write_html(long_html, long_rows, LONG_COLUMNS, "IELTS Speaking Feedback — Detailed")
+    _write_html(
+        short_html,
+        short_rows,
+        SHORT_COLUMNS,
+        "IELTS Speaking Assessment Summary",
+    )
+    _write_html(
+        long_html,
+        long_rows,
+        LONG_COLUMNS,
+        "IELTS Speaking Detailed Assessment",
+    )
 
     text_parts: list[str] = []
     for answer in sorted(answers, key=lambda item: int(item.get("answer_index", 0))):

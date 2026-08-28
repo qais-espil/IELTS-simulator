@@ -460,8 +460,6 @@ class IELTSReadingApp(tk.Tk):
         self.timer_lbl = tk.Label(bar, text="60:00", bg=BAR_BG, font=("Segoe UI", 12, "bold"))
         self.timer_lbl.pack(side="right", padx=14)
 
-        ttk.Button(bar, text="Submit", command=self._submit).pack(side="right", padx=8)
-        ttk.Button(bar, text="Reset", command=self._reset_answers).pack(side="right", padx=8)
 
     def _main_area(self):
         pw = tk.PanedWindow(self, orient="horizontal", bg=PRIMARY_BG, sashwidth=6)
@@ -561,7 +559,12 @@ class IELTSReadingApp(tk.Tk):
         self.nav_wrap = tk.Frame(bar, bg=BAR_BG)
         self.nav_wrap.pack(side="left", fill="x", expand=True, padx=10)
 
-        ttk.Button(bar, text="▶", width=3, command=self._next).pack(side="right", padx=(0, 12), pady=6)
+        tk.Button(
+            bar, text="Submit", command=self._submit, bg="#138a36", fg="white",
+            activebackground="#0f6f2b", activeforeground="white", relief="flat",
+            font=("Segoe UI", 10, "bold"), padx=22, pady=7,
+        ).pack(side="right", padx=(10, 12), pady=8)
+        ttk.Button(bar, text="▶", width=3, command=self._next).pack(side="right", padx=(0, 4), pady=6)
         ttk.Button(bar, text="◀", width=3, command=self._prev).pack(side="right", padx=(2, 6), pady=6)
 
     def _resize_inner(self, event):
@@ -1706,7 +1709,19 @@ class IELTSReadingApp(tk.Tk):
     def _set_text(self, widget, text):
         widget.config(state="normal")
         widget.delete("1.0", "end")
-        widget.insert("1.0", text)
+        widget.tag_configure("passage_paragraph", spacing1=5, spacing3=14)
+        widget.tag_configure(
+            "passage_section",
+            font=("Segoe UI", 11, "bold"),
+            spacing1=10,
+            spacing3=5,
+        )
+        for raw_paragraph in str(text).splitlines():
+            paragraph = raw_paragraph.strip()
+            if not paragraph:
+                continue
+            tag = "passage_section" if len(paragraph) <= 3 and paragraph.isalpha() else "passage_paragraph"
+            widget.insert("end", paragraph + "\n", tag)
         widget.config(state="disabled")
 
     # ---------------- Passage highlighting and notes ----------------
@@ -2022,7 +2037,7 @@ class IELTSReadingApp(tk.Tk):
 
         if flagged:
             msg += f"\nFlagged: {', '.join(flagged)}"
-        messagebox.showinfo("Submit", msg)
+        return None
 
     def _reset_answers(self):
         if not messagebox.askyesno("Reset", "Clear all answers, flags, and notes?"):

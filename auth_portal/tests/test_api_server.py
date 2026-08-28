@@ -86,11 +86,11 @@ class ApiServerTests(unittest.TestCase):
                 complete = client.post(
                     "/progress/complete-skill",
                     headers={"Authorization": f"Bearer {token}"},
-                    json={"book_number": 16, "test_number": 1, "skill": "listening"},
+                    json={"book_number": 16, "test_number": 1, "skill": "speaking"},
                 )
                 self.assertEqual(complete.status_code, 200)
                 test_one = complete.json()["progress"]["tests"][0]
-                self.assertIn("listening", test_one["completed_skills"])
+                self.assertIn("speaking", test_one["completed_skills"])
 
                 second_consume = client.post(
                     "/desktop-login/consume",

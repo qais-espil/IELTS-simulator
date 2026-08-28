@@ -138,13 +138,24 @@ class AuthServiceTests(unittest.TestCase):
 
             progress = get_user_progress(user.id, db_path)
             self.assertEqual(progress["current_test"], 1)
+            self.assertEqual(
+                progress["skills"],
+                ["speaking", "listening", "reading", "writing"],
+            )
+            self.assertEqual(
+                progress["tests"][0]["remaining_skills"],
+                ["speaking", "listening", "reading", "writing"],
+            )
             self.assertTrue(progress["tests"][0]["is_unlocked"])
             self.assertFalse(progress["tests"][1]["is_unlocked"])
 
             with self.assertRaises(AccessDenied):
                 record_skill_completion(user.id, 16, 2, "listening", db_path=db_path)
 
-            for skill in ("listening", "reading", "writing", "speaking"):
+            with self.assertRaises(AccessDenied):
+                record_skill_completion(user.id, 16, 1, "listening", db_path=db_path)
+
+            for skill in ("speaking", "listening", "reading", "writing"):
                 progress = record_skill_completion(user.id, 16, 1, skill, db_path=db_path)
 
             self.assertTrue(progress["tests"][0]["is_complete"])
@@ -152,13 +163,14 @@ class AuthServiceTests(unittest.TestCase):
             self.assertEqual(progress["current_test"], 2)
 
             with self.assertRaises(AccessDenied):
-                record_skill_completion(user.id, 16, 1, "listening", db_path=db_path)
+                record_skill_completion(user.id, 16, 1, "speaking", db_path=db_path)
 
     def test_progress_includes_persisted_skill_results(self):
         with TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "auth.sqlite"
             user = create_test_user("results@gmail.com", db_path=db_path)
 
+            record_skill_completion(user.id, 16, 1, "speaking", db_path=db_path)
             progress = record_skill_completion(
                 user.id,
                 16,

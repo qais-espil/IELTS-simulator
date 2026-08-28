@@ -52,14 +52,8 @@ class SpeakingTestTheme:
         brand = tk.Frame(self.header, bg=HEADER_BG)
         brand.pack(side="left", padx=(30, 20), pady=20)
 
-        icon = tk.Canvas(brand, width=54, height=54, bg=HEADER_BG, highlightthickness=0)
-        icon.pack(side="left")
-        icon.create_rectangle(4, 4, 50, 50, fill="#121b4b", outline="#1c2d70", width=1)
-        icon.create_oval(16, 14, 40, 38, outline=CYAN, width=2)
-        icon.create_line(22, 37, 14, 44, fill=CYAN, width=2)
-
         title_box = tk.Frame(brand, bg=HEADER_BG)
-        title_box.pack(side="left", padx=(16, 0))
+        title_box.pack(side="left")
         tk.Label(
             title_box,
             text="IELTS Speaking Test",
@@ -77,11 +71,6 @@ class SpeakingTestTheme:
 
         self.part_canvas = tk.Canvas(self.header, width=520, height=86, bg=HEADER_BG, highlightthickness=0)
         self.part_canvas.pack(side="left", expand=True, pady=8)
-
-        tools = tk.Frame(self.header, bg=HEADER_BG)
-        tools.pack(side="right", padx=32, pady=22)
-        self._icon_button(tools, "?", "Help").pack(side="right", padx=(12, 0))
-        self._icon_button(tools, "*", "Settings").pack(side="right")
 
         separator = tk.Frame(self.root, bg=BORDER, height=1)
         separator.pack(fill="x")
@@ -133,11 +122,10 @@ class SpeakingTestTheme:
             padx=22,
             pady=10,
         )
-        self.timer_label.pack(side="left", padx=(0, 12))
 
         self.next_button = tk.Button(
             self.control_panel,
-            text="Skip / Next",
+            text="Continue",
             font=("Segoe UI", 12, "bold"),
             bg=BLUE,
             fg="white",
@@ -149,41 +137,16 @@ class SpeakingTestTheme:
             pady=10,
             command=self.on_next,
         )
-        self.next_button.pack(side="left")
 
         self.footer = tk.Frame(self.root, bg=BG, height=116)
         self.footer.pack(fill="x", side="bottom", padx=28, pady=(0, 22))
         self.footer.pack_propagate(False)
 
-        left = self._footer_card(self.footer, "Focus & speak naturally", "The test adapts automatically", "shield")
-        left.pack(side="left", fill="both", expand=True, padx=(0, 12))
-
         middle = self._progress_card(self.footer)
-        middle.pack(side="left", fill="both", expand=True, padx=12)
-
-        right = self._footer_card(self.footer, "AI Examiner", "Ensuring a fair and accurate evaluation", "brain")
-        right.pack(side="left", fill="both", expand=True, padx=(12, 0))
+        middle.pack(fill="both", expand=True)
 
         self._draw_part_tracker()
         self._draw_progress()
-
-    def _icon_button(self, parent: tk.Misc, text: str, name: str) -> tk.Button:
-        return tk.Button(
-            parent,
-            text=text,
-            width=3,
-            height=1,
-            font=("Segoe UI", 18, "bold"),
-            bg="#10172f",
-            fg="#cbd5e1",
-            activebackground="#17203f",
-            activeforeground=TEXT,
-            relief="flat",
-            bd=0,
-            cursor="hand2",
-            takefocus=False,
-            command=lambda: None,
-        )
 
     def _footer_card(self, parent: tk.Misc, title: str, subtitle: str, icon_name: str) -> tk.Frame:
         card = tk.Frame(parent, bg=PANEL_BG, highlightbackground=BORDER, highlightthickness=1)
